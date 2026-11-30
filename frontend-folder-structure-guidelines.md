@@ -190,7 +190,7 @@ Do not create a new loader without checking this table.
 
 ### Component files export only components
 
-A `.tsx` component file exports components, plus that component's own props and variant types (`LoadingButtonProps`, `BadgeTone`). Nothing else: constants go to `constants/`, hooks go to `hooks/`. If several components share a class string, make it a small component (`<MenuItem>`) instead of exporting the string.
+A `.tsx` component file exports components, plus that component's own props and variant types (`LoadingButtonProps`, `BadgeTone`). Nothing else: constants go to `constants/`, hooks go to `hooks/`. If several components share a class string, make it a small component when they style the same element. When they style different elements (a link and a button), put the string in `constants/styles.ts` (`MENU_ITEM_CLASS`, `REQUIRED_MARK`).
 
 ---
 

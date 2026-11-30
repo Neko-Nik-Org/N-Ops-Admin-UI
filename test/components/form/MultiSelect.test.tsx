@@ -19,7 +19,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import { MultiSelect } from '@/components/MultiSelect'
+import { MultiSelect } from '@/components/form/MultiSelect'
 import { COUNTRY_OPTIONS } from '@/constants/countries'
 
 const OPTIONS = [

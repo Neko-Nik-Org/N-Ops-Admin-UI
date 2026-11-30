@@ -18,7 +18,7 @@
 /** Full-screen and content-area loading screens built on NLoader. */
 
 import { useEffect, useState } from 'react'
-import { NLoader } from '@/components/NLoader'
+import { NLoader } from '@/components/loading/NLoader'
 import { cn } from '@/utils/cn'
 
 /** Props for ScreenLoader. */

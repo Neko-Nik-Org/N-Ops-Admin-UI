@@ -19,7 +19,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'react-toastify'
-import { OtpInput } from '@/components/OtpInput'
+import { OtpInput } from '@/components/form/OtpInput'
 import { LoadingButton } from '@/components/LoadingButton'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
 import { Dialog } from '@/components/Dialog'

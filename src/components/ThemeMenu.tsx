@@ -20,7 +20,8 @@
 import { useAtomValue, useSetAtom } from 'jotai'
 import { Check, Monitor, Moon, Sun } from 'lucide-react'
 import { chooseThemeAtom, themeAtom, type Theme } from '@/store/theme'
-import { DropdownMenu, menuItemClass } from '@/components/DropdownMenu'
+import { DropdownMenu } from '@/components/DropdownMenu'
+import { MENU_ITEM_CLASS } from '@/constants/styles'
 import { cn } from '@/utils/cn'
 
 /** Menu entries, in display order. */
@@ -46,7 +47,7 @@ export const ThemeMenu = () => {
           role="menuitemradio"
           aria-checked={theme === value}
           onClick={() => setTheme(value)}
-          className={cn(menuItemClass, theme === value && 'text-text')}
+          className={cn(MENU_ITEM_CLASS, theme === value && 'text-text')}
         >
           <Icon size={14} />
           <span className="flex-1">{label}</span>

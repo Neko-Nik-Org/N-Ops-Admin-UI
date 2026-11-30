@@ -23,9 +23,9 @@ import { yupResolver } from '@hookform/resolvers/yup'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'react-toastify'
-import { FormCard, FormFooter } from '@/components/FormCard'
-import { FormField } from '@/components/FormField'
-import { Input } from '@/components/Input'
+import { FormCard, FormFooter } from '@/components/form/FormCard'
+import { FormField } from '@/components/form/FormField'
+import { Input } from '@/components/form/Input'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
 import {
   useRenameOrganization,

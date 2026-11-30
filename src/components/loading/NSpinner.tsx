@@ -17,8 +17,8 @@
 
 /** Small inline spinner shaped like the N mark. */
 
-import { N_PATH } from '@/components/NLogo'
 import { cn } from '@/utils/cn'
+import { N_PATH } from '@/constants/brand'
 
 /** Props for NSpinner. */
 export interface NSpinnerProps {

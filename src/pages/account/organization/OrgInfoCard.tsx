@@ -23,7 +23,7 @@
 import { Building2, Gauge, ListChecks } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { AccountCard as Card } from '@/pages/account/AccountCard'
-import { SkeletonText } from '@/components/Skeleton'
+import { SkeletonText } from '@/components/loading/Skeleton'
 import { Meter } from '@/components/Meter'
 import { useOrgInfo } from '@/hooks/useAccount'
 import { describeOrgProfile } from '@/utils/organization'

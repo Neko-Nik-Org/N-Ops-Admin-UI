@@ -16,7 +16,7 @@
  */
 /** Sign-in page (/login). */
 
-import { AuthShell } from '@/components/AuthShell'
+import { AuthShell } from '@/pages/auth/AuthShell'
 import { LoginForm } from '@/pages/auth/login/LoginForm'
 
 /** The sign-in card on the animated auth background. */

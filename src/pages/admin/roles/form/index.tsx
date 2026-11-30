@@ -22,7 +22,7 @@
 import { useAtomValue } from 'jotai'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
-import { SkeletonText } from '@/components/Skeleton'
+import { SkeletonText } from '@/components/loading/Skeleton'
 import { PageToolbar } from '@/components/PageToolbar'
 import { RoleForm } from '@/pages/admin/roles/form/RoleForm'
 import { rolePath, ROUTES } from '@/constants/routes'

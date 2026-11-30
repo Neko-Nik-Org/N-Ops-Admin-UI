@@ -18,10 +18,8 @@
 /** Form field molecule: label, input and validation message. */
 
 import type { ReactNode } from 'react'
+import { REQUIRED_MARK } from '@/constants/styles'
 import { cn } from '@/utils/cn'
-
-/** The red "*" after a required field's label. A CSS ::after, so it isn't part of the label's text. */
-export const REQUIRED_MARK = "after:ml-0.5 after:text-danger after:content-['*']"
 
 /** Props for FormField. `id` must match the input's id so the label is linked to it. */
 interface FormFieldProps {

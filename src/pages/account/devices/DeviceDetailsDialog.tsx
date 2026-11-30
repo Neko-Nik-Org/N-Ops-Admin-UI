@@ -17,7 +17,7 @@
 /** Dialog with everything the API knows about one linked device, read fresh from `/user/devices/get/{id}`. */
 
 import { Dialog } from '@/components/Dialog'
-import { SkeletonText } from '@/components/Skeleton'
+import { SkeletonText } from '@/components/loading/Skeleton'
 import { deviceExpiresAt } from '@/api/devices'
 import { useDevice } from '@/hooks/useDevices'
 import { formatDateTime, formatRelative } from '@/utils/format'

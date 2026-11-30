@@ -20,7 +20,7 @@
 import { useAtomValue } from 'jotai'
 import { useState, type ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
-import { ScreenLoader } from '@/components/ScreenLoader'
+import { ScreenLoader } from '@/components/loading/ScreenLoader'
 import { SESSION_STEP_LABEL, useAppBootstrap } from '@/hooks/useAppBootstrap'
 import { pendingSetupSteps } from '@/utils/securitySetup'
 import { securityRequirementsAtom } from '@/store/securityRequirements'

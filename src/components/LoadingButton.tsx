@@ -18,7 +18,7 @@
 /** Button that shows a spinner while working and a check mark when done. */
 
 import { forwardRef, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from 'react'
-import { NSpinner } from '@/components/NSpinner'
+import { NSpinner } from '@/components/loading/NSpinner'
 import { cn } from '@/utils/cn'
 
 /** Visual state of a LoadingButton. */

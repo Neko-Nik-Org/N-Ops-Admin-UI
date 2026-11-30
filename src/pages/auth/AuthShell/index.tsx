@@ -22,7 +22,7 @@ import { resolvedThemeAtom } from '@/store/theme'
 import { NLogo } from '@/components/NLogo'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { cn } from '@/utils/cn'
-import { AuthBackground } from '@/components/AuthShell/AuthBackground'
+import { AuthBackground } from '@/pages/auth/AuthShell/AuthBackground'
 
 /** Props for AuthShell. */
 interface AuthShellProps {

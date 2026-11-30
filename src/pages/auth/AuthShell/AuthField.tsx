@@ -19,7 +19,7 @@
 import { CircleAlert, Eye, EyeOff } from 'lucide-react'
 import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { cn } from '@/utils/cn'
-import { REQUIRED_MARK } from '@/components/FormField'
+import { REQUIRED_MARK } from '@/constants/styles'
 
 /** Native input props plus label, icon, error and a slot on the label row. */
 interface AuthFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {

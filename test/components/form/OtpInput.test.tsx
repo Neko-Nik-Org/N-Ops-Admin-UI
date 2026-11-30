@@ -19,7 +19,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { OtpInput } from '@/components/OtpInput'
+import { OtpInput } from '@/components/form/OtpInput'
 
 /** Holds the value like a real form does. */
 const Harness = ({ onComplete, charset }: { onComplete?: (v: string) => void; charset?: 'numeric' | 'alphanumeric' }) => {

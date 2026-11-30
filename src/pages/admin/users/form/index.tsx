@@ -22,7 +22,7 @@
 import { useAtomValue } from 'jotai'
 import { useParams } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
-import { SkeletonText } from '@/components/Skeleton'
+import { SkeletonText } from '@/components/loading/Skeleton'
 import { PageToolbar } from '@/components/PageToolbar'
 import { UserEditForm } from '@/pages/admin/users/form/UserEditForm'
 import { UserForm } from '@/pages/admin/users/form/UserForm'

@@ -17,7 +17,7 @@
 /** Building blocks for the full-page create / edit forms: titled field cards and the sticky save bar. */
 
 import type { ReactNode } from 'react'
-import { REQUIRED_MARK } from '@/components/FormField'
+import { REQUIRED_MARK } from '@/constants/styles'
 import { LoadingButton, type ButtonState } from '@/components/LoadingButton'
 import { cn } from '@/utils/cn'
 

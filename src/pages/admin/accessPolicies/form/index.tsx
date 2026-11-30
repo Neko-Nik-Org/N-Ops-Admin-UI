@@ -21,7 +21,7 @@
 
 import { useParams, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
-import { SkeletonText } from '@/components/Skeleton'
+import { SkeletonText } from '@/components/loading/Skeleton'
 import { PageToolbar } from '@/components/PageToolbar'
 import { AccessPolicyForm } from '@/pages/admin/accessPolicies/form/AccessPolicyForm'
 import { accessPolicyPath, ROUTES } from '@/constants/routes'

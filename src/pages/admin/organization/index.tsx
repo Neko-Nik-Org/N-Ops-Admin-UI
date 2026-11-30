@@ -23,7 +23,7 @@
 import type { ReactNode } from 'react'
 import { Meter } from '@/components/Meter'
 import { PageHeader } from '@/components/PageHeader'
-import { SkeletonText } from '@/components/Skeleton'
+import { SkeletonText } from '@/components/loading/Skeleton'
 import { useOrgInfo } from '@/hooks/useAccount'
 import { describeOrgProfile } from '@/utils/organization'
 import type { OrgInfo } from '@/types/account'

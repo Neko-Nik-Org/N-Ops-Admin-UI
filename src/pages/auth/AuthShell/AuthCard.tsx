@@ -17,7 +17,7 @@
 /** Glass card that holds each sign-in form, placed inside AuthShell. */
 
 import { useId, type ReactNode } from 'react'
-import { NLoader } from '@/components/NLoader'
+import { NLoader } from '@/components/loading/NLoader'
 import { cn } from '@/utils/cn'
 
 /** Props for AuthCard. */

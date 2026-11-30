@@ -22,7 +22,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
-import { SkeletonText } from '@/components/Skeleton'
+import { SkeletonText } from '@/components/loading/Skeleton'
 import { PageToolbar } from '@/components/PageToolbar'
 import { ApiKeyForm, SecretView } from '@/pages/admin/apiKeys/form/ApiKeyForm'
 import { apiKeyPath, ROUTES } from '@/constants/routes'

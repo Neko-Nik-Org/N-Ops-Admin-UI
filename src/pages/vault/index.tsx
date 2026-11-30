@@ -26,7 +26,7 @@
 import type { ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
-import { SkeletonText } from '@/components/Skeleton'
+import { SkeletonText } from '@/components/loading/Skeleton'
 import { useVaultProjects } from '@/hooks/useVault'
 import { errorStatus } from '@/types/api'
 import { isSection } from '@/types/vault'

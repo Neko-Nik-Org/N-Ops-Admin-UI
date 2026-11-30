@@ -27,11 +27,11 @@ import {
   type Path,
   type UseFormRegister,
 } from 'react-hook-form'
-import { FormField } from '@/components/FormField'
-import { Input } from '@/components/Input'
+import { FormField } from '@/components/form/FormField'
+import { Input } from '@/components/form/Input'
 import { LoadingButton } from '@/components/LoadingButton'
-import { Select } from '@/components/Select'
-import { Textarea } from '@/components/Textarea'
+import { Select } from '@/components/form/Select'
+import { Textarea } from '@/components/form/Textarea'
 import { COUNTRY_OPTIONS } from '@/constants/countries'
 import {
   COMPANY_SIZES,

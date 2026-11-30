@@ -18,8 +18,10 @@
 /** Animated N-Ops logo loader in three styles (draw, trace, pulse). */
 
 import type { CSSProperties } from 'react'
-import { N_NODES, N_PATH, N_VIEWBOX_FRAMED, N_VIEWBOX_TIGHT, NGradient, useSvgId } from '@/components/NLogo'
+import { NGradient } from '@/components/NLogo'
 import { cn } from '@/utils/cn'
+import { N_NODES, N_PATH, N_VIEWBOX_FRAMED, N_VIEWBOX_TIGHT } from '@/constants/brand'
+import { useSvgId } from '@/hooks/useSvgId'
 
 /** Animation style; see NLoaderProps.variant. */
 export type NLoaderVariant = 'draw' | 'trace' | 'pulse'
