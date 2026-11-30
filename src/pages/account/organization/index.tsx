@@ -17,7 +17,7 @@
 /** Account › Organization (/account/organization): the organization's details, usage and limits. */
 
 import { PageHeader } from '@/components/PageHeader'
-import { OrgInfoCard } from '@/pages/account/OrgInfoCard'
+import { OrgInfoCard } from '@/pages/account/organization/OrgInfoCard'
 
 export const AccountOrganizationPage = () => (
   <div className="flex flex-col gap-4">

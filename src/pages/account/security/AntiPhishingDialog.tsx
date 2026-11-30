@@ -27,7 +27,7 @@ import { Input } from '@/components/Input'
 import { LoadingButton } from '@/components/LoadingButton'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
 import { useUpdateAntiPhishingSecret } from '@/hooks/useAccount'
-import { antiPhishingSchema, type AntiPhishingFormValues } from '@/pages/account/antiPhishingValidation'
+import { antiPhishingSchema, type AntiPhishingFormValues } from '@/validation/account'
 
 /** Starts from the current secret (when it's loaded); saving replaces it for every future email. */
 export const AntiPhishingDialog = ({ open, current, onClose }: { open: boolean; current: string; onClose: () => void }) => {

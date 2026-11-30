@@ -17,8 +17,8 @@
 /** Account › Security (/account/security): password and deactivation, and what the user's role lets them do. */
 
 import { PageHeader } from '@/components/PageHeader'
-import { AccessCard } from '@/pages/account/AccessCard'
-import { AccountSecurityCard } from '@/pages/account/AccountSecurityCard'
+import { AccessCard } from '@/pages/account/security/AccessCard'
+import { AccountSecurityCard } from '@/pages/account/security/AccountSecurityCard'
 
 export const AccountSecurityPage = () => (
   <div className="flex flex-col gap-4">

@@ -15,7 +15,7 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/** Validation for the anti-phishing secret form, matching the API's rules. */
+/** Account form validation: the anti-phishing secret, matching the API's rules. */
 
 import * as yup from 'yup'
 

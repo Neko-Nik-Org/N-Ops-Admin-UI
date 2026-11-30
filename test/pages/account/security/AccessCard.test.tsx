@@ -18,8 +18,8 @@
 
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { AccessCard } from '@/pages/account/AccessCard'
-import { api, makeUser, renderWithProviders } from '../../testUtils'
+import { AccessCard } from '@/pages/account/security/AccessCard'
+import { api, makeUser, renderWithProviders } from '../../../testUtils'
 
 const tags = [
   { tag_id: 1, organization_id: 'o', tag_name: 'production', tag_description: '' },
