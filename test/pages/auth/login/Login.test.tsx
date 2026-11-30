@@ -141,6 +141,15 @@ describe('LoginPage', () => {
     await waitFor(() => expect(turnstile.reset).toHaveBeenCalledWith('widget-1'))
   })
 
+  it('points to a password reset when the stored hash is unreadable (417)', async () => {
+    passTurnstile()
+    api.post.mockRejectedValue(new ApiError('Argon2 PHC error', 417))
+    renderLogin()
+    await fillAndSubmit()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/older format.*Forgot password\?/)
+  })
+
   it('links "Forgot password?" to the reset page', () => {
     renderLogin()
     expect(screen.getByRole('link', { name: 'Forgot password?' })).toHaveAttribute('href', '/login/forgot-password')

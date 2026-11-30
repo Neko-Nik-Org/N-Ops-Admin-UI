@@ -13,14 +13,28 @@ Every route registered in the Main API is wired into the UI. The UI file that ca
 
 ### Health and auth
 
-| Endpoint              | UI                  | Where it shows                                |
-| --------------------- | ------------------- | --------------------------------------------- |
-| `GET /health/service` | ✅ `api/health.ts`  | Startup check, sidebar health indicator       |
-| `POST /auth/login`    | ✅ `api/login.ts`   | Sign-in                                       |
-| `GET /auth/verify`    | ✅ `api/session.ts` | Session check on load                         |
-| `POST /auth/refresh`  | ✅ `api/session.ts` | "Keep me signed in" sessions                  |
-| `GET /auth/session`   | ✅ `api/session.ts` | Account › Devices (is the mobile app allowed) |
-| `DELETE /auth/logout` | ✅ `api/session.ts` | Sign out                                      |
+| Endpoint                    | UI                 | Where it shows                                    |
+| --------------------------- | ------------------ | ------------------------------------------------- |
+| `GET /health/service`       | ✅ `api/health.ts` | Startup check, sidebar health indicator           |
+| `POST /auth/login`          | ✅ `api/auth.ts`   | Sign-in                                           |
+| `GET /auth/verify`          | ✅ `api/auth.ts`   | Session check on load                             |
+| `POST /auth/refresh`        | ✅ `api/auth.ts`   | "Keep me signed in" sessions                      |
+| `GET /auth/session`         | ✅ `api/auth.ts`   | Account › Devices (is the mobile app allowed)     |
+| `DELETE /auth/logout`       | ✅ `api/auth.ts`   | Sign out                                          |
+| `POST /auth/reset/password` | ✅ `api/auth.ts`   | Forgot password, step 1: email a 7-character code |
+| `PUT /auth/reset/password`  | ✅ `api/auth.ts`   | Forgot password, step 3: code + new password      |
+
+Forgot password (`pages/auth/forgotPassword`):
+
+- `POST` takes the email as a bare JSON string and the Turnstile token in `cf-turnstile-token`, and
+  answers 201. A second request while a code is still valid (5 minutes) answers 400 "already in
+  progress". The UI then moves on to the code step and says the earlier email has the code.
+- `PUT` takes `{ user_email, otp, new_password }` (password base64) and answers 200. A wrong code
+  cancels the request (400 "Invalid OTP"), so the UI goes back to step 1 with the email kept. An
+  expired code works the same way. A password the API rejects (E20x) keeps the code valid, so the UI
+  stays on the password step. The API has no code-only check, so the code step (2) just collects
+  it and a wrong code is only found out on step 3.
+- All of these are 400s without an error code, so `utils/passwordReset.ts` tells them apart by message.
 
 ### Signed-in user (`/user/self`)
 
@@ -140,19 +154,18 @@ These screens are built. Each calls the endpoint it expects (⏳) or a mock back
 clear "not available yet" state or a "Mock data" badge. When the API ships one, check its request and
 response shape against the UI file and remove the fallback.
 
-| Feature                         | Endpoint(s) the UI expects                                                                | Status | UI file                     | API status                                                                         |
-| ------------------------------- | ----------------------------------------------------------------------------------------- | ------ | --------------------------- | ---------------------------------------------------------------------------------- |
-| 2FA at sign-in                  | `POST /auth/verify-otp`, `POST /auth/resend-otp`                                          | ⏳     | `api/twoFactor.ts`          | commented out in `main.rs`                                                         |
-| Turning on 2FA (security setup) | `POST /user/2fa/email`, `/user/2fa/totp`, `/user/2fa/totp/entries`, `/entries/{id}/check` | ⏳     | `api/twoFactorSetup.ts`     | `/mfa` scope commented out (names differ: `set_email_2fa`, `create_totp_entry`, …) |
-| Forgot / reset password         | none yet (page explains to ask an admin)                                                  | ⏳     | `pages/auth/forgotPassword` | `auth::forgot_password` / `reset_password` commented out                           |
-| Overview dashboard              | `GET /dashboard/overview`                                                                 | ⏳     | `api/dashboard.ts`          | not started                                                                        |
-| API keys                        | create, update, delete, list, get                                                         | 🧪     | `api/apiKeys.ts`            | `/api-keys` scope commented out                                                    |
-| Vault env keys (secrets)        | create, versions, set active version, list, get                                           | 🧪     | `api/vaultSecrets.ts`       | `/vault/secret/keys` scope commented out                                           |
-| Vault config files              | list, versions, save, roll back                                                           | 🧪     | `api/vaultConfigs.ts`       | not started                                                                        |
-| Vault notes                     | list, create, update, delete                                                              | 🧪     | `api/vaultNotes.ts`         | not started                                                                        |
-| Vault folder contents           | counts per project                                                                        | 🧪     | `api/vaultContents.ts`      | not started                                                                        |
-| Audit logs                      | list, export, export schedules                                                            | 🧪     | `api/auditLogs.ts`          | not started                                                                        |
-| Workflows                       | list, detail, runs, servers                                                               | 🧪     | `api/workflows.ts`          | not started                                                                        |
+| Feature                         | Endpoint(s) the UI expects                                                                | Status | UI file                 | API status                                                                         |
+| ------------------------------- | ----------------------------------------------------------------------------------------- | ------ | ----------------------- | ---------------------------------------------------------------------------------- |
+| 2FA at sign-in                  | `POST /auth/verify-otp`, `POST /auth/resend-otp`                                          | ⏳     | `api/twoFactor.ts`      | commented out in `main.rs`                                                         |
+| Turning on 2FA (security setup) | `POST /user/2fa/email`, `/user/2fa/totp`, `/user/2fa/totp/entries`, `/entries/{id}/check` | ⏳     | `api/twoFactorSetup.ts` | `/mfa` scope commented out (names differ: `set_email_2fa`, `create_totp_entry`, …) |
+| Overview dashboard              | `GET /dashboard/overview`                                                                 | ⏳     | `api/dashboard.ts`      | not started                                                                        |
+| API keys                        | create, update, delete, list, get                                                         | 🧪     | `api/apiKeys.ts`        | `/api-keys` scope commented out                                                    |
+| Vault env keys (secrets)        | create, versions, set active version, list, get                                           | 🧪     | `api/vaultSecrets.ts`   | `/vault/secret/keys` scope commented out                                           |
+| Vault config files              | list, versions, save, roll back                                                           | 🧪     | `api/vaultConfigs.ts`   | not started                                                                        |
+| Vault notes                     | list, create, update, delete                                                              | 🧪     | `api/vaultNotes.ts`     | not started                                                                        |
+| Vault folder contents           | counts per project                                                                        | 🧪     | `api/vaultContents.ts`  | not started                                                                        |
+| Audit logs                      | list, export, export schedules                                                            | 🧪     | `api/auditLogs.ts`      | not started                                                                        |
+| Workflows                       | list, detail, runs, servers                                                               | 🧪     | `api/workflows.ts`      | not started                                                                        |
 
 ## 3. Not built in the UI yet
 
@@ -197,5 +210,22 @@ Reported, not fixed in the UI (the UI must not change the Main API):
   `/delete/{id}` answers 204 even when nothing was deleted.
 - `GET /user/devices/check/device-token` doesn't check `allow_device_logins`, unlike generate and
   revoke (harmless, it only answers false).
+- Forgot password: the email is matched exactly (Redis key `password_reset:{email}` and
+  `primary_email = $1`), so `Priya@acme.dev` doesn't find `priya@acme.dev`. The UI sends what was
+  typed (trimmed) and doesn't lowercase it, because stored addresses may be mixed-case.
+- `POST /auth/reset/password` answers a different 400 for an unknown or unverified email than for a
+  sent code, so it tells anyone whether an address has an active account.
+- `PUT /auth/reset/password` has no CAPTCHA or rate limit, and one wrong code cancels the request.
+  Anyone who knows the email can cancel someone else's reset by sending a bad code.
+- After a password change (self, admin reset or forgot password) the API changes the password
+  first and then sends the notification email. If the email fails (SMTP error), the request answers
+  5xx even though the password was already changed.
+- Passwords and device refresh tokens are now Argon2 hashes. Existing bcrypt hashes can't be read,
+  so those users can't sign in (417 "Argon2 PHC error", or 401) until their password is reset, and
+  devices linked before the change can't refresh. The sign-in page now tells 417 users to use
+  "Forgot password?" or ask an admin.
+- `PUT /user/admin/reset/password/{id}` now answers 404 / 400 with a plain-text body (not the JSON
+  error shape) for an unknown or inactive user. The UI reads both, and already disables the action
+  for inactive users.
 
 Keep this file up to date when an endpoint is added on either side.

@@ -152,7 +152,7 @@ export type UsernameAvailability = 'idle' | 'checking' | 'available' | 'taken' |
 /**
  * Live "is this username free?" check against `/user/self/user-name/check/:username`.
  * Only asks once typing pauses, and only for names that pass the username policy and differ from
- * `currentUserName` (for renames). Reusable by admin user forms once those use the live API.
+ * `currentUserName` (for renames). Used by the self and admin rename dialogs.
  */
 export const useUsernameAvailability = (userName: string, currentUserName?: string): UsernameAvailability => {
   const candidate = userName.trim()

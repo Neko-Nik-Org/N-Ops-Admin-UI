@@ -16,33 +16,88 @@
  */
 /**
  * Admin › Users (/admin/users): people in the organization, from `/user/admin/list`, with search and
- * role / status filters. Viewing, adding and editing someone each open their own page; deleting asks
- * in a dialog. Edits need `user:edit`, deleting `user:delete`; adding needs `user:create` + `user:role:view`.
+ * role / status filters. Each row has one "⋯" Actions menu: view, edit, change username, reset
+ * password, deactivate and delete, using the same pages and dialogs as the user's page. Edits need
+ * `user:edit`, deleting `user:delete`; adding needs `user:create` + `user:role:view`.
  */
 
-import { Eye, Pencil, Trash2, UserPlus } from 'lucide-react'
+import { AtSign, Ban, Eye, KeyRound, MoreHorizontal, Pencil, Trash2, UserPlus } from 'lucide-react'
 import { useAtomValue } from 'jotai'
-import { useMemo, useState } from 'react'
+import { Suspense, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/Badge'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { DropdownMenu } from '@/components/DropdownMenu'
 import { LoadingButton } from '@/components/LoadingButton'
 import { PageHeader } from '@/components/PageHeader'
 import { SearchInput } from '@/components/form/SearchInput'
 import { Select } from '@/components/form/Select'
 import { TableSkeleton } from '@/components/loading/Skeleton'
-import { Avatar, TwoFactor, UserDeleteImpact } from '@/pages/admin/users/UserDetails'
+import { Avatar, TwoFactor, UserDeactivateImpact, UserDeleteImpact } from '@/pages/admin/users/UserDetails'
 import { ROUTES, userEditPath, userPath } from '@/constants/routes'
 import { useOrgInfo } from '@/hooks/useAccount'
 import { useHasPermissions } from '@/hooks/usePermissions'
 import { useRoleOptions } from '@/hooks/useRoles'
-import { useAdminUsers, useDeleteUser } from '@/hooks/useUsers'
+import { useAdminUsers, useDeactivateUser, useDeleteUser } from '@/hooks/useUsers'
 import { currentUserAtom } from '@/store/session'
 import { type AdminUser } from '@/types/user'
 import { usePolicyLookup } from '@/hooks/useAccessPolicies'
 import { NOT_SELF } from '@/constants/permissions'
 import { lastSignIn } from '@/utils/user'
 import { errorStatus } from '@/utils/apiError'
+import { lazyNamed } from '@/utils/lazyNamed'
+import { MENU_ITEM_CLASS } from '@/constants/styles'
+import { cn } from '@/utils/cn'
+
+// the dialogs bring react-hook-form and yup, which the table doesn't need until one opens
+const RenameUserDialog = lazyNamed(() => import('@/pages/admin/users/UserActionDialogs'), 'RenameUserDialog')
+const ResetPasswordDialog = lazyNamed(() => import('@/pages/admin/users/UserActionDialogs'), 'ResetPasswordDialog')
+
+/** Account actions from a row's Actions menu that open a dialog. */
+type RowAction = { kind: 'rename' | 'password' | 'deactivate'; user: AdminUser }
+
+const MenuSeparator = () => <div className="my-1 border-t border-border" role="separator" />
+
+/**
+ * One item in a row's Actions menu. With a `disabledReason` it is greyed out, explains why on hover,
+ * is skipped by the arrow keys, and clicking it keeps the menu open.
+ */
+const MenuItem = ({
+  icon,
+  danger,
+  disabledReason,
+  onSelect,
+  children,
+}: {
+  icon: ReactNode
+  danger?: boolean
+  disabledReason?: string | null
+  onSelect: () => void
+  children: ReactNode
+}) => (
+  <button
+    type="button"
+    role="menuitem"
+    className={cn(
+      MENU_ITEM_CLASS,
+      disabledReason
+        ? 'cursor-not-allowed opacity-50 hover:!bg-transparent hover:!text-text-muted'
+        : danger && 'hover:!text-danger focus-visible:!text-danger',
+    )}
+    aria-disabled={!!disabledReason}
+    title={disabledReason ?? undefined}
+    onClick={(e) => {
+      if (disabledReason) {
+        e.stopPropagation() // nothing happened, so the menu stays open
+        return
+      }
+      onSelect()
+    }}
+  >
+    {icon}
+    {children}
+  </button>
+)
 
 /** Users table with search and role / status filters; a user's name opens their page. */
 export const AdminUsersPage = () => {
@@ -53,6 +108,8 @@ export const AdminUsersPage = () => {
   const [roleFilter, setRoleFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
   const [deleting, setDeleting] = useState<AdminUser | null>(null)
+  const [rowAction, setRowAction] = useState<RowAction | null>(null)
+  const closeRowAction = () => setRowAction(null)
   const policyOf = usePolicyLookup()
   const me = useAtomValue(currentUserAtom)
   const canCreate = useHasPermissions('user:view', 'user:create', 'user:role:view')
@@ -61,6 +118,7 @@ export const AdminUsersPage = () => {
   const { data: org } = useOrgInfo()
   const seatsFull = !!org && org.users.current >= org.users.limit
   const { mutateAsync: remove } = useDeleteUser()
+  const { mutateAsync: deactivate } = useDeactivateUser()
   const navigate = useNavigate()
 
   const visible = useMemo(() => {
@@ -92,42 +150,72 @@ export const AdminUsersPage = () => {
     />
   )
 
-  /** View, Edit and Delete at the end of a user's row; Edit only with `user:edit`, Delete with `user:delete`. */
+  /**
+   * Everything for one user in a single "Actions" menu: View, Edit, Change username, Reset password,
+   * Deactivate (only while active) and Delete. Same rules as the user's page: edits need `user:edit`,
+   * Delete `user:delete`, nothing but View applies to yourself, and no password reset while inactive.
+   */
   const rowActions = (user: AdminUser) => {
-    const name = user.displayName
     const isMe = user.userId === me?.userId
+    const notSelf = isMe ? NOT_SELF : null
     return (
-      <div className="flex items-center justify-end gap-1">
-        <LoadingButton
-          variant="ghost"
-          size="sm"
-          icon={<Eye size={14} />}
-          aria-label={`View ${name}`}
-          title="View"
-          onClick={() => navigate(userPath(user.userId))}
-        />
-        {canEdit && (
-          <LoadingButton
-            variant="ghost"
-            size="sm"
-            icon={<Pencil size={14} />}
-            aria-label={`Edit ${name}`}
-            title={isMe ? NOT_SELF : 'Edit'}
-            disabled={isMe}
-            onClick={() => navigate(userEditPath(user.userId))}
-          />
-        )}
-        {canDelete && (
-          <LoadingButton
-            variant="ghost"
-            size="sm"
-            icon={<Trash2 size={14} />}
-            aria-label={`Delete ${name}`}
-            title={isMe ? "You can't delete yourself." : 'Delete'}
-            disabled={isMe}
-            onClick={() => setDeleting(user)}
-          />
-        )}
+      <div className="flex justify-end">
+        <DropdownMenu
+          label={`Actions for ${user.displayName}`}
+          menuLabel="Actions"
+          trigger={<MoreHorizontal size={16} />}
+          chevron={false}
+          triggerClassName="border-transparent bg-transparent !text-signal hover:!bg-signal/10"
+          widthClassName="w-48"
+          floating
+        >
+          <MenuItem icon={<Eye size={14} />} onSelect={() => navigate(userPath(user.userId))}>
+            View
+          </MenuItem>
+          {canEdit && (
+            <>
+              <MenuItem icon={<Pencil size={14} />} disabledReason={notSelf} onSelect={() => navigate(userEditPath(user.userId))}>
+                Edit
+              </MenuItem>
+              <MenuSeparator />
+              <MenuItem
+                icon={<AtSign size={14} />}
+                disabledReason={notSelf}
+                onSelect={() => setRowAction({ kind: 'rename', user })}
+              >
+                Change username
+              </MenuItem>
+              <MenuItem
+                icon={<KeyRound size={14} />}
+                disabledReason={notSelf ?? (user.isActive ? null : 'Activate this user before resetting their password.')}
+                onSelect={() => setRowAction({ kind: 'password', user })}
+              >
+                Reset password
+              </MenuItem>
+            </>
+          )}
+          {((canEdit && user.isActive) || canDelete) && <MenuSeparator />}
+          {canEdit && user.isActive && (
+            <MenuItem
+              icon={<Ban size={14} />}
+              danger
+              disabledReason={notSelf}
+              onSelect={() => setRowAction({ kind: 'deactivate', user })}
+            >
+              Deactivate
+            </MenuItem>
+          )}
+          {canDelete && (
+            <MenuItem
+              icon={<Trash2 size={14} />}
+              danger
+              disabledReason={isMe ? "You can't delete yourself." : null}
+              onSelect={() => setDeleting(user)}
+            >
+              Delete
+            </MenuItem>
+          )}
+        </DropdownMenu>
       </div>
     )
   }
@@ -245,6 +333,21 @@ export const AdminUsersPage = () => {
             onClose={() => setDeleting(null)}
           >
             {deleting && <UserDeleteImpact user={deleting} />}
+          </ConfirmDialog>
+
+          <Suspense fallback={null}>
+            {rowAction?.kind === 'rename' && <RenameUserDialog user={rowAction.user} onClose={closeRowAction} />}
+            {rowAction?.kind === 'password' && <ResetPasswordDialog user={rowAction.user} onClose={closeRowAction} />}
+          </Suspense>
+          <ConfirmDialog
+            open={rowAction?.kind === 'deactivate'}
+            title="Deactivate user"
+            confirmLabel="Deactivate"
+            successMessage={rowAction ? `Deactivated ${rowAction.user.displayName}.` : ''}
+            onConfirm={() => (rowAction ? deactivate(rowAction.user.userId) : Promise.resolve())}
+            onClose={closeRowAction}
+          >
+            {rowAction && <UserDeactivateImpact user={rowAction.user} />}
           </ConfirmDialog>
         </>
       )}

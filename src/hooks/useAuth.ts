@@ -16,7 +16,15 @@
  */
 /** Sign-in actions that drive a single form: two-factor setup, resending a code, password reset. */
 
-import { requestPasswordReset, resendOtp, checkTotpCode, createTotpEntry, setEmailTwoFactor, setTotpTwoFactor } from '@/api/auth'
+import {
+  requestPasswordReset,
+  resetPasswordWithCode,
+  resendOtp,
+  checkTotpCode,
+  createTotpEntry,
+  setEmailTwoFactor,
+  setTotpTwoFactor,
+} from '@/api/auth'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
 
 /** Turns on email codes as a second factor. */
@@ -40,3 +48,6 @@ export const useResendOtp = () => resendOtp
 
 /** Emails a password reset code. */
 export const useRequestPasswordReset = () => useAsyncAction(requestPasswordReset)
+
+/** Sets a new password with the emailed reset code. */
+export const useResetPasswordWithCode = () => useAsyncAction(resetPasswordWithCode, { successMs: 800 })

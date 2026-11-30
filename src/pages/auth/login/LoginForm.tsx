@@ -33,6 +33,14 @@ import { useServiceHealth } from '@/hooks/useServiceHealth'
 import { loginSchema, type LoginFormValues } from '@/validation/auth'
 import { NAVIGATE_DELAY_MS } from '@/constants/config'
 import { ROUTES } from '@/constants/routes'
+import { errorStatus } from '@/utils/apiError'
+
+/**
+ * The API answers 417 ("Argon2 PHC error") when the stored password hash can't be read, e.g. a
+ * bcrypt hash from before it switched to Argon2. Resetting the password stores a new hash.
+ */
+const UNREADABLE_PASSWORD =
+  "Your password is stored in an older format this server can't check. Reset it with “Forgot password?” or ask an admin."
 
 /** Signs the user in, or forwards them to the 2FA page when a second factor is required. */
 export const LoginForm = () => {
@@ -79,7 +87,7 @@ export const LoginForm = () => {
         }, NAVIGATE_DELAY_MS)
       })
       .catch((error: Error) => {
-        setFormError(error.message || 'Sign-in failed. Try again.')
+        setFormError(errorStatus(error) === 417 ? UNREADABLE_PASSWORD : error.message || 'Sign-in failed. Try again.')
         // the backend has spent this token (Turnstile tokens are single-use): get a fresh one
         // before the next attempt, otherwise every retry fails with "Failed to verify CAPTCHA"
         setTurnstileToken(null)

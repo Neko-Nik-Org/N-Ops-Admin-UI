@@ -179,6 +179,21 @@ export const requestPasswordReset = async (email: string, turnstileToken: string
   })
 }
 
+/**
+ * `PUT /auth/reset/password`: sets a new password using the emailed code. `email` must be exactly
+ * the address the code was requested for (the API matches it as typed). The password is sent
+ * base64-encoded. Answers 200, and the API emails a "password changed" notice. A wrong code
+ * cancels the request (400), so a new code is needed. A password that breaks the policy (E20x)
+ * leaves the code valid.
+ */
+export const resetPasswordWithCode = async (email: string, code: string, newPassword: string): Promise<void> => {
+  await apiClient.put('/auth/reset/password', {
+    user_email: email,
+    otp: code,
+    new_password: toBase64(newPassword),
+  })
+}
+
 /** Converts the API's session profile into the CurrentUser shape the app uses. */
 export const toCurrentUser = (p: RawSessionProfile): CurrentUser => ({
   userId: p.user_id,

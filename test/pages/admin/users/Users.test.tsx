@@ -67,6 +67,13 @@ beforeEach(() => {
   serveLiveReads()
 })
 
+/** Opens the Actions menu on `name`'s row. */
+const openActions = async (name: string) => {
+  const row = (await screen.findByText(name)).closest('tr') as HTMLElement
+  fireEvent.click(within(row).getByRole('button', { name: `Actions for ${name}` }))
+  return within(screen.getByRole('menu', { name: 'Actions' }))
+}
+
 describe('Users list', () => {
   it('lists the real users and filters them by search, role and status', async () => {
     renderList()
@@ -103,7 +110,7 @@ describe('Users list', () => {
   it('links each user to their page, and Edit to the edit page', async () => {
     renderList(EDITOR)
     expect(await screen.findByRole('link', { name: 'Marcus Chen' })).toHaveAttribute('href', '/admin/users/3')
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Marcus Chen' }))
+    ;(await openActions('Marcus Chen')).getByRole('menuitem', { name: 'Edit' }).click()
     expect(await location()).toHaveTextContent('/admin/users/3/edit')
   })
 
@@ -120,30 +127,83 @@ describe('Users list', () => {
   it('deletes from a row', async () => {
     api.delete.mockResolvedValue({ data: undefined })
     renderList(EDITOR)
-    const row = (await screen.findByText('Marcus Chen')).closest('tr') as HTMLElement
-    fireEvent.click(within(row).getByRole('button', { name: 'Delete Marcus Chen' }))
+    fireEvent.click((await openActions('Marcus Chen')).getByRole('menuitem', { name: 'Delete' }))
     fireEvent.click(dialog('Delete user').getByRole('button', { name: 'Delete user' }))
     expect(await screen.findByText('Deleted Marcus Chen.')).toBeInTheDocument()
     expect(api.delete).toHaveBeenCalledWith('/user/admin/delete/3')
   })
 
-  it('disables Edit and Delete on your own row, and hides them without user:edit', async () => {
+  it('greys out everything but View on your own row, and shows only View without user:edit', async () => {
     const { unmount } = renderList(EDITOR)
-    const me = (await screen.findByText('Neko Nik')).closest('tr') as HTMLElement
-    expect(within(me).getByRole('button', { name: 'Edit Neko Nik' })).toBeDisabled()
-    expect(within(me).getByRole('button', { name: 'Delete Neko Nik' })).toBeDisabled()
+    const mine = await openActions('Neko Nik')
+    expect(mine.getByRole('menuitem', { name: 'View' })).not.toHaveAttribute('aria-disabled', 'true')
+    for (const item of ['Edit', 'Change username', 'Reset password', 'Deactivate', 'Delete'])
+      expect(mine.getByRole('menuitem', { name: item })).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(mine.getByRole('menuitem', { name: 'Delete' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     unmount()
+
     renderList()
+    const menu = await openActions('Marcus Chen')
+    expect(menu.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['View'])
+    fireEvent.click(menu.getByRole('menuitem', { name: 'View' }))
+    expect(await location()).toHaveTextContent(/^\/admin\/users\/3$/)
+  })
+
+  it("changes a username, resets a password and deactivates from a row's More actions menu", async () => {
+    serveWithUsernames()
+    api.put.mockResolvedValue({ data: undefined })
+    api.patch.mockResolvedValue({ data: undefined })
+    renderList(EDITOR)
+    const openMenu = () => {
+      const row = screen.getByText('Marcus Chen').closest('tr') as HTMLElement
+      fireEvent.click(within(row).getByRole('button', { name: 'Actions for Marcus Chen' }))
+    }
     await screen.findByText('Marcus Chen')
-    expect(screen.queryByRole('button', { name: 'Edit Marcus Chen' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'View Marcus Chen' })).toBeInTheDocument()
+
+    openMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Change username' }))
+    const rename = within(await screen.findByRole('dialog', { name: "Change Marcus Chen's username" }))
+    fireEvent.change(rename.getByLabelText('New username'), { target: { value: 'marcus_c' } })
+    expect(await rename.findByText('This username is available.')).toBeInTheDocument()
+    fireEvent.click(rename.getByRole('button', { name: 'Change username' }))
+    expect(await screen.findByText('Marcus Chen now signs in as @marcus_c.')).toBeInTheDocument()
+    expect(api.put).toHaveBeenCalledWith('/user/admin/change-username/3', '"marcus_c"', expect.anything())
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    openMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reset password' }))
+    const reset = within(await screen.findByRole('dialog', { name: "Reset Marcus Chen's password" }))
+    fireEvent.change(reset.getByLabelText('New password'), { target: { value: 'New#Pass12' } })
+    fireEvent.change(reset.getByLabelText('Confirm password'), { target: { value: 'New#Pass12' } })
+    fireEvent.click(reset.getByRole('button', { name: 'Set password' }))
+    expect(await screen.findByText('Set a new password for Marcus Chen.')).toBeInTheDocument()
+    expect(api.put).toHaveBeenCalledWith('/user/admin/reset/password/3', JSON.stringify(btoa('New#Pass12')), expect.anything())
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    openMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Deactivate' }))
+    fireEvent.click(dialog('Deactivate user').getByRole('button', { name: 'Deactivate' }))
+    expect(await screen.findByText('Deactivated Marcus Chen.')).toBeInTheDocument()
+    expect(api.patch).toHaveBeenCalledWith('/user/admin/deactivate/3')
+  })
+
+  it("won't reset an inactive user's password or deactivate them again", async () => {
+    renderList(EDITOR)
+    const menu = await openActions('Dev Malhotra')
+    const reset = menu.getByRole('menuitem', { name: 'Reset password' })
+    expect(reset).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(reset)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(menu.queryByRole('menuitem', { name: 'Deactivate' })).not.toBeInTheDocument()
+    expect(menu.getByRole('menuitem', { name: 'Delete' })).not.toHaveAttribute('aria-disabled', 'true')
   })
 
   it('needs user:delete, not user:edit, to delete', async () => {
     renderList(EDITOR.filter((p) => p !== 'user:delete'))
-    await screen.findByText('Marcus Chen')
-    expect(screen.getByRole('button', { name: 'Edit Marcus Chen' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Delete Marcus Chen' })).not.toBeInTheDocument()
+    const menu = await openActions('Marcus Chen')
+    expect(menu.getByRole('menuitem', { name: 'Edit' })).toBeInTheDocument()
+    expect(menu.queryByRole('menuitem', { name: 'Delete' })).not.toBeInTheDocument()
   })
 
   it('asks for user:view instead of loading users without it', async () => {
@@ -200,6 +260,7 @@ describe('User page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Change username' }))
     const rename = within(await screen.findByRole('dialog', { name: /username$/ }))
     fireEvent.change(rename.getByLabelText('New username'), { target: { value: 'kenji_w' } })
+    expect(await rename.findByText('This username is available.')).toBeInTheDocument()
     fireEvent.click(rename.getByRole('button', { name: 'Change username' }))
     expect(await screen.findByText('Kenji Watanabe now signs in as @kenji_w.')).toBeInTheDocument()
     expect(api.put).toHaveBeenCalledWith('/user/admin/change-username/7', '"kenji_w"', expect.anything())
@@ -211,6 +272,24 @@ describe('User page', () => {
     fireEvent.click(reset.getByRole('button', { name: 'Set password' }))
     expect(await screen.findByText('Set a new password for Kenji Watanabe.')).toBeInTheDocument()
     expect(api.put).toHaveBeenCalledWith('/user/admin/reset/password/7', JSON.stringify(btoa('New#Pass12')), expect.anything())
+  })
+
+  it('checks the new username live and blocks a taken one', async () => {
+    serveWithUsernames(['marcus'])
+    renderView(7)
+    fireEvent.click(await screen.findByRole('button', { name: 'Change username' }))
+    const rename = within(await screen.findByRole('dialog', { name: /username$/ }))
+    const save = rename.getByRole('button', { name: 'Change username' })
+
+    fireEvent.change(rename.getByLabelText('New username'), { target: { value: 'marcus' } })
+    expect(await rename.findByText('This username is already taken.')).toBeInTheDocument()
+    expect(save).toBeDisabled()
+    expect(api.get).toHaveBeenCalledWith('/user/self/user-name/check/marcus', expect.anything())
+
+    fireEvent.change(rename.getByLabelText('New username'), { target: { value: 'kenji_w' } })
+    expect(await rename.findByText('This username is available.')).toBeInTheDocument()
+    expect(save).toBeEnabled()
+    expect(api.put).not.toHaveBeenCalled()
   })
 
   it("doesn't let you change yourself", async () => {
