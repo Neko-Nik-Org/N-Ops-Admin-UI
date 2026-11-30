@@ -15,33 +15,11 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/**
- * Shared validation: username and password fields, list splitting, and profile details. The
- * credential rules mirror the Main API's `validate_base64_password` and `validate_username`
- * (src/security/auth_tools.rs), so users see the problem before submitting. The API still enforces them.
- */
+/** Profile details form validation: the editor's limits and schema, shared by the account, user and invite forms. */
 
 import * as yup from 'yup'
 import { SSH_KEY_PATTERN } from '@/utils/profileDetails'
-import { firstFailure, PASSWORD_RULES, USERNAME_RULES, type Rules } from '@/validation/credentials'
-
-export { usernamePolicyError } from '@/validation/credentials'
-
-/**
- * Adds one yup test per rule, so the field shows the first rule it breaks.
- * Generic over the caller's exact string schema (e.g. `.required()`), so its type isn't widened.
- */
-const withRules = <S extends yup.StringSchema<any, any, any, any>>(schema: S, rules: Rules): S =>
-  schema.test('policy', function check(value: string | undefined) {
-    const message = firstFailure(rules, value ?? '')
-    return message ? this.createError({ message }) : true
-  })
-
-/** A username field with the API's rules (also used when an admin adds or renames a user). */
-export const usernameField = (requiredMessage: string) => withRules(yup.string().trim().required(requiredMessage), USERNAME_RULES)
-
-/** A password field with the API's rules (also used when an admin adds a user or resets a password). */
-export const passwordField = (requiredMessage: string) => withRules(yup.string().required(requiredMessage), PASSWORD_RULES)
+import { splitList } from '@/utils/splitList'
 
 /** Longest label and value accepted in the profile details editor. */
 export const DETAIL_LABEL_MAX = 50
@@ -56,12 +34,6 @@ const clockTime = () =>
     .string()
     .default('')
     .matches(/^$|^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time like 09:00.')
-/** Comma- or line-separated list, as typed. */
-export const splitList = (value: string | undefined): string[] =>
-  (value ?? '')
-    .split(/[\n,]/)
-    .map((s) => s.trim())
-    .filter(Boolean)
 
 export const EXPERTISE_MAX = 20
 export const SSH_KEYS_MAX = 10

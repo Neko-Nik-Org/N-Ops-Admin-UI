@@ -40,7 +40,7 @@ import { useAdminUsers, useDeleteUser } from '@/hooks/useUsers'
 import { currentUserAtom } from '@/store/session'
 import { type AdminUser } from '@/types/user'
 import { usePolicyLookup } from '@/hooks/useAccessPolicies'
-import { NOT_SELF } from '@/constants/messages'
+import { NOT_SELF } from '@/constants/permissions'
 import { lastSignIn } from '@/utils/user'
 import { errorStatus } from '@/utils/apiError'
 

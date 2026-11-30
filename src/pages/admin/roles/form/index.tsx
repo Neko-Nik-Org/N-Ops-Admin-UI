@@ -30,7 +30,7 @@ import { useGoBack } from '@/hooks/useGoBack'
 import { useRole } from '@/hooks/useRoles'
 import { isRoleWithinScope, useHasPermissions } from '@/hooks/usePermissions'
 import { currentUserAtom } from '@/store/session'
-import { OUT_OF_SCOPE } from '@/constants/messages'
+import { OUT_OF_SCOPE } from '@/constants/permissions'
 import { errorStatus } from '@/utils/apiError'
 
 /** A positive whole-number id from the URL, else null. */

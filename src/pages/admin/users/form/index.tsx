@@ -32,7 +32,7 @@ import { useGoBack } from '@/hooks/useGoBack'
 import { useHasPermissions } from '@/hooks/usePermissions'
 import { useAdminUser } from '@/hooks/useUsers'
 import { currentUserAtom } from '@/store/session'
-import { NOT_SELF } from '@/constants/messages'
+import { NOT_SELF } from '@/constants/permissions'
 import { errorStatus } from '@/utils/apiError'
 
 /** A positive whole-number id from the URL, else null. */

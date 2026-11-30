@@ -30,7 +30,7 @@ import { newRolePath, roleEditPath, ROUTES } from '@/constants/routes'
 import { useDeleteRole, useRole } from '@/hooks/useRoles'
 import { isRoleWithinScope, useHasPermissions } from '@/hooks/usePermissions'
 import { currentUserAtom } from '@/store/session'
-import { NO_ROLE_EDIT, OUT_OF_SCOPE } from '@/constants/messages'
+import { NO_ROLE_EDIT, OUT_OF_SCOPE } from '@/constants/permissions'
 import { errorStatus } from '@/utils/apiError'
 
 /** "Roles › <current>". */

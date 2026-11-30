@@ -58,6 +58,7 @@ utils/vault.ts          types/vault.ts          api/vaultSecrets.ts, api/vaultNo
 ```
 
 - Code not tied to any area is named by **what it does**: `utils/format.ts`, `utils/download.ts`, `hooks/useAsyncAction.ts`.
+- **No vague names.** `common.ts`, `shared.ts`, `helpers.ts`, `utils.ts`, `misc.ts` and `messages.ts` say nothing about what's inside, so they collect unrelated code. If you can't name a file after its area or its one job, it holds more than one thing: split it.
 - When an area file grows too large to work with, **split it with the same prefix**: `useVaultSecrets.ts`, `useVaultNotes.ts`. Never add sub-folders inside global folders.
 - Before creating a file, check whether the area's file already exists. If it does, add to it.
 
@@ -71,20 +72,20 @@ utils/vault.ts          types/vault.ts          api/vaultSecrets.ts, api/vaultNo
 
 ## 2. Folder reference
 
-| Folder        | What goes in                                     | File names                         | Example                         |
-| ------------- | ------------------------------------------------ | ---------------------------------- | ------------------------------- |
-| `api/`        | Server requests, server-format types, converters | `<area>.ts`                        | `api/roles.ts`                  |
-| `assets/`     | Images, fonts, global CSS                        | by purpose                         | `assets/styles/n-auth.css`      |
-| `components/` | UI used across features                          | `PascalCase.tsx`                   | `components/Badge.tsx`          |
-| `constants/`  | Fixed values: limits, messages, config, routes   | `<area>.ts`                        | `constants/vault.ts`            |
-| `data/`       | Mock datasets for endpoints that don't exist yet | `mock<Area>.ts`                    | `data/mockVault.ts`             |
-| `hooks/`      | **Every** React hook                             | `use<Area>.ts`                     | `hooks/useRoles.ts`             |
-| `pages/`      | Route pages and their components, **UI only**    | `PascalCase.tsx`                   | `pages/vault/EnvView/index.tsx` |
-| `routes/`     | Router setup, guards, lazy page loading          | camelCase                          | `routes/lazyPages.ts`           |
-| `store/`      | Jotai atoms and React contexts                   | `<state>.ts`                       | `store/session.ts`              |
-| `types/`      | The app's own types and type guards              | `<area>.ts`                        | `types/role.ts`                 |
-| `utils/`      | Pure helpers, error classes                      | `<area>.ts` or `<what-it-does>.ts` | `utils/format.ts`               |
-| `validation/` | Form validation schemas (yup)                    | `<area>.ts`, `common.ts`           | `validation/role.ts`            |
+| Folder        | What goes in                                      | File names                         | Example                         |
+| ------------- | ------------------------------------------------- | ---------------------------------- | ------------------------------- |
+| `api/`        | Server requests, server-format types, converters  | `<area>.ts`                        | `api/roles.ts`                  |
+| `assets/`     | Images, fonts, global CSS                         | by purpose                         | `assets/styles/n-auth.css`      |
+| `components/` | UI used across features                           | `PascalCase.tsx`                   | `components/Badge.tsx`          |
+| `constants/`  | Fixed values: limits, UI messages, config, routes | `<area>.ts`                        | `constants/vault.ts`            |
+| `data/`       | Mock datasets for endpoints that don't exist yet  | `mock<Area>.ts`                    | `data/mockVault.ts`             |
+| `hooks/`      | **Every** React hook                              | `use<Area>.ts`                     | `hooks/useRoles.ts`             |
+| `pages/`      | Route pages and their components, **UI only**     | `PascalCase.tsx`                   | `pages/vault/EnvView/index.tsx` |
+| `routes/`     | Router setup, guards, lazy page loading           | camelCase                          | `routes/lazyPages.ts`           |
+| `store/`      | Jotai atoms and React contexts                    | `<state>.ts`                       | `store/session.ts`              |
+| `types/`      | The app's own types and type guards               | `<area>.ts`                        | `types/role.ts`                 |
+| `utils/`      | Pure helpers, error classes                       | `<area>.ts` or `<what-it-does>.ts` | `utils/format.ts`               |
+| `validation/` | Form validation schemas (yup)                     | `<area>.ts`                        | `validation/role.ts`            |
 
 Rules that apply to specific folders:
 
@@ -271,9 +272,9 @@ src/
 │   ├── ProfileDetailsFields.tsx  ProfileDetailsView.tsx
 │   └── ThemeMenu.tsx  ThemeToggle.tsx  TwoFactorBadges.tsx
 │
-├── constants/                    routes, config, permissions, countries, messages, styles,
+├── constants/                    routes, config, permissions, countries, styles,
 │                                 brand, account, auth, device, vault, workflow
-├── data/                         mockAdmin, mockHelpers, mockVault, mockWorkflows
+├── data/                         mockAdmin, mockBackend, mockVault, mockWorkflows
 ├── hooks/                        useVault, useRoles, useTags, useAccount, useAuth,
 │                                 useAsyncAction, useSelectedItem, …
 │
@@ -315,7 +316,7 @@ src/
 ├── types/                        one file per area, plus api.ts
 ├── utils/                        format, cn, download, apiError, json, device,
 │                                 invitation, user, workflow, auditLog, …
-└── validation/                   common, credentials, account, auth, role, user,
+└── validation/                   credentials, account, auth, profileDetails, role, user,
                                   vault, invitation, organization, …
 ```
 
@@ -348,7 +349,15 @@ Shared test helpers live at the root of `test/` (`setup.ts`, `testUtils.tsx`). F
 
 ## 9. Enforcement
 
-Rules hold only if a tool checks them. These run in `npm run lint` (oxlint):
+Rules hold only if a tool checks them. The same checks run at three points:
+
+| When          | What runs                                                                                                   | Set up in                                            |
+| ------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `npm run dev` | TypeScript and oxlint; errors show in the terminal and as a browser overlay                                 | `vite.config.ts` (vite-plugin-checker)               |
+| `git commit`  | Prettier and oxlint on the staged files, then the project type-check; a lint or type error stops the commit | `.husky/pre-commit`, `lint-staged` in `package.json` |
+| Pull request  | `format:check`, `lint`, `typecheck`, `test`, `build`                                                        | `.github/workflows/ci.yml`                           |
+
+The structure rules live in the oxlint config (`npm run lint`):
 
 ```jsonc
 // .oxlintrc.json

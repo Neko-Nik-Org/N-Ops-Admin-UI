@@ -18,7 +18,7 @@
 /** API keys (CRUD). Mock until `/api-keys/*` is live. */
 
 import { db, recordAudit } from '@/data/mockAdmin'
-import { clone, mockDelay, notFound } from '@/data/mockHelpers'
+import { clone, mockDelay, notFound } from '@/data/mockBackend'
 import { type ApiKey, type ApiKeyInput, type CreatedApiKey } from '@/types/apiKey'
 
 const findKey = (apiKeyId: number) => db.apiKeys.find((k) => k.apiKeyId === apiKeyId) ?? notFound('API key')

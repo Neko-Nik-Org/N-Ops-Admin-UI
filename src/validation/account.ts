@@ -15,10 +15,29 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/** Account form validation: password, username, profile and the anti-phishing secret. */
+/**
+ * Account form validation: the username and password fields (also used when an admin adds or renames a
+ * user, and when accepting an invitation), changing them, the profile, and the anti-phishing secret.
+ */
 
 import * as yup from 'yup'
-import { passwordField, usernameField } from '@/validation/common'
+import { firstFailure, PASSWORD_RULES, USERNAME_RULES, type Rules } from '@/validation/credentials'
+
+/**
+ * Adds one yup test per rule, so the field shows the first rule it breaks.
+ * Generic over the caller's exact string schema (e.g. `.required()`), so its type isn't widened.
+ */
+const withRules = <S extends yup.StringSchema<any, any, any, any>>(schema: S, rules: Rules): S =>
+  schema.test('policy', function check(value: string | undefined) {
+    const message = firstFailure(rules, value ?? '')
+    return message ? this.createError({ message }) : true
+  })
+
+/** A username field with the API's rules (also used when an admin adds or renames a user). */
+export const usernameField = (requiredMessage: string) => withRules(yup.string().trim().required(requiredMessage), USERNAME_RULES)
+
+/** A password field with the API's rules (also used when an admin adds a user or resets a password). */
+export const passwordField = (requiredMessage: string) => withRules(yup.string().required(requiredMessage), PASSWORD_RULES)
 
 /** 4–16 characters: letters, digits, `-` and `_` (ASCII only, so the API's byte-length check agrees). */
 export const ANTI_PHISHING_PATTERN = /^[A-Za-z0-9_-]{4,16}$/

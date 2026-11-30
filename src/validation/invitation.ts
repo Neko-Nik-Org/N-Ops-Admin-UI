@@ -18,7 +18,8 @@
 /** Invitation form validation: sending an invitation (with its expiry choices) and accepting one. */
 
 import * as yup from 'yup'
-import { passwordField, profileDetailsSchema, usernameField } from '@/validation/common'
+import { profileDetailsSchema } from '@/validation/profileDetails'
+import { passwordField, usernameField } from '@/validation/account'
 
 /** Expiry choices for an invitation, in hours. The API allows 1 hour to 21 days. */
 export const INVITATION_EXPIRY_HOURS = [1, 2, 6, 12, 24, 72, 168, 336, 504] as const

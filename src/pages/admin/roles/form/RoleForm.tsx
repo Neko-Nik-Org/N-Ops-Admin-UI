@@ -36,9 +36,9 @@ import { currentUserAtom } from '@/store/session'
 import { useTags } from '@/hooks/useTags'
 import { PermissionMatrix } from '@/components/PermissionMatrix'
 import { roleSchema, type RoleFormValues } from '@/validation/role'
-import { splitList } from '@/validation/common'
 import { type Role, type RoleInput } from '@/types/role'
 import { cn } from '@/utils/cn'
+import { splitList } from '@/utils/splitList'
 
 /**
  * Creates a role (optionally pre-filled from `template`, for Duplicate), or edits `role`.

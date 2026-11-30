@@ -28,8 +28,8 @@ import { Dialog } from '@/components/Dialog'
 import { FormField } from '@/components/form/FormField'
 import { useSaveAuditExportSchedule } from '@/hooks/useAuditLogs'
 import { exportScheduleSchema, type ExportScheduleFormValues } from '@/validation/auditLog'
-import { splitList } from '@/validation/common'
 import { type AuditExportSchedule } from '@/types/auditLog'
+import { splitList } from '@/utils/splitList'
 
 /** The form; mounted only while the dialog is open. */
 const ScheduleForm = ({ schedule, onClose }: { schedule?: AuditExportSchedule; onClose: () => void }) => {

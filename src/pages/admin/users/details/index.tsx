@@ -38,7 +38,7 @@ import { useRoleOptions } from '@/hooks/useRoles'
 import { useAdminUser, useDeactivateUser, useDeleteUser, useVerifyUserEmail } from '@/hooks/useUsers'
 import { currentUserAtom } from '@/store/session'
 import { lazyNamed } from '@/utils/lazyNamed'
-import { NOT_SELF } from '@/constants/messages'
+import { NOT_SELF } from '@/constants/permissions'
 import { errorStatus } from '@/utils/apiError'
 
 // the dialogs bring react-hook-form and yup, which the details don't need

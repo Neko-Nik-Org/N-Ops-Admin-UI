@@ -36,7 +36,7 @@ import { useAccessPolicies, useDeleteAccessPolicy } from '@/hooks/useAccessPolic
 import { type AccessPolicy } from '@/types/accessPolicy'
 import { useHasPermissions } from '@/hooks/usePermissions'
 import { countryName } from '@/constants/countries'
-import { NO_POLICY_EDIT } from '@/constants/messages'
+import { NO_POLICY_EDIT } from '@/constants/permissions'
 
 /** "203.0.113.0/24 +2" — the first entry plus how many more. */
 const listSummary = (items: string[]) => (items.length > 1 ? `${items[0]} +${items.length - 1}` : (items[0] ?? ''))

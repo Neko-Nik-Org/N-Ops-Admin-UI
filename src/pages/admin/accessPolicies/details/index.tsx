@@ -28,7 +28,7 @@ import { AccessPolicyDeleteImpact, AccessPolicyDetails } from '@/pages/admin/acc
 import { accessPolicyEditPath, newAccessPolicyPath, ROUTES } from '@/constants/routes'
 import { useAccessPolicy, useDeleteAccessPolicy } from '@/hooks/useAccessPolicies'
 import { useHasPermissions } from '@/hooks/usePermissions'
-import { NO_POLICY_EDIT } from '@/constants/messages'
+import { NO_POLICY_EDIT } from '@/constants/permissions'
 import { errorStatus } from '@/utils/apiError'
 
 /** "Access policies › <current>". */

@@ -18,7 +18,7 @@
 /** Config files: simple tagged, versioned text files per project. Mock until the API has them (still a TODO in its schema). */
 
 import { db as adminDb, recordAudit } from '@/data/mockAdmin'
-import { clone, mockDelay, notFound } from '@/data/mockHelpers'
+import { clone, mockDelay, notFound } from '@/data/mockBackend'
 import { byteSize, me, vaultDb, type StoredConfig } from '@/data/mockVault'
 import type { ConfigFile, ConfigFileInput, ConfigVersion, VaultVersionMeta } from '@/types/vault'
 import { projectPath } from './vaultContents'

@@ -37,7 +37,7 @@ import { type Role } from '@/types/role'
 import { isRoleWithinScope, useHasPermissions } from '@/hooks/usePermissions'
 import { currentUserAtom } from '@/store/session'
 import { useTags } from '@/hooks/useTags'
-import { NO_ROLE_EDIT, OUT_OF_SCOPE } from '@/constants/messages'
+import { NO_ROLE_EDIT, OUT_OF_SCOPE } from '@/constants/permissions'
 
 /** Roles table: what each grants and where. Actions follow the `user:role:*` permissions. */
 export const AdminRolesPage = () => {

@@ -19,7 +19,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { changePasswordSchema, changeUsernameSchema } from '@/validation/account'
-import { usernamePolicyError } from '@/validation/common'
+import { usernamePolicyError } from '@/validation/credentials'
 
 /** First validation message for the given values, or null if they pass. */
 const errorOf = async (schema: typeof changePasswordSchema | typeof changeUsernameSchema, values: object, context?: object) =>

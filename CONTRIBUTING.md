@@ -27,18 +27,21 @@ npm run dev             # http://localhost:5173
 ## Make your change
 
 1. Fork the repository and branch from `main`, e.g. `fix/otp-paste` or `feat/user-invites`.
-2. Follow the layout and conventions in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md):
-   - code that one page uses lives in that page's folder (`src/pages/<page>/`, with an `index.tsx`);
-   - only genuinely shared code goes in `src/components/`, `src/hooks/`, `src/utils/` or `src/types/`;
-   - API calls go in `src/api/<resource>.ts`, client state (Jotai) in `src/store/`;
+2. Put files where [frontend-folder-structure-guidelines.md](frontend-folder-structure-guidelines.md) says
+   (section 1 answers most questions), and follow the conventions in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md):
+   - components live next to what uses them; hooks, helpers, validation, constants and types go in their
+     global folder, one file per area;
    - tests go in `test/`, mirroring `src/`;
    - every source file starts with the GPL-3.0 license header used in the existing files.
 3. Add or update tests for what you changed.
-4. Format and check your work. CI runs the same checks on every pull request:
+4. Check your work. Three layers catch problems, from earliest to latest:
+   - **While you code:** `npm run dev` shows type and lint errors in the terminal and as an overlay in the browser.
+   - **On commit:** a Git hook (installed by `npm install`) formats the staged files with Prettier, lints them,
+     and type-checks the project. A lint or type error stops the commit.
+   - **On every pull request:** CI runs the full set. Run the tests and build yourself before pushing:
 
    ```bash
-   npm run format
-   npm run lint && npm run typecheck && npm run test && npm run build
+   npm run test && npm run build
    ```
 
 ## Commit messages

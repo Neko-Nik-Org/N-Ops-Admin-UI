@@ -21,7 +21,7 @@
  */
 
 import { db as adminDb } from '@/data/mockAdmin'
-import { mockDelay } from '@/data/mockHelpers'
+import { mockDelay } from '@/data/mockBackend'
 import { vaultDb } from '@/data/mockVault'
 import { countSecrets } from './vaultSecrets'
 

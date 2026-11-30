@@ -23,7 +23,7 @@
  */
 
 import { db as adminDb, recordAudit } from '@/data/mockAdmin'
-import { clone, mockDelay, notFound } from '@/data/mockHelpers'
+import { clone, mockDelay, notFound } from '@/data/mockBackend'
 import moment from 'moment'
 import { me, vaultDb, type StoredNote } from '@/data/mockVault'
 import type { NoteAccess, NoteInput, NoteLink, NoteLinkInput, NoteShare, NoteVersion, SecureNote } from '@/types/vault'

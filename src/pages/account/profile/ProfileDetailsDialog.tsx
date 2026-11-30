@@ -30,7 +30,7 @@ import { ProfileDetailsFields } from '@/components/ProfileDetailsFields'
 import { useSaveUserDetails } from '@/hooks/useAccount'
 import { browserTimeZone, parseProfileDetails, serializeProfileDetails } from '@/utils/profileDetails'
 import { fromDetailsForm, toDetailsForm } from '@/utils/profileDetailsForm'
-import { profileDetailsSchema, type ProfileDetailsFormValues } from '@/validation/common'
+import { profileDetailsSchema, type ProfileDetailsFormValues } from '@/validation/profileDetails'
 import type { JsonObject } from '@/types/account'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
 

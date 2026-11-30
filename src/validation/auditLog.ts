@@ -17,7 +17,7 @@
 /** Validation for the scheduled audit log export form. */
 
 import * as yup from 'yup'
-import { splitList } from '@/validation/common'
+import { splitList } from '@/utils/splitList'
 
 export const exportScheduleSchema = yup.object({
   frequency: yup.mixed<'daily' | 'weekly' | 'monthly'>().oneOf(['daily', 'weekly', 'monthly']).required(),

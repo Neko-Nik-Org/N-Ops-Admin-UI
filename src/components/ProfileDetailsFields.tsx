@@ -36,7 +36,7 @@ import { Textarea } from '@/components/form/Textarea'
 import { FormField } from '@/components/form/FormField'
 import { LoadingButton } from '@/components/LoadingButton'
 import { browserTimeZone, timeZones, WEEKDAY_LABELS, WEEKDAYS } from '@/utils/profileDetails'
-import { DETAIL_FIELDS_MAX, type ProfileDetailsFormValues } from '@/validation/common'
+import { DETAIL_FIELDS_MAX, type ProfileDetailsFormValues } from '@/validation/profileDetails'
 
 const Group = ({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) => (
   <fieldset className="flex flex-col gap-3 border-t border-border pt-4 first:border-t-0 first:pt-0">
