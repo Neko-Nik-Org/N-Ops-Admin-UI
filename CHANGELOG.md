@@ -9,6 +9,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Forgot password: after the emailed code is sent, enter it, then choose a new password, to reset your
+  password without an admin. A wrong or expired code sends you back to ask for a new one (email
+  kept). If a code was already sent in the last 5 minutes, the page asks for that code.
+- Sign-in: when the server can't read a stored password (after its switch to Argon2), the page says
+  to reset it instead of showing "Argon2 PHC error".
+- Change password and Admin › Users › Reset password say that a verified email gets a "password
+  changed" notice.
 - Account › Devices: link the N-Ops mobile app by scanning a QR code, or with your user ID and a
   one-time code (5 minute
   countdown, cancel), and see, inspect and remove linked devices. The page says up front when your

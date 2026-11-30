@@ -25,24 +25,16 @@ import { Input } from '@/components/form/Input'
 import { LoadingButton } from '@/components/LoadingButton'
 import { Dialog } from '@/components/Dialog'
 import { FormField } from '@/components/form/FormField'
-import { useUsernameAvailability, type UsernameAvailability, useChangeUsername } from '@/hooks/useAccount'
+import { useUsernameAvailability, useChangeUsername } from '@/hooks/useAccount'
+import { UsernameAvailabilityStatus } from '@/components/form/UsernameAvailabilityStatus'
 import { useSyncSelfSession } from '@/hooks/useSyncSelfSession'
 import { changeUsernameSchema, type ChangeUsernameFormValues } from '@/validation/account'
-import { cn } from '@/utils/cn'
 
 /** Props for ChangeUsernameDialog. */
 interface ChangeUsernameDialogProps {
   open: boolean
   currentUserName: string
   onClose: () => void
-}
-
-/** Inline availability line under the field. */
-const AVAILABILITY_TEXT: Record<Exclude<UsernameAvailability, 'idle'>, { text: string; className: string }> = {
-  checking: { text: 'Checking availability…', className: 'text-text-muted' },
-  available: { text: 'This username is available.', className: 'text-signal' },
-  taken: { text: 'This username is already taken.', className: 'text-danger' },
-  error: { text: "Couldn't check availability. You can still try to save.", className: 'text-warning' },
 }
 
 /**
@@ -89,8 +81,6 @@ export const ChangeUsernameDialog = ({ open, currentUserName, onClose }: ChangeU
       })
       .catch((error: Error) => toast.error(error.message))
 
-  const status = availability === 'idle' || errors.userName ? null : AVAILABILITY_TEXT[availability]
-
   return (
     <Dialog
       open={open}
@@ -110,9 +100,7 @@ export const ChangeUsernameDialog = ({ open, currentUserName, onClose }: ChangeU
             {...register('userName')}
           />
         </FormField>
-        <p id="newUserName-status" className={cn('-mt-2 min-h-5 text-sm', status?.className)} aria-live="polite">
-          {status?.text}
-        </p>
+        <UsernameAvailabilityStatus id="newUserName-status" availability={availability} hidden={!!errors.userName} />
         <p id="newUserName-hint" className="-mt-2 text-xs text-text-muted">
           3–100 characters: letters, digits and single underscores. Can't start with a digit or start/end with an underscore.
         </p>

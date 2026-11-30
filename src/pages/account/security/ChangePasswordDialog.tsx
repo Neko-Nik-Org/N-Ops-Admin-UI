@@ -88,7 +88,8 @@ export const ChangePasswordDialog = ({ open, onClose }: ChangePasswordDialogProp
           />
         </FormField>
         <p className="text-xs text-text-muted">
-          8–64 characters with at least one uppercase letter, one lowercase letter, one digit and one special character.
+          8–64 characters with at least one uppercase letter, one lowercase letter, one digit and one special character. If your
+          email is verified, we'll email you a notice of the change.
         </p>
         <div className="flex justify-end gap-2 pt-1">
           <LoadingButton variant="ghost" onClick={onClose}>

@@ -14,141 +14,56 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
-/** Forgot-password page (/login/forgot-password): ask for the account's email and send a reset code to it. */
-
-import { yupResolver } from '@hookform/resolvers/yup'
-import { useAtomValue } from 'jotai'
-import { Lock, Mail, MailCheck } from 'lucide-react'
-import { useState } from 'react'
-import { useForm } from 'react-hook-form'
-import { Link } from 'react-router-dom'
-import { AuthBanner, AuthField } from '@/pages/auth/AuthShell/AuthField'
-import { AuthCard } from '@/pages/auth/AuthShell/AuthCard'
-import { AuthShell } from '@/pages/auth/AuthShell'
-import { LoadingButton } from '@/components/LoadingButton'
-import { ROUTES } from '@/constants/routes'
-import { TurnstileWidget } from '@/pages/auth/login/TurnstileWidget'
-import { forgotPasswordSchema, type ForgotPasswordFormValues } from '@/validation/auth'
-import { resolvedThemeAtom } from '@/store/theme'
-import { PASSWORD_RESET_CODE_MINUTES } from '@/constants/auth'
-import { useRequestPasswordReset } from '@/hooks/useAuth'
-
-const backToSignIn = (
-  <Link to={ROUTES.login} replace className="n-btn n-btn--secondary n-btn--lg n-auth-submit n-auth-cta">
-    Back to sign in
-  </Link>
-)
-
 /**
- * Sends a one-time reset code to the email. The API has no endpoint yet to use that code
- * (`/auth/reset/password` only sends it), so after sending this page says where the code went
- * and that an admin can still reset the password. Add the code + new password step once it exists.
+ * Forgot-password page (/login/forgot-password). Three steps on one page: the account's email (a
+ * reset code is emailed to it), then the code, then the new password. A wrong or expired code
+ * comes back to the first step (email kept) for a new one.
  */
+
+import { useState } from 'react'
+import { AuthShell } from '@/pages/auth/AuthShell'
+import { RequestCodeForm } from '@/pages/auth/forgotPassword/RequestCodeForm'
+import { EnterCodeForm } from '@/pages/auth/forgotPassword/EnterCodeForm'
+import { NewPasswordForm } from '@/pages/auth/forgotPassword/NewPasswordForm'
+
+/** Where the flow is. `notice` explains why the user is back on the email step. */
+type Step =
+  | { kind: 'email'; email: string; notice: string | null }
+  | { kind: 'code'; email: string; alreadySent: boolean; code: string }
+  | { kind: 'password'; email: string; alreadySent: boolean; code: string }
+
 export const ForgotPasswordPage = () => {
-  const theme = useAtomValue(resolvedThemeAtom)
-  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
-  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
-  const [formError, setFormError] = useState<string | null>(null)
-  const [sentTo, setSentTo] = useState<string | null>(null)
-  const [sendState, send] = useRequestPasswordReset()
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<ForgotPasswordFormValues>({ resolver: yupResolver(forgotPasswordSchema), defaultValues: { email: '' } })
-
-  const onSubmit = ({ email }: ForgotPasswordFormValues) => {
-    setFormError(null)
-    if (!turnstileToken) {
-      setFormError('Complete the verification check first.')
-      return
-    }
-    send(email, turnstileToken)
-      .then(() => setSentTo(email))
-      .catch((error: Error) => {
-        setFormError(error.message || "Couldn't send the reset code. Try again.")
-        // Turnstile tokens are single-use: get a fresh one for the next attempt
-        setTurnstileToken(null)
-        setTurnstileResetKey((k) => k + 1)
-      })
-  }
-
-  if (sentTo)
-    return (
-      <AuthShell>
-        <AuthCard
-          title="Check your email"
-          subtitle={`We sent a password reset code to ${sentTo}. It expires in ${PASSWORD_RESET_CODE_MINUTES} minutes.`}
-          icon={<MailCheck size={26} />}
-        >
-          <div className="n-auth-note">
-            <p>
-              Entering the code here isn't available on this server yet. Until it is, an admin in your organization can reset your
-              password for you.
-            </p>
-            <p>Check the anti-phishing code in the email matches yours before you trust it.</p>
-          </div>
-          {backToSignIn}
-        </AuthCard>
-      </AuthShell>
-    )
+  const [step, setStep] = useState<Step>({ kind: 'email', email: '', notice: null })
+  const restart = (notice: string | null) => setStep({ kind: 'email', email: step.email, notice })
 
   return (
     <AuthShell>
-      <AuthCard
-        title="Reset your password"
-        subtitle="Enter the verified email on your account and we'll send you a reset code."
-        icon={<Lock size={26} />}
-      >
-        <form className="n-auth-form" onSubmit={handleSubmit(onSubmit)} noValidate>
-          {formError && <AuthBanner key={formError + turnstileResetKey}>{formError}</AuthBanner>}
-
-          <AuthField
-            id="email"
-            label="Email"
-            required
-            type="email"
-            icon={<Mail size={18} />}
-            placeholder="you@company.com"
-            autoComplete="email"
-            autoCapitalize="none"
-            spellCheck={false}
-            autoFocus
-            error={errors.email?.message}
-            {...register('email')}
-          />
-
-          <div className="n-auth-turnstile">
-            <TurnstileWidget
-              onVerify={setTurnstileToken}
-              onExpire={() => setTurnstileToken(null)}
-              resetKey={turnstileResetKey}
-              theme={theme}
-            />
-          </div>
-
-          <LoadingButton
-            type="submit"
-            size="lg"
-            className="n-auth-submit"
-            state={sendState}
-            loadingText="Sending"
-            successText="Sent"
-          >
-            Send reset code
-          </LoadingButton>
-        </form>
-
-        <div className="n-auth-note">
-          <p>
-            Remembered it?{' '}
-            <Link to={ROUTES.login} className="n-auth-link">
-              Back to sign in
-            </Link>
-          </p>
-        </div>
-      </AuthCard>
+      {step.kind === 'email' && (
+        <RequestCodeForm
+          // remount with the kept email whenever the user comes back for a new code
+          key={`${step.email}|${step.notice ?? ''}`}
+          defaultEmail={step.email}
+          notice={step.notice}
+          onSent={(email, alreadySent) => setStep({ kind: 'code', email, alreadySent, code: '' })}
+        />
+      )}
+      {step.kind === 'code' && (
+        <EnterCodeForm
+          email={step.email}
+          alreadySent={step.alreadySent}
+          defaultCode={step.code}
+          onContinue={(code) => setStep({ ...step, kind: 'password', code })}
+          onBack={() => restart(null)}
+        />
+      )}
+      {step.kind === 'password' && (
+        <NewPasswordForm
+          email={step.email}
+          code={step.code}
+          onBack={() => setStep({ ...step, kind: 'code' })}
+          onRestart={restart}
+        />
+      )}
     </AuthShell>
   )
 }

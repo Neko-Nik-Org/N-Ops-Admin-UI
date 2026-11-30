@@ -17,7 +17,7 @@
 /** Dialogs an admin uses on another user's page: change their username, set a new password. */
 
 import { yupResolver } from '@hookform/resolvers/yup'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'react-toastify'
 import { Input } from '@/components/form/Input'
 import { Dialog } from '@/components/Dialog'
@@ -27,22 +27,25 @@ import { useChangeUserName, useResetUserPassword } from '@/hooks/useUsers'
 import { renameUserSchema, resetPasswordSchema, type RenameUserFormValues, type ResetPasswordFormValues } from '@/validation/user'
 import { type AdminUser } from '@/types/user'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
-import { useCheckUsername } from '@/hooks/useAccount'
+import { useCheckUsername, useUsernameAvailability } from '@/hooks/useAccount'
+import { UsernameAvailabilityStatus } from '@/components/form/UsernameAvailabilityStatus'
 
 const Buttons = ({
   onClose,
   state,
   label,
+  disabled,
 }: {
   onClose: () => void
   state: ReturnType<typeof useAsyncAction>[0]
   label: string
+  disabled?: boolean
 }) => (
   <div className="flex justify-end gap-2 pt-1">
     <LoadingButton variant="ghost" onClick={onClose}>
       Cancel
     </LoadingButton>
-    <LoadingButton type="submit" state={state} loadingText="Saving" successText="Saved">
+    <LoadingButton type="submit" state={state} loadingText="Saving" successText="Saved" disabled={disabled}>
       {label}
     </LoadingButton>
   </div>
@@ -54,6 +57,7 @@ const RenameForm = ({ user, onClose }: { user: AdminUser; onClose: () => void })
   const [state, save] = useAsyncAction(rename, { successMs: 500 })
   const {
     register,
+    control,
     handleSubmit,
     setError,
     formState: { errors },
@@ -63,7 +67,12 @@ const RenameForm = ({ user, onClose }: { user: AdminUser; onClose: () => void })
     defaultValues: { userName: user.userName },
   })
 
+  // live check while typing (GET /user/self/user-name/check/{name}, usernames are unique across all organizations)
+  const typed = useWatch({ control, name: 'userName' }) ?? ''
+  const availability = useUsernameAvailability(typed, user.userName)
+
   const onSubmit = async ({ userName }: RenameUserFormValues) => {
+    // checked again on submit: the live check may not have caught up with the last keystroke
     try {
       if (!(await isUsernameAvailable(userName))) {
         setError('userName', { message: 'That username is taken.' })
@@ -89,12 +98,22 @@ const RenameForm = ({ user, onClose }: { user: AdminUser; onClose: () => void })
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          hasError={!!errors.userName}
+          className="font-mono"
+          hasError={!!errors.userName || availability === 'taken'}
+          aria-describedby="newUserName-status newUserName-hint"
           {...register('userName')}
         />
       </FormField>
-      <p className="-mt-2 text-xs text-text-muted">They'll need to sign in with the new username from now on.</p>
-      <Buttons onClose={onClose} state={state} label="Change username" />
+      <UsernameAvailabilityStatus id="newUserName-status" availability={availability} hidden={!!errors.userName} />
+      <p id="newUserName-hint" className="-mt-2 text-xs text-text-muted">
+        3–100 characters: letters, digits and single underscores. They'll need to sign in with the new username from now on.
+      </p>
+      <Buttons
+        onClose={onClose}
+        state={state}
+        label="Change username"
+        disabled={availability === 'taken' || availability === 'checking'}
+      />
     </form>
   )
 }
@@ -140,8 +159,9 @@ const ResetPasswordForm = ({ user, onClose }: { user: AdminUser; onClose: () => 
         />
       </FormField>
       <p className="-mt-2 text-xs text-text-muted">
-        8–64 characters with an uppercase letter, a lowercase letter, a digit and a symbol. They aren't emailed, so share it with
-        them yourself.
+        8–64 characters with an uppercase letter, a lowercase letter, a digit and a symbol. The password isn't emailed, so share
+        it with them yourself.
+        {user.isEmailVerified && ' Their verified email gets a notice that an admin changed their password.'}
       </p>
       <Buttons onClose={onClose} state={state} label="Set password" />
     </form>
