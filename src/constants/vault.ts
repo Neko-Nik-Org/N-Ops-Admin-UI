@@ -14,13 +14,10 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
-/** The three folders inside every vault project, and Vault explorer paths. */
+/** Vault constants: the three folders inside every project. */
 
 import { FileCog, KeyRound, NotebookPen, type LucideIcon } from 'lucide-react'
-import { ROUTES } from '@/constants/routes'
-
-/** A folder inside a project. */
-export type VaultSection = 'env' | 'conf' | 'notes'
+import type { VaultSection } from '@/types/vault'
 
 export interface SectionInfo {
   label: string
@@ -53,13 +50,3 @@ export const SECTIONS: Readonly<Record<VaultSection, SectionInfo>> = {
 }
 
 export const SECTION_ORDER: readonly VaultSection[] = ['env', 'conf', 'notes']
-
-export const isSection = (value: string | undefined): value is VaultSection =>
-  value === 'env' || value === 'conf' || value === 'notes'
-
-/** URL of a place in the explorer: the Vault root, a project folder, or one of its folders. */
-export const vaultPath = (projectId?: number, section?: VaultSection) =>
-  projectId === undefined ? ROUTES.vault : section ? `${ROUTES.vault}/${projectId}/${section}` : `${ROUTES.vault}/${projectId}`
-
-/** "1 key", "3 keys". */
-export const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`

@@ -14,7 +14,7 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
-/** Large, Explorer-style icons for the Vault's "Large icons" view: folders and file pages. */
+/** The large, Explorer-style folder icon for the Vault's "Large icons" view. */
 
 import type { LucideIcon } from 'lucide-react'
 import { useId } from 'react'
@@ -59,42 +59,3 @@ export const FolderGlyph = ({
     </span>
   )
 }
-
-/** Tints for the glyph on a file page. */
-const TONES = {
-  signal: 'text-[#0E9B78]',
-  accent: 'text-[#5B4BCF]',
-  warning: 'text-[#B87412]',
-  muted: 'text-[#5B6472]',
-} as const
-
-/** A page with a folded corner and a glyph (key, code, note…), like Explorer's file icons. */
-export const FileGlyph = ({
-  glyph: Glyph,
-  tone = 'muted',
-  lines = false,
-  size = 64,
-}: {
-  glyph: LucideIcon
-  tone?: keyof typeof TONES
-  /** Draw text lines on the page (notes). */
-  lines?: boolean
-  size?: number
-}) => (
-  <span className="relative inline-flex justify-center" style={{ width: size, height: size }} aria-hidden="true">
-    <svg viewBox="0 0 48 60" height={size} width={size * 0.8} className="drop-shadow-sm">
-      <path
-        d="M5 1.5h26l14 14V56a2.5 2.5 0 0 1-2.5 2.5h-37A2.5 2.5 0 0 1 3 56V4a2.5 2.5 0 0 1 2-2.5z"
-        fill="#FBFBFC"
-        stroke="#C9CED6"
-      />
-      <path d="M31 1.5v11a3 3 0 0 0 3 3h11" fill="#E4E7EC" stroke="#C9CED6" />
-      {lines && (
-        <g stroke="#C9CED6" strokeWidth="2" strokeLinecap="round">
-          <path d="M10 22h20M10 28h26M10 34h22M10 40h26" />
-        </g>
-      )}
-    </svg>
-    <Glyph className={`absolute bottom-[12%] left-1/2 size-[38%] -translate-x-1/2 ${TONES[tone]}`} strokeWidth={2.25} />
-  </span>
-)

@@ -29,7 +29,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { SearchInput } from '@/components/SearchInput'
 import { cn } from '@/utils/cn'
 import { explorerViewAtom } from '@/store/vaultExplorerView'
-import { SectionToolbarSlot } from './sectionToolbarSlot'
+import { SectionToolbarSlot } from '@/store/vaultToolbarSlot'
 
 /** One step of the folder path above the title. */
 export interface Crumb {

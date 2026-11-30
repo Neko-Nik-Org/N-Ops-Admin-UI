@@ -14,23 +14,9 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
-/** Item folders: Env (keys), Conf (config files) and Notes, each a details list with a preview pane. */
+/** The Env folder: a project's keys, with a preview pane for the selected key. */
 
-import {
-  Download,
-  Eye,
-  EyeOff,
-  FileCode2,
-  FilePlus2,
-  History,
-  KeyRound,
-  Lock,
-  PencilLine,
-  Plus,
-  StickyNote,
-  Trash2,
-  Upload,
-} from 'lucide-react'
+import { Download, Eye, EyeOff, History, KeyRound, Lock, PencilLine, Plus, Trash2, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
@@ -39,56 +25,23 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { CopyButton } from '@/components/CopyButton'
 import { LoadingButton } from '@/components/LoadingButton'
 import { SkeletonText } from '@/components/Skeleton'
-import { ConfigFilePanel, NewConfigDialog } from '@/pages/vault/ConfigFilePanels'
-import { NoteForm, NotePanel, NoteShareDialog } from '@/pages/vault/NotePanels'
+import { vaultPath } from '@/constants/routes'
+import { useHasPermissions } from '@/hooks/usePermissions'
+import { useSelectedItem } from '@/hooks/useSelectedItem'
+import { useTagOptions } from '@/hooks/useTagOptions'
+import { useTagFilter } from '@/hooks/useTags'
+import { useDeleteSecret, useRevealSecret, useSecrets, useSecretVersions } from '@/hooks/useVault'
+import { DetailsList, FolderLayout, FolderPage, ListCard, PreviewCard, SectionToolbar } from '@/pages/vault/ExplorerParts'
+import { errorStatus } from '@/types/api'
+import type { SecretKey, VaultProject } from '@/types/vault'
+import { formatDateTime, formatRelative, matchesSearch } from '@/utils/format'
 import {
   ExportDotenvDialog,
   ImportDotenvDialog,
   SecretDialog,
   SecretHistoryDialog,
   type SecretDialogState,
-} from '@/pages/vault/SecretDialogs'
-import { useHasPermissions } from '@/hooks/usePermissions'
-import { useTagOptions } from '@/hooks/useTagOptions'
-import { useSelectedTag } from '@/hooks/useTags'
-import {
-  useConfigs,
-  useDeleteConfig,
-  useDeleteNote,
-  useDeleteSecret,
-  useNotes,
-  useRevealSecret,
-  useSecrets,
-  useSecretVersions,
-} from '@/hooks/useVault'
-import { errorStatus } from '@/types/api'
-import type { ConfigFile, SecretKey, SecureNote, VaultProject } from '@/types/vault'
-import { formatBytes, formatDateTime, formatRelative } from '@/utils/format'
-import { DetailsList, FolderLayout, FolderPage, ListCard, LocalOnlyBadge, PreviewCard, SectionToolbar } from './ExplorerParts'
-import { plural, vaultPath } from './sections'
-import { useSelectedItem } from './useSelectedItem'
-
-const matches = (search: string, ...values: string[]) => {
-  const q = search.trim().toLowerCase()
-  return !q || values.some((v) => v.toLowerCase().includes(q))
-}
-
-/** The top bar's tag filter, as Env and Conf apply it. */
-const useTagFilter = () => {
-  const { selectedTag } = useSelectedTag()
-  return {
-    selectedTag,
-    /** Tag column and tile subtitle only make sense under "All tags". */
-    show: !selectedTag,
-    keep: (tagId: number) => !selectedTag || tagId === selectedTag.tagId,
-    note: selectedTag ? `Filtered to tag ${selectedTag.tagName}` : 'All tags',
-  }
-}
-
-/** Loading placeholder for a folder's list. */
-const Loading = () => <SkeletonText lines={6} />
-
-// ── Env ──────────────────────────────────────────────────
+} from './SecretDialogs'
 
 /** A key's preview: its value (reveal / copy, unless hidden), tag, version and actions. */
 const KeyPreview = ({
@@ -231,7 +184,7 @@ export const EnvView = ({ project }: { project: VaultProject }) => {
   const defaultTagId = tags.selectedTag?.tagId ?? 0
 
   const visible = (secrets ?? [])
-    .filter((s) => tags.keep(s.tagId) && matches(search, s.name))
+    .filter((s) => tags.keep(s.tagId) && matchesSearch(search, s.name))
     .sort((a, b) => a.name.localeCompare(b.name) || tagName(a.tagId).localeCompare(tagName(b.tagId)))
   const selected = visible.find((s) => s.secretId === selectedId) ?? null
 
@@ -277,7 +230,7 @@ export const EnvView = ({ project }: { project: VaultProject }) => {
               ) : error ? (
                 <p className="p-4 text-sm text-danger">Couldn't load the keys: {error.message}</p>
               ) : isLoading ? (
-                <Loading />
+                <SkeletonText lines={6} />
               ) : (
                 <DetailsList
                   label="Contents of Env"
@@ -383,242 +336,6 @@ export const EnvView = ({ project }: { project: VaultProject }) => {
         <p>
           Delete <span className="font-mono font-medium text-text">{deleting?.name}</span> ({deleting && tagName(deleting.tagId)})
           and all of its versions? Anything reading it will stop getting a value. This can't be undone.
-        </p>
-      </ConfirmDialog>
-    </>
-  )
-}
-
-// ── Conf ─────────────────────────────────────────────────
-
-/** The Conf folder: a project's config files; the preview pane is the file's editor. */
-export const ConfView = ({ project }: { project: VaultProject }) => {
-  const navigate = useNavigate()
-  const { data: files, isLoading } = useConfigs(project.projectId)
-  const { tagName } = useTagOptions()
-  const tags = useTagFilter()
-  const { mutateAsync: remove } = useDeleteConfig()
-  const [selectedId, select] = useSelectedItem()
-  const [creating, setCreating] = useState(false)
-  const [deleting, setDeleting] = useState<ConfigFile | null>(null)
-  const [search, setSearch] = useState('')
-
-  const visible = (files ?? [])
-    .filter((f) => tags.keep(f.tagId) && matches(search, f.fileName))
-    .sort((a, b) => a.fileName.localeCompare(b.fileName) || tagName(a.tagId).localeCompare(tagName(b.tagId)))
-  const selected = visible.find((f) => f.fileId === selectedId) ?? null
-
-  return (
-    <>
-      <FolderPage
-        header={
-          <SectionToolbar
-            badge={<LocalOnlyBadge />}
-            actions={
-              <LoadingButton icon={<FilePlus2 size={15} />} onClick={() => setCreating(true)}>
-                New file
-              </LoadingButton>
-            }
-          />
-        }
-      >
-        <FolderLayout
-          wide
-          list={
-            <ListCard listOnly title="Files" count={visible.length} search={search} onSearch={setSearch} note={tags.note}>
-              {isLoading ? (
-                <Loading />
-              ) : (
-                <DetailsList
-                  label="Contents of Conf"
-                  rows={visible}
-                  rowId={(f) => f.fileId}
-                  name={(f) => <span className="font-mono">{f.fileName}</span>}
-                  icon={() => <FileCode2 size={15} className="text-accent-secondary" />}
-                  columns={[
-                    ...(tags.show
-                      ? [
-                          {
-                            key: 'tag',
-                            label: 'Tag',
-                            render: (f: ConfigFile) => (
-                              <Badge tone="accent" mono>
-                                {tagName(f.tagId)}
-                              </Badge>
-                            ),
-                          },
-                        ]
-                      : []),
-                    { key: 'version', label: 'Version', render: (f) => `v${f.currentVersion}` },
-                    { key: 'size', label: 'Size', render: (f) => formatBytes(f.sizeBytes) },
-                    { key: 'modified', label: 'Modified', render: (f) => formatRelative(f.updatedAt) },
-                  ]}
-                  selectedId={selectedId}
-                  onSelect={select}
-                  onDelete={setDeleting}
-                  onUp={() => navigate(vaultPath())}
-                  empty={files?.length ? 'No files match your search or tag.' : 'No config files yet.'}
-                />
-              )}
-            </ListCard>
-          }
-          preview={
-            selected && (
-              <PreviewCard onClose={() => select(null)}>
-                <ConfigFilePanel key={selected.fileId} file={selected} onDelete={() => setDeleting(selected)} />
-              </PreviewCard>
-            )
-          }
-        />
-      </FolderPage>
-      <NewConfigDialog
-        open={creating}
-        project={project}
-        defaultTagId={tags.selectedTag?.tagId ?? 0}
-        onClose={() => setCreating(false)}
-        onCreated={(f) => select(f.fileId)}
-      />
-      <ConfirmDialog
-        open={!!deleting}
-        title="Delete config file"
-        confirmLabel="Delete file"
-        successMessage={`Deleted ${deleting?.fileName}.`}
-        onConfirm={() => remove(deleting!.fileId).then(() => select(null))}
-        onClose={() => setDeleting(null)}
-      >
-        <p>
-          Delete <span className="font-mono font-medium text-text">{deleting?.fileName}</span> (
-          {deleting && tagName(deleting.tagId)}) and all {deleting?.latestVersion} of its versions? This can't be undone.
-        </p>
-      </ConfirmDialog>
-    </>
-  )
-}
-
-// ── Notes ────────────────────────────────────────────────
-
-/** Who can see a note, short, for the list. */
-const sharingLabel = (n: SecureNote) => {
-  if (n.myAccess === 'edit') return 'Shared with you · can edit'
-  if (n.myAccess === 'read') return 'Shared with you · read only'
-  const parts = [
-    n.shares.length && `${n.shares.length} ${n.shares.length === 1 ? 'person' : 'people'}`,
-    n.links.length && plural(n.links.length, 'link'),
-  ].filter(Boolean)
-  return parts.length ? `Shared: ${parts.join(', ')}` : 'Private'
-}
-
-/** The Notes folder: notes you own or that are shared with you. Not tagged. */
-export const NotesView = ({ project }: { project: VaultProject }) => {
-  const navigate = useNavigate()
-  const { data: notes, isLoading } = useNotes(project.projectId)
-  const { mutateAsync: remove } = useDeleteNote()
-  const [selectedId, select] = useSelectedItem()
-  const [creating, setCreating] = useState(false)
-  const [sharing, setSharing] = useState<number | null>(null)
-  const [deleting, setDeleting] = useState<SecureNote | null>(null)
-  const [search, setSearch] = useState('')
-
-  const visible = (notes ?? []).filter((n) => matches(search, n.title, n.ownerName))
-  const selected = visible.find((n) => n.noteId === selectedId) ?? null
-
-  return (
-    <>
-      <FolderPage
-        header={
-          <SectionToolbar
-            badge={<LocalOnlyBadge />}
-            actions={
-              <LoadingButton icon={<Plus size={15} />} onClick={() => setCreating(true)}>
-                New note
-              </LoadingButton>
-            }
-          />
-        }
-      >
-        <FolderLayout
-          wide
-          list={
-            <ListCard
-              listOnly
-              title="Notes"
-              count={visible.length}
-              search={search}
-              onSearch={setSearch}
-              note="Yours and those shared with you. Notes aren't tagged."
-            >
-              {isLoading ? (
-                <Loading />
-              ) : (
-                <DetailsList
-                  label="Contents of Notes"
-                  rows={visible}
-                  rowId={(n) => n.noteId}
-                  name={(n) => n.title}
-                  icon={(n) => (
-                    <StickyNote
-                      size={15}
-                      className={
-                        n.myAccess === 'owner' && !n.shares.length && !n.links.length ? 'text-warning' : 'text-accent-secondary'
-                      }
-                    />
-                  )}
-                  columns={[
-                    { key: 'owner', label: 'Owner', render: (n) => (n.myAccess === 'owner' ? 'You' : n.ownerName) },
-                    { key: 'sharing', label: 'Sharing', render: sharingLabel },
-                    { key: 'modified', label: 'Modified', render: (n) => formatRelative(n.updatedAt) },
-                  ]}
-                  selectedId={creating ? null : selectedId}
-                  onSelect={(id) => {
-                    setCreating(false)
-                    select(id)
-                  }}
-                  onDelete={(n) => n.myAccess === 'owner' && setDeleting(n)}
-                  onUp={() => navigate(vaultPath())}
-                  empty={notes?.length ? 'No notes match your search.' : 'No notes yet. Yours stay private until you share them.'}
-                />
-              )}
-            </ListCard>
-          }
-          preview={
-            (creating || selected) && (
-              <PreviewCard onClose={creating ? () => setCreating(false) : selected ? () => select(null) : undefined}>
-                {creating ? (
-                  <>
-                    <h2 className="mb-4 font-semibold text-text">New note in {project.projectName}</h2>
-                    <NoteForm
-                      projectId={project.projectId}
-                      onDone={() => setCreating(false)}
-                      onSaved={({ noteId }) => {
-                        if (noteId !== undefined) select(noteId)
-                      }}
-                    />
-                  </>
-                ) : selected ? (
-                  <NotePanel
-                    key={selected.noteId}
-                    note={selected}
-                    onShare={() => setSharing(selected.noteId)}
-                    onDelete={() => setDeleting(selected)}
-                  />
-                ) : null}
-              </PreviewCard>
-            )
-          }
-        />
-      </FolderPage>
-      <NoteShareDialog note={notes?.find((n) => n.noteId === sharing) ?? null} onClose={() => setSharing(null)} />
-      <ConfirmDialog
-        open={!!deleting}
-        title="Delete note"
-        confirmLabel="Delete note"
-        successMessage={`Deleted "${deleting?.title}".`}
-        onConfirm={() => remove(deleting!.noteId).then(() => select(null))}
-        onClose={() => setDeleting(null)}
-      >
-        <p>
-          Delete <span className="font-medium text-text">{deleting?.title}</span> with all {deleting?.latestVersion} versions? Its
-          public links stop working and people it was shared with lose access. This can't be undone.
         </p>
       </ConfirmDialog>
     </>

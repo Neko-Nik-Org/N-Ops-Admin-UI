@@ -29,9 +29,13 @@ import { PageHeader } from '@/components/PageHeader'
 import { SkeletonText } from '@/components/Skeleton'
 import { useVaultProjects } from '@/hooks/useVault'
 import { errorStatus } from '@/types/api'
-import { ProjectView, RootView } from '@/pages/vault/explorer/FolderViews'
-import { ConfView, EnvView, NotesView } from '@/pages/vault/explorer/ItemViews'
-import { isSection, vaultPath } from '@/pages/vault/explorer/sections'
+import { isSection } from '@/types/vault'
+import { vaultPath } from '@/constants/routes'
+import { ConfView } from './ConfView'
+import { EnvView } from './EnvView'
+import { NotesView } from './NotesView'
+import { ProjectView } from './ProjectView'
+import { RootView } from './RootView'
 
 /** The open Vault folder. */
 export const VaultPage = () => {

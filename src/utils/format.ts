@@ -119,3 +119,12 @@ export const formatRelative = (iso: string | null | undefined, fallback = 'Never
 
 /** "3 users", "1 user". */
 export const usersLabel = (count: number): string => `${count} ${count === 1 ? 'user' : 'users'}`
+
+/** "1 key", "3 keys". */
+export const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`
+
+/** True when any of `values` contains the search text (case-insensitive), or the search is empty. */
+export const matchesSearch = (search: string, ...values: string[]) => {
+  const q = search.trim().toLowerCase()
+  return !q || values.some((v) => v.toLowerCase().includes(q))
+}

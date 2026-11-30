@@ -19,6 +19,7 @@
  * The router, Sidebar and Topbar all read from here, so a section is added or renamed in one place.
  */
 
+import type { VaultSection } from '@/types/vault'
 import {
   // Boxes,
   // CheckCircle2,
@@ -222,3 +223,7 @@ export const pageTrail = (pathname: string): readonly string[] => {
   const section = APP_SECTIONS.find((s) => s.path !== ROUTES.overview && pathname.startsWith(`${s.path}/`))
   return section ? [section.title] : []
 }
+
+/** URL of a place in the Vault explorer: the Vault root, a project folder, or one of its folders. */
+export const vaultPath = (projectId?: number, section?: VaultSection) =>
+  projectId === undefined ? ROUTES.vault : section ? `${ROUTES.vault}/${projectId}/${section}` : `${ROUTES.vault}/${projectId}`
