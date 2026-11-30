@@ -17,9 +17,10 @@
 /** Tests for src/api/invitations.ts. */
 
 import { describe, expect, it } from 'vitest'
-import { deleteInvitation, INVITATION_PAGE_SIZE, listInvitations, listInvitationsPage, sendInvitation } from '@/api/invitations'
+import { deleteInvitation, listInvitations, listInvitationsPage, sendInvitation } from '@/api/invitations'
 import { invitationExpiry } from '@/validation/invitation'
 import { api } from '../testUtils'
+import { PAGE_SIZE } from '@/api/paging'
 
 const rawInvitation = (id: number, invitedAt = '2026-11-20T08:00:00Z', extra: Record<string, unknown> = {}) => ({
   invitation_id: id,
@@ -59,13 +60,13 @@ describe('invitations api', () => {
   })
 
   it('pages through every invitation and puts the newest first', async () => {
-    const full = Array.from({ length: INVITATION_PAGE_SIZE }, (_, i) => rawInvitation(i + 1, '2026-11-20T08:00:00Z'))
+    const full = Array.from({ length: PAGE_SIZE }, (_, i) => rawInvitation(i + 1, '2026-11-20T08:00:00Z'))
     api.get.mockResolvedValueOnce({ data: full }).mockResolvedValueOnce({ data: [rawInvitation(999, '2026-11-22T08:00:00Z')] })
     const all = await listInvitations()
-    expect(all).toHaveLength(INVITATION_PAGE_SIZE + 1)
+    expect(all).toHaveLength(PAGE_SIZE + 1)
     expect(all[0].invitationId).toBe(999)
     expect(api.get).toHaveBeenLastCalledWith('/invite/list', {
-      params: { limit: INVITATION_PAGE_SIZE, offset: INVITATION_PAGE_SIZE },
+      params: { limit: PAGE_SIZE, offset: PAGE_SIZE },
     })
   })
 

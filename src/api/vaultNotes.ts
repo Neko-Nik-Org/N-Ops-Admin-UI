@@ -14,6 +14,7 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
+/** MOCK: no backend endpoint yet */
 /**
  * Secure notes per project: human-readable sensitive information, docs, recovery instructions and
  * procedures. Versioned and private by default: only the owner and the people it is shared with see

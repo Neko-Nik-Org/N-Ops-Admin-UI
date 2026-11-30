@@ -14,6 +14,7 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
+/** MOCK: no backend endpoint yet */
 /** Audit logs (read-only, last 90 days), exports and scheduled exports. Mock until the API has them. */
 
 import moment from 'moment'

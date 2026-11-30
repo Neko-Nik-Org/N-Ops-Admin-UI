@@ -20,7 +20,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useSetAtom } from 'jotai'
 import { useEffect } from 'react'
-import { verifySession } from '@/api/session'
+import { verifySession } from '@/api/auth'
 import { SAVED_STARTUP_QUERIES } from '@/hooks/useAppBootstrap'
 import { currentUserAtom, sessionStatusAtom } from '@/store/session'
 import { loadStoredProfile } from '@/store/profileStorage'

@@ -22,6 +22,7 @@
  */
 
 import { apiClient } from '@/api/client'
+import { fetchAllPages, PAGE_SIZE } from '@/api/paging'
 import { type AccessPolicy, type AccessPolicyInput } from '@/types/accessPolicy'
 
 const BASE = '/policy/access-restriction'
@@ -69,9 +70,6 @@ const toRawRules = (input: AccessPolicyInput) => ({
   allowed_geo_locations: input.hasGeoRestriction ? input.allowedGeoLocations : [],
 })
 
-/** Policies fetched per request when listing every policy. */
-export const POLICY_PAGE_SIZE = 100
-
 /** Options for one page of policies. */
 export interface ListPoliciesParams {
   /** Case-insensitive match on the policy name. */
@@ -81,7 +79,7 @@ export interface ListPoliciesParams {
 }
 
 /** `GET /policy/access-restriction/list` — one page of policies. Requires `policy:ar:view`. */
-export const listAccessPoliciesPage = async ({ search, limit = POLICY_PAGE_SIZE, offset = 0 }: ListPoliciesParams = {}): Promise<
+export const listAccessPoliciesPage = async ({ search, limit = PAGE_SIZE, offset = 0 }: ListPoliciesParams = {}): Promise<
   AccessPolicy[]
 > => {
   const params: Record<string, string | number> = { limit, offset }
@@ -92,12 +90,7 @@ export const listAccessPoliciesPage = async ({ search, limit = POLICY_PAGE_SIZE,
 
 /** Every policy in the organization (pages through `/list`). */
 export const listAccessPolicies = async (): Promise<AccessPolicy[]> => {
-  const policies: AccessPolicy[] = []
-  for (;;) {
-    const page = await listAccessPoliciesPage({ offset: policies.length })
-    policies.push(...page)
-    if (page.length < POLICY_PAGE_SIZE) return policies
-  }
+  return fetchAllPages((offset) => listAccessPoliciesPage({ offset }))
 }
 
 /** `GET /policy/access-restriction/get/{id}` — requires `policy:ar:view`. The API answers 404 for an unknown id. */

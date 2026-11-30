@@ -17,7 +17,7 @@
 /** Tests for src/api/login.ts. */
 
 import { describe, expect, it } from 'vitest'
-import { login } from '@/api/login'
+import { login } from '@/api/auth'
 import { api } from '../testUtils'
 
 describe('login', () => {

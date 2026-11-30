@@ -37,8 +37,8 @@ const API_URL = processEnv.NOPS_LIVE_API_URL
 const MAILPIT_URL = processEnv.NOPS_LIVE_MAILPIT_URL ?? 'http://127.0.0.1:18025'
 
 const { apiClient } = await import('@/api/client')
-const { login } = await import('@/api/login')
-const { refreshSession } = await import('@/api/session')
+const { login } = await import('@/api/auth')
+const { refreshSession } = await import('@/api/auth')
 const account = await import('@/api/account')
 const { setSessionToken } = await import('@/store/sessionToken')
 const { errorStatus } = await import('@/utils/apiError')

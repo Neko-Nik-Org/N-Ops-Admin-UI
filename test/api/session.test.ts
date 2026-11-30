@@ -17,7 +17,7 @@
 /** Tests for src/api/session.ts. */
 
 import { describe, expect, it } from 'vitest'
-import { getSessionInfo, logout, refreshSession, verifySession } from '@/api/session'
+import { getSessionInfo, logout, refreshSession, verifySession } from '@/api/auth'
 import { api } from '../testUtils'
 
 describe('session api', () => {

@@ -21,7 +21,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useSetAtom } from 'jotai'
 import { flushUiInfoBeforeSignOut } from '@/hooks/useUiInfoSync'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
-import { logout } from '@/api/session'
+import { logout } from '@/api/auth'
 import { currentUserAtom, sessionStatusAtom } from '@/store/session'
 import { clearSessionToken } from '@/store/sessionToken'
 

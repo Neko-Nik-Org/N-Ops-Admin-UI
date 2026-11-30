@@ -20,13 +20,13 @@
  * organization quotas, email verification, username/password changes and deactivation.
  */
 
-import { profileToCurrentUser, type CurrentUser, type RawUserProfile } from '@/types/auth'
+import type { CurrentUser, RawUserProfile } from '@/types/auth'
 import { apiClient } from '@/api/client'
 import { toBase64 } from '@/utils/base64'
 import type { JsonObject, OrgInfo } from '@/types/account'
-import { ApiError } from '@/utils/apiError'
-import { InactiveAccountError } from '@/utils/apiError'
+import { ApiError, InactiveAccountError } from '@/utils/apiError'
 import { isJsonObject } from '@/utils/json'
+import { profileToCurrentUser } from '@/api/auth'
 
 /** `/user/self/org-info` response as sent by the API (`ss_*` fields are the Vault / secure-storage quotas). */
 interface RawOrgInfo {

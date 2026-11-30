@@ -24,9 +24,8 @@ import { AccountCard } from '@/pages/account/AccountCard'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { AntiPhishingDialog } from '@/pages/account/security/AntiPhishingDialog'
 import { ChangePasswordDialog } from '@/pages/account/security/ChangePasswordDialog'
-import { useAntiPhishingSecret } from '@/hooks/useAccount'
+import { useAntiPhishingSecret, useDeactivateAccount } from '@/hooks/useAccount'
 import { useSyncSelfSession } from '@/hooks/useSyncSelfSession'
-import { useDeactivateAccount } from '@/hooks/useAccount'
 
 /** Which dialog is open, if any. */
 type OpenDialog = 'password' | 'antiPhishing' | 'deactivate' | null

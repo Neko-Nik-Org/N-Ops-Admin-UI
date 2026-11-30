@@ -25,11 +25,10 @@ import { Input } from '@/components/form/Input'
 import { LoadingButton } from '@/components/LoadingButton'
 import { Dialog } from '@/components/Dialog'
 import { FormField } from '@/components/form/FormField'
-import { useUsernameAvailability, type UsernameAvailability } from '@/hooks/useAccount'
+import { useUsernameAvailability, type UsernameAvailability, useChangeUsername } from '@/hooks/useAccount'
 import { useSyncSelfSession } from '@/hooks/useSyncSelfSession'
 import { changeUsernameSchema, type ChangeUsernameFormValues } from '@/validation/account'
 import { cn } from '@/utils/cn'
-import { useChangeUsername } from '@/hooks/useAccount'
 
 /** Props for ChangeUsernameDialog. */
 interface ChangeUsernameDialogProps {

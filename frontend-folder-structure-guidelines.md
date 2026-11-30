@@ -71,20 +71,20 @@ utils/vault.ts          types/vault.ts          api/vaultSecrets.ts, api/vaultNo
 
 ## 2. Folder reference
 
-| Folder | What goes in | File names | Example |
-|---|---|---|---|
-| `api/` | Server requests, server-format types, converters | `<area>.ts` | `api/roles.ts` |
-| `assets/` | Images, fonts, global CSS | by purpose | `assets/styles/n-auth.css` |
-| `components/` | UI used across features | `PascalCase.tsx` | `components/Badge.tsx` |
-| `constants/` | Fixed values: limits, messages, config, routes | `<area>.ts` | `constants/vault.ts` |
-| `data/` | Mock datasets for endpoints that don't exist yet | `mock<Area>.ts` | `data/mockVault.ts` |
-| `hooks/` | **Every** React hook | `use<Area>.ts` | `hooks/useRoles.ts` |
-| `pages/` | Route pages and their components, **UI only** | `PascalCase.tsx` | `pages/vault/EnvView/index.tsx` |
-| `routes/` | Router setup, guards, lazy page loading | camelCase | `routes/lazyPages.ts` |
-| `store/` | Jotai atoms and React contexts | `<state>.ts` | `store/session.ts` |
-| `types/` | The app's own types and type guards | `<area>.ts` | `types/role.ts` |
-| `utils/` | Pure helpers, error classes | `<area>.ts` or `<what-it-does>.ts` | `utils/format.ts` |
-| `validation/` | Form validation schemas (yup) | `<area>.ts`, `common.ts` | `validation/role.ts` |
+| Folder        | What goes in                                     | File names                         | Example                         |
+| ------------- | ------------------------------------------------ | ---------------------------------- | ------------------------------- |
+| `api/`        | Server requests, server-format types, converters | `<area>.ts`                        | `api/roles.ts`                  |
+| `assets/`     | Images, fonts, global CSS                        | by purpose                         | `assets/styles/n-auth.css`      |
+| `components/` | UI used across features                          | `PascalCase.tsx`                   | `components/Badge.tsx`          |
+| `constants/`  | Fixed values: limits, messages, config, routes   | `<area>.ts`                        | `constants/vault.ts`            |
+| `data/`       | Mock datasets for endpoints that don't exist yet | `mock<Area>.ts`                    | `data/mockVault.ts`             |
+| `hooks/`      | **Every** React hook                             | `use<Area>.ts`                     | `hooks/useRoles.ts`             |
+| `pages/`      | Route pages and their components, **UI only**    | `PascalCase.tsx`                   | `pages/vault/EnvView/index.tsx` |
+| `routes/`     | Router setup, guards, lazy page loading          | camelCase                          | `routes/lazyPages.ts`           |
+| `store/`      | Jotai atoms and React contexts                   | `<state>.ts`                       | `store/session.ts`              |
+| `types/`      | The app's own types and type guards              | `<area>.ts`                        | `types/role.ts`                 |
+| `utils/`      | Pure helpers, error classes                      | `<area>.ts` or `<what-it-does>.ts` | `utils/format.ts`               |
+| `validation/` | Form validation schemas (yup)                    | `<area>.ts`, `common.ts`           | `validation/role.ts`            |
 
 Rules that apply to specific folders:
 
@@ -165,9 +165,9 @@ Only UI used **across features**. A component used by one feature lives in that 
 
 ### Two kinds of folder
 
-| Folder | Means | Entry |
-|---|---|---|
-| `PascalCase/` (`AppShell/`) | **One component** split into parts | `index.tsx` |
+| Folder                             | Means                                                                     | Entry                                             |
+| ---------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------- |
+| `PascalCase/` (`AppShell/`)        | **One component** split into parts                                        | `index.tsx`                                       |
 | `camelCase/` (`form/`, `loading/`) | **A family**: 3 or more components that are alternatives for the same job | none; import each file: `@/components/form/Input` |
 
 Everything else stays flat at the root of `components/`. Family folders get no `index.ts` barrel file: imports stay explicit, and barrels tend to cause circular imports.
@@ -178,13 +178,13 @@ A variant that matches one screen's layout lives with that screen, even if it's 
 
 ### Which loader to use
 
-| Situation | Use |
-|---|---|
-| Whole screen waiting (app start, auth check) | `ScreenLoader` |
+| Situation                                             | Use                                                            |
+| ----------------------------------------------------- | -------------------------------------------------------------- |
+| Whole screen waiting (app start, auth check)          | `ScreenLoader`                                                 |
 | Content area whose shape you know (table, list, text) | a `Skeleton` (`TableSkeleton`, `ListSkeleton`, `SkeletonText`) |
-| Button doing work | `LoadingButton` |
-| Small inline "working…" next to text | `NSpinner` |
-| `NLoader` | never directly; it's the building block for the others |
+| Button doing work                                     | `LoadingButton`                                                |
+| Small inline "working…" next to text                  | `NSpinner`                                                     |
+| `NLoader`                                             | never directly; it's the building block for the others         |
 
 Do not create a new loader without checking this table.
 
@@ -216,7 +216,7 @@ export const fetchRole = async (id: number): Promise<Role> => {
 
 - **UI never imports from `api/`.** Only `hooks/` imports request functions. If a page needs a limit, a helper or a type that lives in `api/`, that thing is in the wrong place: move it to `constants/`, `utils/`, `validation/` or `types/`.
 - **Server-format types and converters stay in `api/`,** unexported. Export one only when a test needs it.
-- **Paging:** use `PAGE_SIZE` and `fetchAllPages` from `api/client.ts`. Don't define a page size or a paging loop per file.
+- **Paging:** use `PAGE_SIZE` and `fetchAllPages` from `api/paging.ts`. Don't define a page size or a paging loop per file. (It's a separate file because tests replace `client.ts` with a fake.)
 - **Errors:** `ApiError`, `errorStatus`, `errorCode` and the app's error classes live in `utils/apiError.ts`.
 - **Mocks:** a file that uses `data/` instead of the server starts with `/** MOCK: no backend endpoint yet */`. It uses the same file name and function signatures the real endpoint will, so nothing else changes when the real one replaces it. `grep -r MOCK src/api` lists every mock.
 
@@ -224,14 +224,14 @@ export const fetchRole = async (id: number): Promise<Role> => {
 
 ## 6. Naming
 
-| What | Case | Examples |
-|---|---|---|
-| Component file | PascalCase | `RoleForm.tsx`, `LoadingButton.tsx` |
-| Component folder (one component in parts) | PascalCase, matching the file it replaced | `AppShell/`, `EnvView/` |
-| Route, group, family and global folders | camelCase | `vault/`, `accessPolicies/`, `form/`, `hooks/` |
-| Non-component file | camelCase, by area or by what it does | `vault.ts`, `format.ts`, `mockAdmin.ts` |
-| Hook file | `use<Area>.ts` | `useVault.ts`, `useRoles.ts` |
-| Page export | `<Name>Page` | `VaultPage`, `RoleDetailPage` |
+| What                                      | Case                                      | Examples                                       |
+| ----------------------------------------- | ----------------------------------------- | ---------------------------------------------- |
+| Component file                            | PascalCase                                | `RoleForm.tsx`, `LoadingButton.tsx`            |
+| Component folder (one component in parts) | PascalCase, matching the file it replaced | `AppShell/`, `EnvView/`                        |
+| Route, group, family and global folders   | camelCase                                 | `vault/`, `accessPolicies/`, `form/`, `hooks/` |
+| Non-component file                        | camelCase, by area or by what it does     | `vault.ts`, `format.ts`, `mockAdmin.ts`        |
+| Hook file                                 | `use<Area>.ts`                            | `useVault.ts`, `useRoles.ts`                   |
+| Page export                               | `<Name>Page`                              | `VaultPage`, `RoleDetailPage`                  |
 
 - Area names are **singular** (`vault.ts`, `role.ts`, `user.ts`). Existing plural names in `hooks/` (`useRoles.ts`) and `api/` (`roles.ts`) stay as they are; don't rename them just for this.
 - **Never rename a folder by changing only its letter case** (`appShell/` → `AppShell/`). Git on Windows and macOS doesn't detect it, so the build passes on one machine and fails on another.
@@ -247,11 +247,13 @@ src/
 ├── main.tsx  App.tsx  AppProviders.tsx  index.css
 │
 ├── api/
-│   ├── client.ts                 axios clients, PAGE_SIZE, fetchAllPages
+│   ├── client.ts                 axios clients
+│   ├── paging.ts                 PAGE_SIZE, fetchAllPages
 │   ├── queryClient.ts
 │   ├── auth.ts                   login, session, 2FA, password reset
+│   ├── invitations.ts            sending, revoking and accepting invitations
 │   ├── account.ts  accessPolicies.ts  apiKeys.ts  auditLogs.ts  dashboard.ts
-│   ├── devices.ts  health.ts  invitations.ts  organizations.ts  roles.ts
+│   ├── devices.ts  health.ts  organizations.ts  roles.ts
 │   ├── tags.ts  users.ts  workflows.ts
 │   └── vaultConfigs.ts  vaultContents.ts  vaultNotes.ts  vaultProjects.ts  vaultSecrets.ts
 │
@@ -269,10 +271,11 @@ src/
 │   ├── ProfileDetailsFields.tsx  ProfileDetailsView.tsx
 │   └── ThemeMenu.tsx  ThemeToggle.tsx  TwoFactorBadges.tsx
 │
-├── constants/                    routes, config, permissions, countries, messages,
+├── constants/                    routes, config, permissions, countries, messages, styles,
 │                                 brand, account, auth, device, vault, workflow
 ├── data/                         mockAdmin, mockHelpers, mockVault, mockWorkflows
-├── hooks/                        useVault, useRoles, useTags, useAsyncAction, …
+├── hooks/                        useVault, useRoles, useTags, useAccount, useAuth,
+│                                 useAsyncAction, useSelectedItem, …
 │
 ├── pages/
 │   ├── account/
@@ -310,9 +313,10 @@ src/
 ├── store/                        session, sessionToken, theme, sidebar, selectedTag,
 │                                 adminKey, vaultExplorerView, vaultToolbarSlot, …
 ├── types/                        one file per area, plus api.ts
-├── utils/                        format, cn, download, apiError, json, vault,
-│                                 workflow, device, …
-└── validation/                   common, login, role, user, vault, …
+├── utils/                        format, cn, download, apiError, json, device,
+│                                 invitation, user, workflow, auditLog, …
+└── validation/                   common, credentials, account, auth, role, user,
+                                  vault, invitation, organization, …
 ```
 
 ---
@@ -353,13 +357,13 @@ Rules hold only if a tool checks them. These run in `npm run lint` (oxlint):
     // UI never imports from api/ (section 5)
     "files": ["src/pages/**", "src/components/**"],
     "rules": {
-      "no-restricted-imports": ["error", { "patterns": [{ "group": ["@/api/*"], "message": "Use a hook from hooks/ instead." }] }]
+      "no-restricted-imports": ["error", { "patterns": [{ "group": ["@/api/*"], "message": "..." }] }]
     }
   }
 ]
 ```
 
-This rule is not on yet: the code has 20 such imports today (2026-11-30). Turn it on in the same change that moves them out (section 5).
+This rule is on. A page or component that needs a server call gets a hook for it in `hooks/use<Area>.ts`, even a one-line one (`useCheckUsername`).
 
 - `react/only-export-components` (already on) warns when a component file exports something that isn't a component.
 - Add [`knip`](https://knip.dev) to catch unused files and exports, which are harder to spot when logic lives in global folders.

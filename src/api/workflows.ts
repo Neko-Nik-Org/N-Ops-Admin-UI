@@ -14,6 +14,7 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
+/** MOCK: no backend endpoint yet */
 /**
  * Workflows: list, build, run and approve. Mock until `/workflow/*` exists in the API; every
  * function here is what the UI will call, so swapping in real requests later doesn't touch pages.

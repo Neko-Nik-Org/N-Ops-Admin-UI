@@ -26,14 +26,13 @@ import { Input } from '@/components/form/Input'
 import { Dialog } from '@/components/Dialog'
 import { FormField } from '@/components/form/FormField'
 import { LoadingButton } from '@/components/LoadingButton'
-import { PROFILE_KEY } from '@/hooks/useAccount'
+import { PROFILE_KEY, useFetchProfile, useUpdateProfile } from '@/hooks/useAccount'
 import { useSyncSelfSession } from '@/hooks/useSyncSelfSession'
 import { editProfileSchema, type EditProfileFormValues } from '@/validation/account'
 import { currentUserAtom } from '@/store/session'
 import { isSessionRemembered } from '@/store/sessionToken'
 import type { CurrentUser } from '@/types/auth'
 import { errorStatus } from '@/utils/apiError'
-import { useFetchProfile, useUpdateProfile } from '@/hooks/useAccount'
 
 /** Props for EditProfileDialog. */
 interface EditProfileDialogProps {

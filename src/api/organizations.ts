@@ -22,9 +22,9 @@
  */
 
 import { superAdminClient } from '@/api/client'
+import { fetchAllPages, PAGE_SIZE } from '@/api/paging'
 import type { NewOrganization, Organization, OrganizationLimits } from '@/types/organization'
-import { ApiError, errorCode, errorStatus } from '@/utils/apiError'
-import { InvalidAdminKeyError } from '@/utils/apiError'
+import { ApiError, errorCode, errorStatus, InvalidAdminKeyError } from '@/utils/apiError'
 
 /** `OrganizationInfo` as the API sends it. */
 export interface RawOrganization {
@@ -75,13 +75,10 @@ const withKey = async <T>(run: () => Promise<T>): Promise<T> => {
   }
 }
 
-/** Organizations fetched per request when listing them all. */
-export const ORG_PAGE_SIZE = 100
-
 /** `GET /super-admin/organization/list` — one page; `search` matches part of the name. */
 export const listOrganizationsPage = (
   adminKey: string,
-  { search, limit = ORG_PAGE_SIZE, offset = 0 }: { search?: string; limit?: number; offset?: number } = {},
+  { search, limit = PAGE_SIZE, offset = 0 }: { search?: string; limit?: number; offset?: number } = {},
 ): Promise<Organization[]> =>
   withKey(async () => {
     const params: Record<string, string | number> = { limit, offset }
@@ -95,12 +92,7 @@ export const listOrganizationsPage = (
 
 /** Every organization (pages through the list). */
 export const listOrganizations = async (adminKey: string): Promise<Organization[]> => {
-  const all: Organization[] = []
-  for (;;) {
-    const page = await listOrganizationsPage(adminKey, { offset: all.length })
-    all.push(...page)
-    if (page.length < ORG_PAGE_SIZE) return all
-  }
+  return fetchAllPages((offset) => listOrganizationsPage(adminKey, { offset }))
 }
 
 /** `GET /super-admin/organization/get/{id}`. The API answers null (200) for an unknown id. */

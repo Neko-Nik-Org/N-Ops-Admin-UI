@@ -17,8 +17,7 @@
 
 /** Invitation helpers. */
 
-import type { Invitation } from '@/types/invitation'
-import type { InviteLink } from '@/types/invite'
+import type { Invitation, InviteLink } from '@/types/invitation'
 import { parseIso } from '@/utils/format'
 
 /** Expired invitations linger until the API's cleanup job removes them. */

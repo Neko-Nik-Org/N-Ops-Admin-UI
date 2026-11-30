@@ -21,6 +21,7 @@
  */
 
 import { apiClient } from '@/api/client'
+import { fetchAllPages, PAGE_SIZE } from '@/api/paging'
 import type { JsonObject } from '@/types/account'
 import { rememberProjects } from '@/data/mockVault'
 import type { VaultContainerInput, VaultProject } from '@/types/vault'
@@ -48,13 +49,10 @@ export const toVaultProject = (p: RawVaultProject): VaultProject => ({
   details: p.details ?? {},
 })
 
-/** Projects fetched per request when listing them all. */
-export const PROJECT_PAGE_SIZE = 100
-
 /** `GET /vault/project/list` — one page, newest first; `search` matches part of the name. Needs `vault:project:view`. */
 export const listVaultProjectsPage = async ({
   search,
-  limit = PROJECT_PAGE_SIZE,
+  limit = PAGE_SIZE,
   offset = 0,
 }: { search?: string; limit?: number; offset?: number } = {}): Promise<VaultProject[]> => {
   const params: Record<string, string | number> = { limit, offset }
@@ -67,12 +65,7 @@ export const listVaultProjectsPage = async ({
 
 /** Every project in the organization, newest first (pages through the list). */
 export const listVaultProjects = async (): Promise<VaultProject[]> => {
-  const projects: VaultProject[] = []
-  for (;;) {
-    const page = await listVaultProjectsPage({ offset: projects.length })
-    projects.push(...page)
-    if (page.length < PROJECT_PAGE_SIZE) return projects
-  }
+  return fetchAllPages((offset) => listVaultProjectsPage({ offset }))
 }
 
 /** `GET /vault/project/detail/{id}` — needs `vault:project:view`; 404 "Project not found". */

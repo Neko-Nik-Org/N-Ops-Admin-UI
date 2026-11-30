@@ -28,15 +28,13 @@
  */
 
 import { apiClient } from '@/api/client'
+import { PAGE_SIZE } from '@/api/paging'
 import type { JsonObject } from '@/types/account'
 import type { SecretInput, SecretKey, SecretVersionMeta } from '@/types/vault'
 import { parseDotenv, serializeDotenv } from '@/utils/dotenv'
 import { ApiError, errorCode, errorStatus } from '@/utils/apiError'
 import { SECRET_NAME } from '@/constants/vault'
 import { secretValueError } from '@/validation/vault'
-
-/** Rows fetched per request when paging through a list. */
-export const SECRET_PAGE_SIZE = 100
 
 /** A key as `GET /vault/secret/keys/list` returns it (`VaultKeysListing`). */
 interface RawSecretKey {
@@ -119,7 +117,7 @@ const fetchAll = async <T>(fetchPage: (offset: number) => Promise<RawPage<T>>): 
 export const listTagSecrets = async (projectId: number, tagId: number): Promise<SecretKey[]> => {
   const rows = await fetchAll(async (offset) => {
     const { data } = await apiClient.get<RawPage<RawSecretKey>>('/vault/secret/keys/list', {
-      params: { project_id: projectId, tag_id: tagId, limit: SECRET_PAGE_SIZE, offset },
+      params: { project_id: projectId, tag_id: tagId, limit: PAGE_SIZE, offset },
     })
     return data
   })
@@ -166,7 +164,7 @@ export const listSecretVersions = async (secret: SecretRef): Promise<SecretVersi
         project_id: secret.projectId,
         tag_id: secret.tagId,
         secret_id: secret.secretId,
-        limit: SECRET_PAGE_SIZE,
+        limit: PAGE_SIZE,
         offset,
       },
     })

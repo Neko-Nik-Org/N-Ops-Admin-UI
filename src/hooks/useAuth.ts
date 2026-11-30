@@ -16,9 +16,7 @@
  */
 /** Sign-in actions that drive a single form: two-factor setup, resending a code, password reset. */
 
-import { requestPasswordReset } from '@/api/passwordReset'
-import { resendOtp } from '@/api/twoFactor'
-import { checkTotpCode, createTotpEntry, setEmailTwoFactor, setTotpTwoFactor } from '@/api/twoFactorSetup'
+import { requestPasswordReset, resendOtp, checkTotpCode, createTotpEntry, setEmailTwoFactor, setTotpTwoFactor } from '@/api/auth'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
 
 /** Turns on email codes as a second factor. */

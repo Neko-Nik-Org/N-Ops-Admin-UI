@@ -17,7 +17,7 @@
 /** Tests for src/api/invite.ts: reading the emailed link and joining. */
 
 import { describe, expect, it } from 'vitest'
-import { joinInvite } from '@/api/invite'
+import { joinInvite } from '@/api/invitations'
 import { api } from '../testUtils'
 import { parseInviteCode } from '@/utils/invitation'
 import { ApiError } from '@/utils/apiError'

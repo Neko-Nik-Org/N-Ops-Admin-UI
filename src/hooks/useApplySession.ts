@@ -23,7 +23,8 @@ import { readSecurityRequirements, type SecurityRequirements } from '@/utils/sec
 import { securityRequirementsAtom } from '@/store/securityRequirements'
 import { currentUserAtom, sessionStatusAtom } from '@/store/session'
 import { setSessionToken } from '@/store/sessionToken'
-import { toCurrentUser, type LoginSuccessResponse } from '@/types/auth'
+import { type LoginSuccessResponse } from '@/types/auth'
+import { toCurrentUser } from '@/api/auth'
 
 /** Stores the session token and current user from a successful login/OTP-verify response. */
 export const useApplySession = () => {

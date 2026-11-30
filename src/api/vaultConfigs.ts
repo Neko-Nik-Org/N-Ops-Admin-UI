@@ -14,6 +14,7 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
+/** MOCK: no backend endpoint yet */
 /** Config files: simple tagged, versioned text files per project. Mock until the API has them (still a TODO in its schema). */
 
 import { db as adminDb, recordAudit } from '@/data/mockAdmin'

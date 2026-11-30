@@ -14,6 +14,7 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
+
 /**
  * In-memory mock backend for the Admin section.
  *
@@ -30,7 +31,6 @@ import { ALL_PERMISSIONS, AUDIT_ACTIONS, AUDIT_RETENTION_DAYS } from '@/constant
 import { type AdminUser } from '@/types/user'
 import { type ApiKey } from '@/types/apiKey'
 import { type AuditActor, type AuditExportSchedule, type AuditLog, type AuditOutcome } from '@/types/auditLog'
-import { type Organization } from '@/types/mockOrganization'
 import { type Role } from '@/types/role'
 
 /** Small deterministic PRNG (mulberry32), so the generated history is the same on every load. */
@@ -457,4 +457,33 @@ export const recordAudit = (
     outcome,
     details,
   })
+}
+
+/** The mock backend's organization record (quotas and usage for the mock Users / Vault pages). The real one comes from `/user/self/org-info`. */
+interface Organization {
+  organizationId: string
+  organizationName: string
+  /** Free-form profile kept in `organization_info`. */
+  info: OrganizationProfile
+  isActive: boolean
+  createdAt: string
+  limits: {
+    users: number
+    servers: number
+    workflows: number
+    vaultProjects: number
+    vaultKeysPerProject: number
+    vaultNotesPerProject: number
+  }
+  usage: { users: number; servers: number; workflows: number; vaultProjects: number }
+  aiCredit: { used: number; allocated: number }
+  storageBytes: { used: number; allocated: number }
+}
+
+/** The editable part of `organization_info`. */
+interface OrganizationProfile {
+  description: string
+  website: string
+  contactEmail: string
+  timezone: string
 }

@@ -40,8 +40,8 @@ const PASSWORD = 'Start#Pass1'
 
 const { apiClient } = await import('@/api/client')
 const account = await import('@/api/account')
-const session = await import('@/api/session')
-const { login } = await import('@/api/login')
+const session = await import('@/api/auth')
+const { login } = await import('@/api/auth')
 const tags = await import('@/api/tags')
 const { clearSessionToken, getSessionToken, setSessionToken } = await import('@/store/sessionToken')
 const { errorStatus } = await import('@/utils/apiError')

@@ -17,7 +17,7 @@
 /** Tests for src/api/twoFactor.ts. */
 
 import { describe, expect, it } from 'vitest'
-import { resendOtp, verifyOtp } from '@/api/twoFactor'
+import { resendOtp, verifyOtp } from '@/api/auth'
 import { api } from '../testUtils'
 
 describe('two-factor api', () => {

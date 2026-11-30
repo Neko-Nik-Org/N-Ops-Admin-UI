@@ -14,6 +14,7 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
+/** MOCK: no backend endpoint yet */
 /** API keys (CRUD). Mock until `/api-keys/*` is live. */
 
 import { db, recordAudit } from '@/data/mockAdmin'

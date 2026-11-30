@@ -14,7 +14,10 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
-/** Types for invitations to join the organization (`/invite/*`). */
+
+/** Types for invitations to join the organization (`/invite/*`), and for accepting one. */
+
+import type { JsonObject } from '@/types/account'
 
 /**
  * A pending invitation to join the organization (`organization_invitation`). It is deleted when
@@ -42,4 +45,25 @@ export interface InvitationInput {
   accessPolicyId: number | null
   /** Between 1 hour and 21 days from now (the API's limits). */
   expiresAt: Date
+}
+
+/**
+ * What the emailed link carries: `/invite?code=<base64 JSON>`, where the JSON is
+ * `{ email, invitation_code, invited_by, org_name }`. It's read in the browser; the API only checks
+ * the code when the account is created.
+ */
+export interface InviteLink {
+  email: string
+  invitationCode: string
+  invitedBy: string
+  organizationName: string
+}
+
+/** What the new user fills in to create their account. */
+export interface AcceptInvitePayload {
+  userName: string
+  displayName: string
+  password: string
+  /** Optional profile details (job, contact, availability …), as saved by utils/profileDetails.ts. */
+  userDetails?: JsonObject
 }

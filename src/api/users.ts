@@ -22,6 +22,7 @@
  */
 
 import { apiClient } from '@/api/client'
+import { fetchAllPages, PAGE_SIZE } from '@/api/paging'
 import { toBase64 } from '@/utils/base64'
 import { type AdminUser, type AdminUserInput, type AdminUserProfileInput } from '@/types/user'
 import { ApiError, errorCode } from '@/utils/apiError'
@@ -61,13 +62,10 @@ export const toAdminUser = (u: RawAdminUser): AdminUser => ({
   lastLoginAt: u.last_login_at,
 })
 
-/** Users fetched per request when listing them all. */
-export const USER_PAGE_SIZE = 100
-
 /** `GET /user/admin/list` — one page, by username A–Z; `search` matches part of the username. Needs `user:view`. */
 export const listUsersPage = async ({
   search,
-  limit = USER_PAGE_SIZE,
+  limit = PAGE_SIZE,
   offset = 0,
 }: { search?: string; limit?: number; offset?: number } = {}): Promise<AdminUser[]> => {
   const params: Record<string, string | number> = { limit, offset }
@@ -78,12 +76,7 @@ export const listUsersPage = async ({
 
 /** Every user in the organization (pages through the list). */
 export const listUsers = async (): Promise<AdminUser[]> => {
-  const users: AdminUser[] = []
-  for (;;) {
-    const page = await listUsersPage({ offset: users.length })
-    users.push(...page)
-    if (page.length < USER_PAGE_SIZE) return users
-  }
+  return fetchAllPages((offset) => listUsersPage({ offset }))
 }
 
 /** `GET /user/admin/fetch/{id}` — needs `user:view`. The API answers `null` (200) when there is no such user. */

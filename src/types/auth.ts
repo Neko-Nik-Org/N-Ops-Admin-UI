@@ -139,27 +139,6 @@ export interface RawUserProfile extends RawSessionProfile {
   can_bypass_approvals: boolean
 }
 
-/** Converts the API's session profile into the CurrentUser shape the app uses. */
-export const toCurrentUser = (p: RawSessionProfile): CurrentUser => ({
-  userId: p.user_id,
-  organizationId: p.organization_id,
-  permissions: p.permissions,
-  tags: p.tags,
-  userName: p.user_name,
-  displayName: p.display_name,
-  organizationName: p.organization_name,
-  primaryEmail: p.primary_email,
-  isEmailVerified: p.is_email_verified,
-})
-
-/** Converts the full profile into a CurrentUser, including the scope fields sign-in leaves out. */
-export const profileToCurrentUser = (p: RawUserProfile): CurrentUser => ({
-  ...toCurrentUser(p),
-  allowedLinuxUsers: p.allowed_linux_users,
-  canApproveApprovals: p.can_approve_approvals,
-  canBypassApprovals: p.can_bypass_approvals,
-})
-
 /** A new authenticator-app entry, before its first code has been checked. */
 export interface TotpEnrollment {
   entryId: number

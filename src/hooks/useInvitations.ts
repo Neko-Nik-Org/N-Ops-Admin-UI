@@ -17,10 +17,8 @@
 /** React Query hooks for invitations to join the organization (`/invite/*`). */
 
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { deleteInvitation, listInvitations, sendInvitation } from '@/api/invitations'
-import { joinInvite } from '@/api/invite'
-import type { InvitationInput } from '@/types/invitation'
-import type { AcceptInvitePayload, InviteLink } from '@/types/invite'
+import { deleteInvitation, listInvitations, sendInvitation, joinInvite } from '@/api/invitations'
+import type { InvitationInput, AcceptInvitePayload, InviteLink } from '@/types/invitation'
 import { ADMIN_KEYS, useAdminRefresh } from '@/hooks/useAdminRefresh'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
 
