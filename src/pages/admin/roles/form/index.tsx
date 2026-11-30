@@ -22,16 +22,16 @@
 import { useAtomValue } from 'jotai'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
-import { SkeletonText } from '@/components/Skeleton'
+import { SkeletonText } from '@/components/loading/Skeleton'
 import { PageToolbar } from '@/components/PageToolbar'
 import { RoleForm } from '@/pages/admin/roles/form/RoleForm'
-import { OUT_OF_SCOPE } from '@/pages/admin/roles/RoleDetails'
 import { rolePath, ROUTES } from '@/constants/routes'
 import { useGoBack } from '@/hooks/useGoBack'
 import { useRole } from '@/hooks/useRoles'
 import { isRoleWithinScope, useHasPermissions } from '@/hooks/usePermissions'
 import { currentUserAtom } from '@/store/session'
-import { errorStatus } from '@/types/api'
+import { OUT_OF_SCOPE } from '@/constants/permissions'
+import { errorStatus } from '@/utils/apiError'
 
 /** A positive whole-number id from the URL, else null. */
 const idFrom = (value: string | null | undefined) => {

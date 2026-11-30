@@ -17,9 +17,10 @@
 /** Tests for src/api/invite.ts: reading the emailed link and joining. */
 
 import { describe, expect, it } from 'vitest'
-import { joinInvite, parseInviteCode } from '@/api/invite'
-import { ApiError } from '@/types/api'
+import { joinInvite } from '@/api/invitations'
 import { api } from '../testUtils'
+import { parseInviteCode } from '@/utils/invitation'
+import { ApiError } from '@/utils/apiError'
 
 /** The example link from the Main API's invite email. */
 const EMAILED =

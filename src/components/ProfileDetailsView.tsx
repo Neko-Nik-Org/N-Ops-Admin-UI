@@ -96,11 +96,22 @@ export const ProfileDetailsView = ({ raw }: { raw: JsonObject }) => {
         icon={Phone}
         title="Contact"
         rows={[
-          ['Phone', d.contact.phone && <a href={`tel:${d.contact.phone.replace(/[^\d+]/g, '')}`}>{d.contact.phone}</a>],
+          [
+            'Phone',
+            d.contact.phone && (
+              <a key="phone" href={`tel:${d.contact.phone.replace(/[^\d+]/g, '')}`}>
+                {d.contact.phone}
+              </a>
+            ),
+          ],
           ['Chat', d.contact.chatHandle],
           [
             'Other email',
-            d.contact.alternateEmail && <a href={`mailto:${d.contact.alternateEmail}`}>{d.contact.alternateEmail}</a>,
+            d.contact.alternateEmail && (
+              <a key="email" href={`mailto:${d.contact.alternateEmail}`}>
+                {d.contact.alternateEmail}
+              </a>
+            ),
           ],
         ]}
       />
@@ -122,7 +133,7 @@ export const ProfileDetailsView = ({ raw }: { raw: JsonObject }) => {
           [
             'Expertise',
             e.expertise.length > 0 && (
-              <span className="flex flex-wrap gap-1">
+              <span key="expertise" className="flex flex-wrap gap-1">
                 {e.expertise.map((x) => (
                   <Badge key={x}>{x}</Badge>
                 ))}
@@ -132,7 +143,7 @@ export const ProfileDetailsView = ({ raw }: { raw: JsonObject }) => {
           [
             'SSH keys',
             e.sshPublicKeys.length > 0 && (
-              <ul className="flex flex-col gap-0.5">
+              <ul key="ssh-keys" className="flex flex-col gap-0.5">
                 {e.sshPublicKeys.map((key) => {
                   const k = describeSshKey(key)
                   return (

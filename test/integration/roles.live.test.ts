@@ -40,11 +40,11 @@ const PASSWORD = 'Start#Pass1'
 const { apiClient } = await import('@/api/client')
 const roles = await import('@/api/roles')
 const { listTags } = await import('@/api/tags')
-const { login } = await import('@/api/login')
-const { toCurrentUser } = await import('@/types/auth')
+const { login } = await import('@/api/auth')
+const { toCurrentUser } = await import('@/api/auth')
 const { isRoleWithinScope } = await import('@/hooks/usePermissions')
 const { setSessionToken } = await import('@/store/sessionToken')
-const { errorStatus } = await import('@/types/api')
+const { errorStatus } = await import('@/utils/apiError')
 type RoleInput = import('@/types/role').RoleInput
 
 /** HTTP status and message a promise rejects with (fails the test if it resolves). */

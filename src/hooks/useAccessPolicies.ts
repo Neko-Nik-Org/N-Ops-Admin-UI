@@ -27,6 +27,7 @@ import {
 } from '@/api/accessPolicies'
 import type { AccessPolicy, AccessPolicyInput } from '@/types/accessPolicy'
 import { ADMIN_KEYS, useAdminRefresh } from '@/hooks/useAdminRefresh'
+import { useHasPermissions } from '@/hooks/usePermissions'
 
 /** Every access policy, from `/policy/access-restriction/list`. Pass `enabled: false` without `policy:ar:view`. */
 export const useAccessPolicies = ({ enabled = true }: { enabled?: boolean } = {}) =>
@@ -69,4 +70,20 @@ export const useUpdateAccessPolicy = () => {
 export const useDeleteAccessPolicy = () => {
   const refresh = useAdminRefresh(ADMIN_KEYS.accessPolicies)
   return useMutation({ mutationFn: (policyId: number) => deleteAccessPolicy(policyId), onSuccess: refresh })
+}
+
+/** Looks up access policies by id, for the table and details; names only ("Policy #id") without `policy:ar:view`. */
+export const usePolicyLookup = () => {
+  const canView = useHasPermissions('policy:ar:view')
+  const { data: policies = [] } = useAccessPolicies({ enabled: canView })
+  return (policyId: number | null): AccessPolicy | { policyId: number; policyName: string } | null =>
+    policyId === null ? null : (policies.find((p) => p.policyId === policyId) ?? { policyId, policyName: `Policy #${policyId}` })
+}
+
+/** Access policy names by id (null = none); "Policy #id" without `policy:ar:view`. */
+export const usePolicyName = ({ enabled = true }: { enabled?: boolean } = {}) => {
+  const canViewPolicies = useHasPermissions('policy:ar:view')
+  const { data: policies = [] } = useAccessPolicies({ enabled: enabled && canViewPolicies })
+  return (policyId: number | null) =>
+    policyId === null ? null : (policies.find((p) => p.policyId === policyId)?.policyName ?? `Policy #${policyId}`)
 }

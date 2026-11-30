@@ -23,11 +23,11 @@ import {
   getConfigVersion,
   listConfigs,
   listConfigVersions,
-  MAX_CONFIG_BYTES,
   saveConfigVersion,
 } from '@/api/vaultConfigs'
 import { db as adminDb, resetAdminMock } from '@/data/mockAdmin'
 import { resetVaultMock, vaultDb } from '@/data/mockVault'
+import { MAX_CONFIG_BYTES } from '@/constants/vault'
 
 beforeEach(() => {
   resetAdminMock()

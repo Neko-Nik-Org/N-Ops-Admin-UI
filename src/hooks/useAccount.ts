@@ -20,6 +20,9 @@
 import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 import {
+  changePassword,
+  changeUsername,
+  deactivateAccount,
   getAntiPhishingSecret,
   getOrgInfo,
   getProfile,
@@ -28,9 +31,13 @@ import {
   isUsernameAvailable,
   saveUiInfo,
   saveUserDetails,
+  sendEmailVerification,
   updateAntiPhishingSecret,
+  updateProfile,
+  verifyEmailCode,
 } from '@/api/account'
-import { usernamePolicyError } from '@/utils/credentialRules'
+import { useAsyncAction } from '@/hooks/useAsyncAction'
+import { usernamePolicyError } from '@/validation/credentials'
 import type { JsonObject } from '@/types/account'
 import { parseUiInfo, serializeUiInfo, type UiInfo } from '@/utils/uiInfo'
 
@@ -188,3 +195,30 @@ export const useUpdateAntiPhishingSecret = () => {
     onSuccess: (_, secret) => queryClient.setQueryData(ANTI_PHISHING_KEY, secret),
   })
 }
+
+// ── Self-service account actions ─────────────────────────
+// Each drives a LoadingButton through useAsyncAction, or returns the request for a handler to call.
+
+/** Changes the signed-in user's username. */
+export const useChangeUsername = () => useAsyncAction(changeUsername, { successMs: 500 })
+
+/** Changes the signed-in user's password. */
+export const useChangePassword = () => useAsyncAction(changePassword, { successMs: 500 })
+
+/** Saves the signed-in user's display name and email. */
+export const useUpdateProfile = () => useAsyncAction(updateProfile, { successMs: 500 })
+
+/** Fetches the signed-in user's profile, e.g. to reload it after a failed save. */
+export const useFetchProfile = () => getProfile
+
+/** Deactivates the signed-in user's account. */
+export const useDeactivateAccount = () => deactivateAccount
+
+/** Whether a username is free (for adding or renaming users). */
+export const useCheckUsername = () => isUsernameAvailable
+
+/** Emails a verification code to the signed-in user. */
+export const useSendEmailVerification = () => useAsyncAction(sendEmailVerification, { successMs: 800 })
+
+/** Checks the emailed verification code. */
+export const useVerifyEmailCode = () => useAsyncAction(verifyEmailCode, { successMs: 500 })

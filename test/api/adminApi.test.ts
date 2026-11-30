@@ -19,7 +19,7 @@
 import moment from 'moment'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createApiKey, listApiKeys } from '@/api/apiKeys'
-import { exportAuditLogs, listAuditLogs, retentionStart } from '@/api/auditLogs'
+import { exportAuditLogs, listAuditLogs } from '@/api/auditLogs'
 import {
   assignUserAccessPolicy,
   assignUserRole,
@@ -34,10 +34,11 @@ import {
   updateUserProfile,
   verifyUserEmail,
 } from '@/api/users'
-import { ApiError } from '@/types/api'
 import { db, resetAdminMock } from '@/data/mockAdmin'
 import { type AdminUserInput } from '@/types/user'
 import { api, rawAdminUser } from '../testUtils'
+import { retentionStart } from '@/utils/auditLog'
+import { ApiError } from '@/utils/apiError'
 
 const newUser: AdminUserInput = {
   userName: 'zoe',

@@ -19,13 +19,13 @@
 import { yupResolver } from '@hookform/resolvers/yup'
 import { useForm } from 'react-hook-form'
 import { toast } from 'react-toastify'
-import { FormCard, FormFooter } from '@/components/FormCard'
-import { FormField } from '@/components/FormField'
-import { Input } from '@/components/Input'
-import { Switch } from '@/components/Switch'
+import { FormCard, FormFooter } from '@/components/form/FormCard'
+import { FormField } from '@/components/form/FormField'
+import { Input } from '@/components/form/Input'
+import { Switch } from '@/components/form/Switch'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
-import { useCreateOrganization } from '@/hooks/useOrganizations'
-import { emptyOrgProfile, serializeOrgProfile } from '@/utils/orgProfile'
+import { useCreateOrganization, useOrganizationNameFree } from '@/hooks/useOrganizations'
+import { emptyOrgProfile, serializeOrgProfile } from '@/utils/organization'
 import { DetailRows, LimitInputs, OrgProfileFields } from './OrganizationFields'
 import {
   createSchema,
@@ -35,8 +35,7 @@ import {
   NAME_MAX,
   toLimitsValues,
   type CreateValues,
-} from './organizationValidation'
-import { useOrganizationNameFree } from './useOrganizationNameFree'
+} from '@/validation/organization'
 
 export const OrganizationCreateForm = ({
   onCreated,

@@ -4,42 +4,39 @@ Internals of the N-Ops Admin UI, for contributors. For setup, see the [README](.
 
 ## Architecture
 
-The layout follows the team's _Frontend Structure & Development Guidelines_. The core rule: keep code
-close to the feature that owns it, and move it to a shared folder only when it is genuinely reused.
+The layout follows [frontend-folder-structure-guidelines.md](../frontend-folder-structure-guidelines.md),
+which says where every file goes. The core rule: **UI components live next to what uses them; everything
+else (hooks, helpers, validation, constants, types, state) lives in the global folder for its kind, one
+file per area** (`hooks/useVault.ts`, `utils/vault.ts`, `validation/vault.ts`). `pages/` holds only
+components.
 
 ```
 src/
-  api/          axios client (client.ts), React Query client, one file per API resource (users.ts, roles.ts, …)
+  api/          server calls only, one file per area; client.ts, paging.ts, queryClient.ts
   assets/       static files: styles/ holds the loader and sign-in stylesheets (imported once in main.tsx)
-  components/   genuinely shared UI only, flat: Badge, Input, Dialog, LoadingButton, PageToolbar, …
-    AppShell/   signed-in layout (index.tsx) with Sidebar, Topbar and their parts
-    AuthShell/  sign-in layout (index.tsx) with AuthCard, AuthField, AuthBackground
-  constants/    static values only: routes.ts (paths + sidebar), config.ts, countries.ts, permissions.ts
+  components/   UI used across features: AppShell/, form/ (inputs), loading/ (loaders), Badge, Dialog, …
+  constants/    fixed values per area: routes.ts (paths, path builders, sidebar), permissions.ts, vault.ts, …
   data/         in-memory mock backends for APIs that aren't built yet (mockAdmin.ts, mockVault.ts, …)
-  hooks/        reusable hooks: data hooks per domain (useUsers, useRoles, useAccessPolicies, useVault, …), auth hooks, useGoBack
-  pages/        one folder per page with an index.tsx that composes it, plus the page's own
-                components, page-only hooks and form validation (e.g. pages/admin/users/UserFormDialog.tsx,
-                pages/auth/login/loginValidation.ts). CRUD modules split into list/, details/, form/.
+  hooks/        every hook, one file per area (useUsers, useRoles, useVault, useAccount, useAuth, …)
+  pages/        one folder per route with an index.tsx, plus that page's own components (UI only).
+                CRUD modules split into list/, details/, form/.
   routes/       router, route guards and lazy-loaded page imports
-  store/        Jotai atoms for client state: session, session token, theme, sidebar, selected tag, …
-  types/        shared types, one file per domain (user.ts, role.ts, accessPolicy.ts, vault.ts, …)
-  utils/        pure helpers: formatting, CIDR checks, secure storage, shared validation rules, …
+  store/        Jotai atoms and React contexts for client state
+  types/        the app's own types, one file per area
+  utils/        pure helpers per area or per job (format.ts, apiError.ts, device.ts, …)
+  validation/   Yup form schemas per area, plus shared field rules
   App.tsx, AppProviders.tsx, main.tsx
 test/           all tests (vitest), mirroring src/: test/utils/cidr.test.ts tests src/utils/cidr.ts
 docker/         container runtime: env.js writer and `serve` config
 ```
 
-Where code goes:
+Also:
 
-- Used by one page → that page's folder (`pages/<page>/`). A complex section gets its own subfolder
-  with an `index.tsx`. Don't create a folder per component.
-- Used by several pages → `components/`, `hooks/`, `utils/` or `types/`.
 - Server data goes through TanStack Query hooks (`hooks/`) over the `api/` functions; never copy it
-  into Jotai. Jotai (`store/`) is for client state only; simple local state uses `useState`.
-- Form validation (Yup) sits next to the form; rules shared by several forms live in
-  `utils/validation.ts` (e.g. pages/admin/users/userValidation.ts uses its username and password rules).
-- Names: PascalCase components, `use` + PascalCase hooks, camelCase utilities, resource-named API files.
-  No vague names (`helpers.ts`, `common.ts`, `misc.ts`).
+  into Jotai. Jotai (`store/`) is for client state only; simple local state uses `useState`. Pages and
+  components never import `api/` (oxlint enforces this).
+- No vague file names (`common.ts`, `helpers.ts`, `utils.ts`, `misc.ts`, `messages.ts`): name a file after its
+  area (`vault.ts`) or the one job it does (`splitList.ts`, `apiError.ts`).
 - Before adding a component, hook, util, type or schema, look for an existing one.
 
 Pages about one item (details, create, edit) start with `PageToolbar`: the path on the left, the page's
@@ -143,8 +140,8 @@ explicit "not available / not connected yet" state and **never fabricate data**:
 - **Admin** (users, roles, API keys, audit logs, organization) and **Vault** (projects, secrets,
   config files, notes): the Main API has no endpoints for these yet, so their `src/api/`
   modules call an in-memory fake backend in `src/data/` (`mockAdmin.ts`, `mockVault.ts`, shared
-  `mockHelpers.ts`). Their pages show a "Mock data" badge, and the data resets on reload. Anything
-  shared between the mocks lives in `src/data/mockHelpers.ts`.
+  `mockBackend.ts`). Their pages show a "Mock data" badge, and the data resets on reload. Anything
+  shared between the mocks lives in `src/data/mockBackend.ts`.
 
 If you add the real backend for one of these, remove the fallback handling in the matching
 `src/api/` module.

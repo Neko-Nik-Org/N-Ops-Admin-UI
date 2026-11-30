@@ -19,11 +19,11 @@
 
 import { Suspense, useState } from 'react'
 import { Outlet } from 'react-router-dom'
-import { PageSkeleton } from '@/components/Skeleton'
 import { Sidebar } from '@/components/AppShell/Sidebar'
 import { Topbar } from '@/components/AppShell/Topbar'
 import { useUiInfoSync } from '@/hooks/useUiInfoSync'
 import { useSessionRefresh } from '@/hooks/useSessionRefresh'
+import { PageSkeleton } from '@/components/AppShell/PageSkeleton'
 
 /**
  * Dashboard layout. Also runs the background session refresh and the theme sync

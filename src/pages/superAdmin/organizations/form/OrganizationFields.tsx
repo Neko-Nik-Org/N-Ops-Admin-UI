@@ -27,11 +27,11 @@ import {
   type Path,
   type UseFormRegister,
 } from 'react-hook-form'
-import { FormField } from '@/components/FormField'
-import { Input } from '@/components/Input'
+import { FormField } from '@/components/form/FormField'
+import { Input } from '@/components/form/Input'
 import { LoadingButton } from '@/components/LoadingButton'
-import { Select } from '@/components/Select'
-import { Textarea } from '@/components/Textarea'
+import { Select } from '@/components/form/Select'
+import { Textarea } from '@/components/form/Textarea'
 import { COUNTRY_OPTIONS } from '@/constants/countries'
 import {
   COMPANY_SIZES,
@@ -40,9 +40,9 @@ import {
   ORG_PROFILE_GROUPS,
   type OrgProfileField,
   type OrgProfileValues,
-} from '@/utils/orgProfile'
+} from '@/utils/organization'
 import { timeZones } from '@/utils/profileDetails'
-import type { DetailRow, LimitsValues } from './organizationValidation'
+import type { DetailRow, LimitsValues } from '@/validation/organization'
 
 const LIMIT_FIELDS: Array<[keyof LimitsValues, string, string?]> = [
   ['userLimit', 'Users'],

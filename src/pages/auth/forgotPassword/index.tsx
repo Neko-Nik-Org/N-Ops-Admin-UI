@@ -22,16 +22,16 @@ import { Lock, Mail, MailCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router-dom'
-import { PASSWORD_RESET_CODE_MINUTES, requestPasswordReset } from '@/api/passwordReset'
-import { AuthBanner, AuthField } from '@/components/AuthShell/AuthField'
-import { AuthCard } from '@/components/AuthShell/AuthCard'
-import { AuthShell } from '@/components/AuthShell'
+import { AuthBanner, AuthField } from '@/pages/auth/AuthShell/AuthField'
+import { AuthCard } from '@/pages/auth/AuthShell/AuthCard'
+import { AuthShell } from '@/pages/auth/AuthShell'
 import { LoadingButton } from '@/components/LoadingButton'
 import { ROUTES } from '@/constants/routes'
-import { useAsyncAction } from '@/hooks/useAsyncAction'
 import { TurnstileWidget } from '@/pages/auth/login/TurnstileWidget'
-import { forgotPasswordSchema, type ForgotPasswordFormValues } from '@/pages/auth/forgotPassword/forgotPasswordValidation'
+import { forgotPasswordSchema, type ForgotPasswordFormValues } from '@/validation/auth'
 import { resolvedThemeAtom } from '@/store/theme'
+import { PASSWORD_RESET_CODE_MINUTES } from '@/constants/auth'
+import { useRequestPasswordReset } from '@/hooks/useAuth'
 
 const backToSignIn = (
   <Link to={ROUTES.login} replace className="n-btn n-btn--secondary n-btn--lg n-auth-submit n-auth-cta">
@@ -50,7 +50,7 @@ export const ForgotPasswordPage = () => {
   const [turnstileResetKey, setTurnstileResetKey] = useState(0)
   const [formError, setFormError] = useState<string | null>(null)
   const [sentTo, setSentTo] = useState<string | null>(null)
-  const [sendState, send] = useAsyncAction(requestPasswordReset)
+  const [sendState, send] = useRequestPasswordReset()
 
   const {
     register,

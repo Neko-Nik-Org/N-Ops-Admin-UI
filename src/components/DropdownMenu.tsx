@@ -49,10 +49,6 @@ interface DropdownMenuProps {
   children: ReactNode
 }
 
-/** Shared look for an item inside a DropdownMenu. */
-export const menuItemClass =
-  'flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-text-muted hover:bg-surface-raised hover:text-text focus-visible:bg-surface-raised focus-visible:text-text'
-
 /** Selector for the focusable items inside the menu. */
 const ITEMS = '[role^="menuitem"]:not([aria-disabled="true"])'
 

@@ -19,8 +19,8 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { InvitePage } from '@/pages/auth/invite'
-import { ApiError } from '@/types/api'
 import { api, renderWithProviders } from '../../../testUtils'
+import { ApiError } from '@/utils/apiError'
 
 const CODE = btoa(JSON.stringify({ email: 'new@acme.dev', invitation_code: 'abc123', invited_by: 'Arjun', org_name: 'Acme' }))
 

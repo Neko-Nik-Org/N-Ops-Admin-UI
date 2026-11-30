@@ -22,22 +22,11 @@
 import { Clock, Lock, Mail, ShieldCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Badge } from '@/components/Badge'
-import { useAccessPolicies } from '@/hooks/useAccessPolicies'
-import { useHasPermissions } from '@/hooks/usePermissions'
+import { usePolicyName } from '@/hooks/useAccessPolicies'
 import { useRoleOptions } from '@/hooks/useRoles'
 import { type Invitation } from '@/types/invitation'
-import { formatDateTime, formatRelative, parseIso } from '@/utils/format'
-
-/** Expired invitations linger until the API's cleanup job removes them. */
-export const isExpired = (invitation: Invitation, now: number) => (parseIso(invitation.expiresAt)?.getTime() ?? 0) <= now
-
-/** Access policy names by id (null = none); "Policy #id" without `policy:ar:view`. */
-export const usePolicyName = ({ enabled = true }: { enabled?: boolean } = {}) => {
-  const canViewPolicies = useHasPermissions('policy:ar:view')
-  const { data: policies = [] } = useAccessPolicies({ enabled: enabled && canViewPolicies })
-  return (policyId: number | null) =>
-    policyId === null ? null : (policies.find((p) => p.policyId === policyId)?.policyName ?? `Policy #${policyId}`)
-}
+import { formatDateTime, formatRelative } from '@/utils/format'
+import { isExpired } from '@/utils/invitation'
 
 /** The revoke confirmation's text. */
 export const InvitationRevokeImpact = ({ invitation }: { invitation: Invitation }) => (

@@ -26,22 +26,10 @@
  */
 
 import { apiClient } from '@/api/client'
-import { isJsonObject } from '@/api/account'
 import type { Device } from '@/types/device'
+import { isJsonObject } from '@/utils/json'
 
 const BASE = '/user/devices'
-
-/** How long a device token stays usable after it's made (the API keeps it 5 minutes). */
-export const DEVICE_TOKEN_TTL_MS = 5 * 60 * 1000
-
-/**
- * A device not used for this long can't renew its sign-in, and the API deletes it (a job every 6 hours).
- * Counted from `last_accessed_at`.
- */
-export const DEVICE_IDLE_LIMIT_MS = 7 * 24 * 60 * 60 * 1000
-
-/** When a device stops being able to sign in, unless it's used before then. */
-export const deviceExpiresAt = (lastAccessedAt: string): number => Date.parse(lastAccessedAt) + DEVICE_IDLE_LIMIT_MS
 
 /** Device session as the API sends it (`DeviceSession` in the Main API). */
 interface RawDevice {

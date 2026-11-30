@@ -17,10 +17,10 @@
 /** Dialog with everything the API knows about one linked device, read fresh from `/user/devices/get/{id}`. */
 
 import { Dialog } from '@/components/Dialog'
-import { SkeletonText } from '@/components/Skeleton'
-import { deviceExpiresAt } from '@/api/devices'
+import { SkeletonText } from '@/components/loading/Skeleton'
 import { useDevice } from '@/hooks/useDevices'
 import { formatDateTime, formatRelative } from '@/utils/format'
+import { deviceExpiresAt } from '@/utils/device'
 
 /** "os_version" → "Os version". */
 const keyLabel = (key: string) => {

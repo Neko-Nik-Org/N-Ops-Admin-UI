@@ -24,11 +24,11 @@ import {
   fetchAccessPolicy,
   listAccessPolicies,
   listAccessPoliciesPage,
-  POLICY_PAGE_SIZE,
   updateAccessPolicy,
 } from '@/api/accessPolicies'
 import { type AccessPolicy, type AccessPolicyInput } from '@/types/accessPolicy'
 import { api } from '../testUtils'
+import { PAGE_SIZE } from '@/api/paging'
 
 const rawPolicy = {
   policy_id: 4,
@@ -79,11 +79,11 @@ describe('access policies api', () => {
   })
 
   it('pages through every policy', async () => {
-    const full = Array.from({ length: POLICY_PAGE_SIZE }, (_, i) => ({ ...rawPolicy, policy_id: i + 1 }))
+    const full = Array.from({ length: PAGE_SIZE }, (_, i) => ({ ...rawPolicy, policy_id: i + 1 }))
     api.get.mockResolvedValueOnce({ data: full }).mockResolvedValueOnce({ data: [] })
-    await expect(listAccessPolicies()).resolves.toHaveLength(POLICY_PAGE_SIZE)
+    await expect(listAccessPolicies()).resolves.toHaveLength(PAGE_SIZE)
     expect(api.get).toHaveBeenLastCalledWith('/policy/access-restriction/list', {
-      params: { limit: POLICY_PAGE_SIZE, offset: POLICY_PAGE_SIZE },
+      params: { limit: PAGE_SIZE, offset: PAGE_SIZE },
     })
   })
 

@@ -33,8 +33,8 @@ const processEnv = (globalThis as { process?: { env: Record<string, string | und
 const API_URL = processEnv.NOPS_LIVE_API_URL
 
 const { apiClient } = await import('@/api/client')
-const { login } = await import('@/api/login')
-const { verifySession } = await import('@/api/session')
+const { login } = await import('@/api/auth')
+const { verifySession } = await import('@/api/auth')
 const account = await import('@/api/account')
 const { listTags } = await import('@/api/tags')
 const { getServiceHealth } = await import('@/api/health')

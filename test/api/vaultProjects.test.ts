@@ -24,11 +24,11 @@ import {
   getVaultProject,
   listVaultProjects,
   listVaultProjectsPage,
-  PROJECT_PAGE_SIZE,
   toVaultProject,
   updateVaultProject,
 } from '@/api/vaultProjects'
 import { api } from '../testUtils'
+import { PAGE_SIZE } from '@/api/paging'
 
 describe('vault projects api', () => {
   it('creates a project, keeping the description in details', async () => {
@@ -83,11 +83,11 @@ describe('vault projects api', () => {
   })
 
   it('pages through every project', async () => {
-    const full = Array.from({ length: PROJECT_PAGE_SIZE }, (_, i) => raw(i + 1, `p${i}`))
+    const full = Array.from({ length: PAGE_SIZE }, (_, i) => raw(i + 1, `p${i}`))
     api.get.mockResolvedValueOnce({ data: full }).mockResolvedValueOnce({ data: [raw(999, 'last')] })
-    expect(await listVaultProjects()).toHaveLength(PROJECT_PAGE_SIZE + 1)
+    expect(await listVaultProjects()).toHaveLength(PAGE_SIZE + 1)
     expect(api.get).toHaveBeenLastCalledWith('/vault/project/list', {
-      params: { limit: PROJECT_PAGE_SIZE, offset: PROJECT_PAGE_SIZE },
+      params: { limit: PAGE_SIZE, offset: PAGE_SIZE },
     })
   })
 

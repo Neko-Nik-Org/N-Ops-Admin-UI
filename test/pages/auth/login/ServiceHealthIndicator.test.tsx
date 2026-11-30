@@ -19,8 +19,8 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ServiceHealthIndicator } from '@/pages/auth/login/ServiceHealthIndicator'
-import { ApiError } from '@/types/api'
 import { api, renderWithProviders } from '../../../testUtils'
+import { ApiError } from '@/utils/apiError'
 
 describe('ServiceHealthIndicator', () => {
   it('shows healthy services', async () => {

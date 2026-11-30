@@ -21,13 +21,13 @@ import { useState } from 'react'
 import { Badge } from '@/components/Badge'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LoadingButton } from '@/components/LoadingButton'
-import { ListSkeleton } from '@/components/Skeleton'
-import { deviceExpiresAt } from '@/api/devices'
+import { ListSkeleton } from '@/components/loading/Skeleton'
 import { AccountCard } from '@/pages/account/AccountCard'
 import { DeviceDetailsDialog } from '@/pages/account/devices/DeviceDetailsDialog'
 import { useDevices, useRemoveDevice } from '@/hooks/useDevices'
 import type { Device } from '@/types/device'
 import { formatDate, formatRelative, fromNow } from '@/utils/format'
+import { deviceExpiresAt } from '@/utils/device'
 
 /** Icon for a device type, by the words apps usually send. */
 const deviceIcon = (type: string): LucideIcon => {
@@ -43,6 +43,8 @@ export const DevicesCard = () => {
   const remove = useRemoveDevice()
   const [details, setDetails] = useState<number | null>(null)
   const [removing, setRemoving] = useState<Device | null>(null)
+  // when the card opened; an expired device can still be listed until the API's cleanup runs
+  const [now] = useState(Date.now)
 
   const list = devices.data ?? []
 
@@ -69,7 +71,7 @@ export const DevicesCard = () => {
             const Icon = deviceIcon(device.deviceType)
             const expiresAt = deviceExpiresAt(device.lastAccessedAt)
             // the API's cleanup runs every 6 hours, so an expired device can still be listed for a while
-            const expired = expiresAt <= Date.now()
+            const expired = expiresAt <= now
             return (
               <li key={device.sessionId} className="flex flex-wrap items-center gap-3 px-3 py-3">
                 <span

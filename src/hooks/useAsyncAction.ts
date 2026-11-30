@@ -17,7 +17,7 @@
 
 /** Async action state for LoadingButton: idle → loading → success. */
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ButtonState } from '@/components/LoadingButton'
 
 /**
@@ -31,7 +31,10 @@ export function useAsyncAction<A extends unknown[], R>(fn: (...args: A) => Promi
   const [state, setState] = useState<ButtonState>('idle')
   const alive = useRef(true)
   const fnRef = useRef(fn)
-  fnRef.current = fn
+  // the latest fn, updated after each render (before any click can call run)
+  useLayoutEffect(() => {
+    fnRef.current = fn
+  })
 
   useEffect(() => {
     alive.current = true

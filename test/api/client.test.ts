@@ -19,7 +19,7 @@
 import { AxiosError, type AxiosAdapter, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getSessionToken, setSessionToken } from '@/store/sessionToken'
-import { ApiError, errorCode, errorStatus } from '@/types/api'
+import { ApiError, errorCode, errorStatus } from '@/utils/apiError'
 
 // test/setup.ts mocks this module for everyone else; here we want the real client
 const { apiClient, superAdminClient } = await vi.importActual<{ apiClient: AxiosInstance; superAdminClient: AxiosInstance }>(

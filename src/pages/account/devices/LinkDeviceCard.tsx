@@ -28,7 +28,6 @@ import { useEffect, useState } from 'react'
 import { toast } from 'react-toastify'
 import { CopyButton } from '@/components/CopyButton'
 import { LoadingButton } from '@/components/LoadingButton'
-import { DEVICE_TOKEN_TTL_MS } from '@/api/devices'
 import { AccountCard } from '@/pages/account/AccountCard'
 import {
   DEVICE_TOKEN_POLL_MS,
@@ -39,9 +38,10 @@ import {
   useSessionInfo,
 } from '@/hooks/useDevices'
 import { currentUserAtom } from '@/store/session'
-import { errorStatus } from '@/types/api'
-import { deviceLinkPayload } from '@/utils/deviceLink'
+import { deviceLinkPayload } from '@/utils/device'
 import { env } from '@/utils/env'
+import { DEVICE_TOKEN_TTL_MS } from '@/constants/device'
+import { errorStatus } from '@/utils/apiError'
 
 /** The code on screen, when it stops working, and the devices linked before it was made. */
 interface ShownCode {

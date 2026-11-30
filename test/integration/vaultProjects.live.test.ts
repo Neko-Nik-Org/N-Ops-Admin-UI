@@ -35,12 +35,12 @@ const processEnv = (globalThis as { process?: { env: Record<string, string | und
 const API_URL = processEnv.NOPS_LIVE_API_URL
 
 const { apiClient } = await import('@/api/client')
-const { login } = await import('@/api/login')
+const { login } = await import('@/api/auth')
 const { getOrgInfo } = await import('@/api/account')
 const vp = await import('@/api/vaultProjects')
 const { createVaultProject, updateVaultProject } = vp
 const { setSessionToken } = await import('@/store/sessionToken')
-const { errorStatus } = await import('@/types/api')
+const { errorStatus } = await import('@/utils/apiError')
 
 const failure = async (promise: Promise<unknown>) => {
   try {

@@ -31,9 +31,9 @@ import { OrganizationDetailPage } from '@/pages/superAdmin/organizations/details
 import { OrganizationFormPage } from '@/pages/superAdmin/organizations/form'
 import { OrganizationsPage } from '@/pages/superAdmin/organizations/list'
 import { SuperAdminShell } from '@/pages/superAdmin/SuperAdminShell'
-import { ApiError } from '@/types/api'
 import { api } from '../../testUtils'
 import { rawOrg } from './fixtures'
+import { ApiError } from '@/utils/apiError'
 
 const client = vi.mocked(superAdminClient)
 const ORGS = [rawOrg('a-1', 'Acme'), rawOrg('b-2', 'Globex', { is_active: false })]

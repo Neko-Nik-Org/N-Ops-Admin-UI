@@ -19,8 +19,7 @@
 
 import { QueryClientProvider } from '@tanstack/react-query'
 import { useAtomValue } from 'jotai'
-import type { ReactNode } from 'react'
-import { useEffect } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { ToastContainer } from 'react-toastify'
 import { queryClient } from '@/api/queryClient'

@@ -23,14 +23,19 @@ import { yupResolver } from '@hookform/resolvers/yup'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'react-toastify'
-import { FormCard, FormFooter } from '@/components/FormCard'
-import { FormField } from '@/components/FormField'
-import { Input } from '@/components/Input'
+import { FormCard, FormFooter } from '@/components/form/FormCard'
+import { FormField } from '@/components/form/FormField'
+import { Input } from '@/components/form/Input'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
-import { useRenameOrganization, useUpdateOrganizationDetails, useUpdateOrganizationLimits } from '@/hooks/useOrganizations'
+import {
+  useRenameOrganization,
+  useUpdateOrganizationDetails,
+  useUpdateOrganizationLimits,
+  useOrganizationNameFree,
+} from '@/hooks/useOrganizations'
 import type { Organization } from '@/types/organization'
 import { formatBytes, formatNumber } from '@/utils/format'
-import { parseOrgProfile, serializeOrgProfile } from '@/utils/orgProfile'
+import { parseOrgProfile, serializeOrgProfile } from '@/utils/organization'
 import { DetailRows, KeptNote, LimitInputs, OrgProfileFields } from './OrganizationFields'
 import {
   editSchema,
@@ -41,8 +46,7 @@ import {
   splitDetails,
   toLimitsValues,
   type EditValues,
-} from './organizationValidation'
-import { useOrganizationNameFree } from './useOrganizationNameFree'
+} from '@/validation/organization'
 
 /** Each card's wrapper id ('name', 'limits', 'profile', 'billing') lets a link jump to it, e.g. `…/edit#limits`. */
 export const OrganizationEditForm = ({

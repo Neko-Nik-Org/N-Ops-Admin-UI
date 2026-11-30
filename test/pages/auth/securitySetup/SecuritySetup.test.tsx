@@ -103,7 +103,7 @@ describe('SecuritySetupPage', () => {
   })
 
   it('says so when the server has no setup endpoints yet, and stays on the step', async () => {
-    const { ApiError } = await import('@/types/api')
+    const { ApiError } = await import('@/utils/apiError')
     api.post.mockRejectedValue(new ApiError('Not Found', 404))
     renderSetup(['email'], true)
     fireEvent.click(screen.getByRole('button', { name: 'Turn on email codes' }))

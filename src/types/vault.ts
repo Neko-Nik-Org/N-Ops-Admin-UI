@@ -170,3 +170,9 @@ export interface NoteLinkInput {
   /** Days until it stops working; null = never. */
   expiresInDays: number | null
 }
+
+/** A folder inside a project. */
+export type VaultSection = 'env' | 'conf' | 'notes'
+
+export const isSection = (value: string | undefined): value is VaultSection =>
+  value === 'env' || value === 'conf' || value === 'notes'

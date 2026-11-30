@@ -133,3 +133,15 @@ export const useCheckOrganizationName = () => {
   const adminKey = useAtomValue(superAdminKeyAtom)
   return useCallback((name: string) => isOrganizationNameAvailable(adminKey ?? '', name), [adminKey])
 }
+
+/** Resolves false when the API says the name is taken (the check is exact, as is the database). */
+export const useOrganizationNameFree = () => {
+  const isAvailable = useCheckOrganizationName()
+  return async (name: string): Promise<boolean> => {
+    try {
+      return await isAvailable(name)
+    } catch {
+      return true // only a courtesy check; the API still refuses a taken name
+    }
+  }
+}

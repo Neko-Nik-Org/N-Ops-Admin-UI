@@ -15,30 +15,11 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/** The N-Ops logo mark and the shared SVG geometry used by every loader. */
+/** The N-Ops logo mark, and the brand gradient the loaders share. */
 
-import { useId, type CSSProperties, type SVGProps } from 'react'
-
-/** The N mark drawn on a 160 × 160 grid: bottom-left → top-left → bottom-right → top-right. */
-export const N_PATH = 'M50 110 L50 50 L110 110 L110 50'
-
-/** The four points of the N, in stroke order. */
-export const N_NODES = [
-  { x: 50, y: 110 },
-  { x: 50, y: 50 },
-  { x: 110, y: 110 },
-  { x: 110, y: 50 },
-] as const
-
-/** viewBox that crops tightly around the N (no rounded-square frame). */
-export const N_VIEWBOX_TIGHT = '34 34 92 92'
-/** viewBox for the full app icon, frame included. */
-export const N_VIEWBOX_FRAMED = '0 0 160 160'
-
-/** A unique, url()-safe id for SVG gradients (React's useId contains colons). */
-export function useSvgId(prefix: string): string {
-  return `${prefix}-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-}
+import type { CSSProperties, SVGProps } from 'react'
+import { N_NODES, N_PATH, N_VIEWBOX_FRAMED, N_VIEWBOX_TIGHT } from '@/constants/brand'
+import { useSvgId } from '@/hooks/useSvgId'
 
 /** Signal brand gradient, reading the colors from the CSS variables. */
 export function NGradient({ id }: { id: string }) {

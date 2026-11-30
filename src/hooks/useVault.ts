@@ -54,7 +54,15 @@ import {
 } from '@/api/vaultSecrets'
 import { useSelectedTag, useTags } from '@/hooks/useTags'
 import { currentUserAtom } from '@/store/session'
-import type { ConfigFileInput, NoteInput, NoteLinkInput, SecretInput, VaultContainerInput, VaultProject } from '@/types/vault'
+import type {
+  ConfigFileInput,
+  NoteInput,
+  NoteLinkInput,
+  SecretInput,
+  VaultContainerInput,
+  VaultProject,
+  VaultSection,
+} from '@/types/vault'
 
 /** Wraps a mutation function so success refreshes everything under ['vault'] and ['admin'] (audit log, usage). */
 const useVaultMutation = <V, R>(fn: (vars: V) => Promise<R>) => {
@@ -234,3 +242,20 @@ export const useCreateNoteLink = () =>
   useVaultMutation(({ noteId, input }: { noteId: number; input: NoteLinkInput }) => createNoteLink(noteId, input))
 export const useDeleteNoteLink = () =>
   useVaultMutation(({ noteId, shareId }: { noteId: number; shareId: string }) => deleteNoteLink(noteId, shareId))
+
+/** Item counts for a project's folders; Env and Conf follow the top bar's tag, Notes have none. */
+export const useSectionCounts = (projectId: number | null): Partial<Record<VaultSection, number>> => {
+  const { selectedTag } = useSelectedTag()
+  const byTag = <T extends { tagId: number }>(items?: T[]) =>
+    items && (selectedTag ? items.filter((i) => i.tagId === selectedTag.tagId) : items).length
+  const { data: secrets } = useSecrets(projectId)
+  const { data: configs } = useConfigs(projectId)
+  const { data: notes } = useNotes(projectId)
+  return { env: byTag(secrets), conf: byTag(configs), notes: notes?.length }
+}
+
+/** Vault project names by id; falls back to "#id". */
+export const useProjectName = () => {
+  const { data: projects } = useVaultProjects()
+  return (id: number) => projects?.find((p) => p.projectId === id)?.projectName ?? `#${id}`
+}

@@ -22,18 +22,18 @@
 import { useAtomValue } from 'jotai'
 import { useParams } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
-import { SkeletonText } from '@/components/Skeleton'
+import { SkeletonText } from '@/components/loading/Skeleton'
 import { PageToolbar } from '@/components/PageToolbar'
 import { UserEditForm } from '@/pages/admin/users/form/UserEditForm'
 import { UserForm } from '@/pages/admin/users/form/UserForm'
-import { NOT_SELF } from '@/pages/admin/users/UserDetails'
 import { ROUTES, userPath } from '@/constants/routes'
 import { useOrgInfo } from '@/hooks/useAccount'
 import { useGoBack } from '@/hooks/useGoBack'
 import { useHasPermissions } from '@/hooks/usePermissions'
 import { useAdminUser } from '@/hooks/useUsers'
 import { currentUserAtom } from '@/store/session'
-import { errorStatus } from '@/types/api'
+import { NOT_SELF } from '@/constants/permissions'
+import { errorStatus } from '@/utils/apiError'
 
 /** A positive whole-number id from the URL, else null. */
 const idFrom = (value: string | undefined) => {

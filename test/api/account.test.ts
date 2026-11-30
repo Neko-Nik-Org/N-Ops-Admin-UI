@@ -23,10 +23,8 @@ import {
   deactivateAccount,
   getOrgInfo,
   getProfile,
-  InactiveAccountError,
   getUiInfo,
   getUserDetails,
-  isJsonObject,
   isUsernameAvailable,
   saveUiInfo,
   saveUserDetails,
@@ -35,6 +33,8 @@ import {
   verifyEmailCode,
 } from '@/api/account'
 import { api } from '../testUtils'
+import { isJsonObject } from '@/utils/json'
+import { InactiveAccountError } from '@/utils/apiError'
 
 describe('isJsonObject', () => {
   it('accepts plain objects only', () => {

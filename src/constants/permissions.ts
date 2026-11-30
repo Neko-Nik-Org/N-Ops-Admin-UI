@@ -14,6 +14,7 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
+
 /**
  * Every permission a role can grant, grouped for the role editor, plus the audit log's
  * action types. The tag:*, user:*, user:invite:*, user:role:*, policy:ar:*, vault:project:* and vault:keys:* permissions exist in the API
@@ -304,3 +305,18 @@ export const AUDIT_CATEGORIES: Readonly<Record<string, string>> = {
 
 /** How far back audit logs are kept. */
 export const AUDIT_RETENTION_DAYS = 90
+
+// ── Why an action is unavailable (shown on disabled buttons) ──
+
+/** Shown on edit / delete controls for the signed-in user's own row. */
+export const NOT_SELF = 'Use your Profile and Security pages (in the profile menu) to change your own account.'
+
+/** Shown on edit / delete buttons for a role wider than the signed-in user's own access. */
+export const OUT_OF_SCOPE = 'This role has permissions or tags your own role lacks, so you can’t change it.'
+
+/** Shown on a disabled Edit button. */
+export const NO_ROLE_EDIT = 'Editing roles needs the “Edit roles” permission (user:role:edit), which your role doesn’t have.'
+
+/** Shown on a disabled Edit button. */
+export const NO_POLICY_EDIT =
+  'Editing access policies needs the “Edit access policies” permission (policy:ar:edit), which your role doesn’t have.'

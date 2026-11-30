@@ -17,7 +17,8 @@
 /** Converts profile details to and from the shape of the profile details form (lists typed as text). */
 
 import { emptyProfileDetails, WEEKDAYS, type ProfileDetails, type Weekday } from './profileDetails'
-import { splitLines, splitList, type ProfileDetailsFormValues } from './validation'
+import { splitLines, type ProfileDetailsFormValues } from '@/validation/profileDetails'
+import { splitList } from '@/utils/splitList'
 
 /** Saved details → form values (lists become text). */
 export const toDetailsForm = (d: ProfileDetails): ProfileDetailsFormValues => ({

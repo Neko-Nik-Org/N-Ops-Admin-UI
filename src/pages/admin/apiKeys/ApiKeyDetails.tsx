@@ -22,7 +22,7 @@ import type { ReactNode } from 'react'
 import { Badge } from '@/components/Badge'
 import { useRoleOptions } from '@/hooks/useRoles'
 import { useTagOptions } from '@/hooks/useTagOptions'
-import { useVaultProjects } from '@/hooks/useVault'
+import { useProjectName } from '@/hooks/useVault'
 import { type ApiKey } from '@/types/apiKey'
 import { formatDate, formatDateTime, formatRelative } from '@/utils/format'
 
@@ -42,12 +42,6 @@ export const ApiKeyDeleteImpact = ({ apiKey }: { apiKey: ApiKey }) => (
     it instead, edit the key and turn off Active.
   </p>
 )
-
-/** Vault project names by id; falls back to "#id". */
-export const useProjectName = () => {
-  const { data: projects } = useVaultProjects()
-  return (id: number) => projects?.find((p) => p.projectId === id)?.projectName ?? `#${id}`
-}
 
 /** One at-a-glance figure. */
 const Tile = ({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) => (

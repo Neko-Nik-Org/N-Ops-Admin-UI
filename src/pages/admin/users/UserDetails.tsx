@@ -25,23 +25,11 @@ import { Badge } from '@/components/Badge'
 import { ProfileDetailsView } from '@/components/ProfileDetailsView'
 import { TwoFactorBadges } from '@/components/TwoFactorBadges'
 import { countryName } from '@/constants/countries'
-import { useAccessPolicies } from '@/hooks/useAccessPolicies'
-import { useHasPermissions } from '@/hooks/usePermissions'
-import { type AccessPolicy } from '@/types/accessPolicy'
+import { usePolicyLookup } from '@/hooks/useAccessPolicies'
 import { type AdminUser } from '@/types/user'
 import { cn } from '@/utils/cn'
-import { formatDateTime, formatRelative } from '@/utils/format'
-
-/** Shown on edit / delete controls for the signed-in user's own row. */
-export const NOT_SELF = 'Use your Profile and Security pages (in the profile menu) to change your own account.'
-
-/** Looks up access policies by id, for the table and details; names only ("Policy #id") without `policy:ar:view`. */
-export const usePolicyLookup = () => {
-  const canView = useHasPermissions('policy:ar:view')
-  const { data: policies = [] } = useAccessPolicies({ enabled: canView })
-  return (policyId: number | null): AccessPolicy | { policyId: number; policyName: string } | null =>
-    policyId === null ? null : (policies.find((p) => p.policyId === policyId) ?? { policyId, policyName: `Policy #${policyId}` })
-}
+import { formatDateTime } from '@/utils/format'
+import { lastSignIn } from '@/utils/user'
 
 /** Initials for the avatar, e.g. "Priya Rao" → "PR". */
 const initials = (name: string) =>
@@ -68,10 +56,6 @@ export const TwoFactor = ({ user }: { user: AdminUser }) => {
   const methods = [user.hasTotp2fa && 'App', user.hasEmail2fa && 'Email'].filter(Boolean)
   return methods.length ? <Badge tone="signal">{methods.join(' + ')}</Badge> : <Badge tone="warning">Off</Badge>
 }
-
-/** "Never" when the API's last sign-in is just the creation time (it can't be empty). */
-export const lastSignIn = (u: AdminUser) =>
-  !u.lastLoginAt || u.lastLoginAt === u.createdAt ? 'Never' : formatRelative(u.lastLoginAt)
 
 /** The delete confirmation's text. */
 export const UserDeleteImpact = ({ user }: { user: AdminUser }) => (

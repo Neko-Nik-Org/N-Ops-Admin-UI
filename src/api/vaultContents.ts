@@ -14,13 +14,14 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
+/** MOCK: no backend endpoint yet */
 /**
  * What's inside vault projects. Projects (./vaultProjects.ts) and their Env keys (./vaultSecrets.ts)
  * are live; Conf files and Notes are kept in memory by project id until those endpoints exist.
  */
 
 import { db as adminDb } from '@/data/mockAdmin'
-import { mockDelay } from '@/data/mockHelpers'
+import { mockDelay } from '@/data/mockBackend'
 import { vaultDb } from '@/data/mockVault'
 import { countSecrets } from './vaultSecrets'
 

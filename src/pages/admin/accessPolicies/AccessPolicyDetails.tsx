@@ -203,7 +203,3 @@ export const AccessPolicyDeleteImpact = ({ policy }: { policy: AccessPolicy }) =
     </div>
   )
 }
-
-/** Shown on a disabled Edit button. */
-export const NO_POLICY_EDIT =
-  'Editing access policies needs the “Edit access policies” permission (policy:ar:edit), which your role doesn’t have.'

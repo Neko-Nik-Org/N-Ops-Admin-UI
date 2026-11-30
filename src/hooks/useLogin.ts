@@ -18,7 +18,7 @@
 /** Sign-in hook used by the login form. */
 
 import { useAsyncAction } from '@/hooks/useAsyncAction'
-import { login } from '@/api/login'
+import { login } from '@/api/auth'
 import { readSecurityRequirements } from '@/utils/securitySetup'
 import { useApplySession } from './useApplySession'
 import type { LoginCredentials, LoginOutcome } from '@/types/auth'

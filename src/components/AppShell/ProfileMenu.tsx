@@ -22,7 +22,8 @@ import { LogOut, ShieldCheck, Smartphone, UserCircle, type LucideIcon } from 'lu
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { DropdownMenu, menuItemClass } from '@/components/DropdownMenu'
+import { DropdownMenu } from '@/components/DropdownMenu'
+import { MENU_ITEM_CLASS } from '@/constants/styles'
 import { ROUTES } from '@/constants/routes'
 import { useLogout } from '@/hooks/useLogout'
 import { currentUserAtom } from '@/store/session'
@@ -68,13 +69,13 @@ export const ProfileMenu = () => {
           </div>
         )}
         {ACCOUNT_LINKS.map(([to, label, Icon]) => (
-          <Link key={to} to={to} role="menuitem" className={menuItemClass}>
+          <Link key={to} to={to} role="menuitem" className={MENU_ITEM_CLASS}>
             <Icon size={14} />
             {label}
           </Link>
         ))}
         <div className="my-1 border-t border-border" role="separator" />
-        <button type="button" role="menuitem" onClick={() => setConfirmOpen(true)} className={menuItemClass}>
+        <button type="button" role="menuitem" onClick={() => setConfirmOpen(true)} className={MENU_ITEM_CLASS}>
           <LogOut size={14} />
           Sign out
         </button>

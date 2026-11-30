@@ -1,0 +1,7 @@
+# Runs before every commit (set up by `npm install`, via the "prepare" script).
+# 1. lint-staged: formats the staged files with Prettier (and re-stages them), then lints the staged
+#    .ts/.tsx files with oxlint. A lint error stops the commit.
+# 2. typecheck: the whole project, since a change in one file can break another.
+# Tests are left to CI (they take about a minute). Skip all of this once with `git commit --no-verify`.
+npx lint-staged
+npm run typecheck

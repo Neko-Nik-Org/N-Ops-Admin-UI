@@ -16,9 +16,8 @@
  */
 /** Tests for src/hooks/useAppBootstrap.ts. */
 
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, render } from '@testing-library/react'
 import { ToastContainer } from 'react-toastify'
-import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { SAVED_STARTUP_QUERIES, useAppBootstrap } from '@/hooks/useAppBootstrap'
 import { currentUserAtom, sessionStatusAtom } from '@/store/session'

@@ -17,9 +17,9 @@
 /** Account › Profile (/account/profile): name, username and email, profile details and preferences. */
 
 import { PageHeader } from '@/components/PageHeader'
-import { PreferencesCard } from '@/pages/account/PreferencesCard'
-import { ProfileDetailsCard } from '@/pages/account/ProfileDetailsCard'
-import { UserDetailsCard } from '@/pages/account/UserDetailsCard'
+import { PreferencesCard } from '@/pages/account/profile/PreferencesCard'
+import { ProfileDetailsCard } from '@/pages/account/profile/ProfileDetailsCard'
+import { UserDetailsCard } from '@/pages/account/profile/UserDetailsCard'
 
 export const AccountProfilePage = () => (
   <div className="flex flex-col gap-4">

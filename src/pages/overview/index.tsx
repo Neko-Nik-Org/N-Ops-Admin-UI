@@ -17,12 +17,12 @@
 
 /** Overview dashboard (/): fleet status, pending approvals and workflow activity. */
 
-import { DashboardSkeleton } from '@/components/Skeleton'
 import { ApprovalsPanel } from '@/pages/overview/ApprovalsPanel'
 import { FleetTable } from '@/pages/overview/FleetTable'
 import { OverviewStats } from '@/pages/overview/OverviewStats'
 import { useOverview } from '@/hooks/useOverview'
 import { useSelectedTag } from '@/hooks/useTags'
+import { OverviewSkeleton } from '@/pages/overview/OverviewSkeleton'
 
 /** Shown instead of the stats while the dashboard endpoint is not available on the API. */
 const NotConnected = () => (
@@ -41,7 +41,7 @@ export const OverviewPage = () => {
   const { data: overview, isLoading, isError } = useOverview()
   const { selectedTag } = useSelectedTag()
 
-  if (isLoading) return <DashboardSkeleton />
+  if (isLoading) return <OverviewSkeleton />
 
   /** Servers for the selected tag, or all of them when "All tags" is selected. */
   const filteredFleet = overview && selectedTag ? overview.fleet.filter((s) => s.tagId === selectedTag.tagId) : overview?.fleet

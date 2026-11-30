@@ -26,7 +26,6 @@ import { Suspense, useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { RequireAuth, RequireGuest, RequireSecuritySetup } from './guards'
 import { AppShell } from '@/components/AppShell'
-import { AuthPageSkeleton } from '@/components/Skeleton'
 import { APP_PAGES, APP_SECTIONS, ROUTES, VAULT_REDIRECTS } from '@/constants/routes'
 import { useForgetSuperAdminKeyElsewhere } from '@/store/adminKey'
 import {
@@ -69,6 +68,7 @@ import {
   WorkflowDetailPage,
   WorkflowsPage,
 } from './lazyPages'
+import { AuthPageSkeleton } from '@/pages/auth/AuthShell/AuthPageSkeleton'
 
 /** Sections that have a real page; every other sidebar section renders ComingSoonPage. */
 const BUILT_PAGES: Partial<Record<string, ReactNode>> = {

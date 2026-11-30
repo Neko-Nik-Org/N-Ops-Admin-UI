@@ -22,13 +22,14 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LoadingButton } from '@/components/LoadingButton'
 import { PageHeader } from '@/components/PageHeader'
-import { SkeletonText } from '@/components/Skeleton'
+import { SkeletonText } from '@/components/loading/Skeleton'
 import { PageToolbar, type Crumb } from '@/components/PageToolbar'
-import { AccessPolicyDeleteImpact, AccessPolicyDetails, NO_POLICY_EDIT } from '@/pages/admin/accessPolicies/AccessPolicyDetails'
+import { AccessPolicyDeleteImpact, AccessPolicyDetails } from '@/pages/admin/accessPolicies/AccessPolicyDetails'
 import { accessPolicyEditPath, newAccessPolicyPath, ROUTES } from '@/constants/routes'
 import { useAccessPolicy, useDeleteAccessPolicy } from '@/hooks/useAccessPolicies'
 import { useHasPermissions } from '@/hooks/usePermissions'
-import { errorStatus } from '@/types/api'
+import { NO_POLICY_EDIT } from '@/constants/permissions'
+import { errorStatus } from '@/utils/apiError'
 
 /** "Access policies › <current>". */
 const crumbs = (current: string): Crumb[] => [{ label: 'Access policies', to: ROUTES.adminAccessPolicies }, { label: current }]

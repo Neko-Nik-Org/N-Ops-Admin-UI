@@ -14,6 +14,7 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
+/** MOCK: no backend endpoint yet */
 /**
  * Secure notes per project: human-readable sensitive information, docs, recovery instructions and
  * procedures. Versioned and private by default: only the owner and the people it is shared with see
@@ -22,7 +23,7 @@
  */
 
 import { db as adminDb, recordAudit } from '@/data/mockAdmin'
-import { clone, mockDelay, notFound } from '@/data/mockHelpers'
+import { clone, mockDelay, notFound } from '@/data/mockBackend'
 import moment from 'moment'
 import { me, vaultDb, type StoredNote } from '@/data/mockVault'
 import type { NoteAccess, NoteInput, NoteLink, NoteLinkInput, NoteShare, NoteVersion, SecureNote } from '@/types/vault'

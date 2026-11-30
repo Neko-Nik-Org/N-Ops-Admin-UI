@@ -14,12 +14,13 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
+/** MOCK: no backend endpoint yet */
 /** Audit logs (read-only, last 90 days), exports and scheduled exports. Mock until the API has them. */
 
 import moment from 'moment'
-import { AUDIT_ACTIONS, AUDIT_RETENTION_DAYS } from '@/constants/permissions'
+import { AUDIT_ACTIONS } from '@/constants/permissions'
 import { db, recordAudit } from '@/data/mockAdmin'
-import { clone, mockDelay, notFound } from '@/data/mockHelpers'
+import { clone, mockDelay, notFound } from '@/data/mockBackend'
 import {
   type AuditExportFormat,
   type AuditExportSchedule,
@@ -28,9 +29,7 @@ import {
   type AuditLogFilters,
   type AuditLogPage,
 } from '@/types/auditLog'
-
-/** The oldest day still kept (YYYY-MM-DD). */
-export const retentionStart = () => moment().subtract(AUDIT_RETENTION_DAYS, 'days').format('YYYY-MM-DD')
+import { retentionStart } from '@/utils/auditLog'
 
 /** Applies the filters, newest first, never older than the retention window. */
 const filterLogs = (filters: AuditLogFilters): AuditLog[] => {

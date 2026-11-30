@@ -25,9 +25,9 @@ import { currentUserAtom, sessionStatusAtom, type SessionStatus } from '@/store/
 import { clearSessionToken, getSessionToken } from '@/store/sessionToken'
 import { healthQuery } from '@/hooks/useServiceHealth'
 import { tagsQuery } from '@/hooks/useTags'
-import { InactiveAccountError } from '@/api/account'
 import { loadAppCode } from '@/routes/lazyPages'
 import { orgInfoQuery, profileQuery, uiInfoQuery, userDetailsQuery } from './useAccount'
+import { InactiveAccountError } from '@/utils/apiError'
 
 /** Status line for the saved-session check (`GET /auth/verify`, run by useSessionBootstrap). */
 export const SESSION_STEP_LABEL = 'Checking your session'

@@ -14,25 +14,25 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
+/** MOCK: no backend endpoint yet */
 /**
  * Workflows: list, build, run and approve. Mock until `/workflow/*` exists in the API; every
  * function here is what the UI will call, so swapping in real requests later doesn't touch pages.
  */
 
 import { db as adminDb, recordAudit } from '@/data/mockAdmin'
-import { clone, mockDelay, notFound } from '@/data/mockHelpers'
+import { clone, mockDelay, notFound } from '@/data/mockBackend'
 import { VERIFIED_RECIPIENTS, WORKFLOW_SERVERS, workflowDb } from '@/data/mockWorkflows'
 import type {
-  EdgeHandle,
   RunStep,
   Workflow,
   WorkflowInput,
   WorkflowNode,
-  WorkflowNodeType,
   WorkflowRun,
   WorkflowServer,
   WorkflowSummary,
 } from '@/types/workflow'
+import { NODE_HANDLES } from '@/constants/workflow'
 
 const me = () => adminDb.users[0]!.displayName
 
@@ -41,111 +41,6 @@ const findWorkflow = (workflowId: number) => workflowDb.workflows.find((w) => w.
 const triggerOf = (w: Pick<Workflow, 'nodes'>) => w.nodes.find((n) => n.type === 'trigger')
 
 // ── Validation ───────────────────────────────────────────
-
-/** Which outgoing handles each node type has. Alert is the end; Ansible only has an error path. */
-export const NODE_HANDLES: Readonly<Record<WorkflowNodeType, readonly EdgeHandle[]>> = {
-  trigger: ['out'],
-  alert: [],
-  condition: ['true', 'false'],
-  remoteExec: ['out', 'error'],
-  ansible: ['error'],
-  ai: ['out', 'error'],
-  apiCall: ['out', 'error'],
-  parser: ['out', 'error'],
-}
-
-const SECRET_REF = /\{\{\s*secret\./
-
-/** Problems with a node's own settings. */
-const nodeProblems = (n: WorkflowNode): string[] => {
-  const name = n.data.label || n.id
-  const out: string[] = []
-  switch (n.type) {
-    case 'alert': {
-      const c = n.data.config
-      if (!c.subject.trim() || !c.body.trim()) out.push(`${name}: an alert needs a subject and a body.`)
-      if (!c.email.enabled && !c.api.enabled && !c.app.enabled) out.push(`${name}: turn on at least one way to send the alert.`)
-      const unverified = c.email.enabled ? c.email.recipients.filter((r) => !VERIFIED_RECIPIENTS.includes(r)) : []
-      if (c.email.enabled && !c.email.recipients.length) out.push(`${name}: add at least one email recipient.`)
-      if (unverified.length)
-        out.push(`${name}: ${unverified.join(', ')} ${unverified.length === 1 ? "isn't" : "aren't"} verified.`)
-      if (c.app.enabled && !c.app.userIds.length) out.push(`${name}: pick who gets the app notification.`)
-      break
-    }
-    case 'remoteExec': {
-      const c = n.data.config
-      if (!c.command.trim()) out.push(`${name}: enter a command.`)
-      if (!c.serverIds.length && !c.serverFromInput) out.push(`${name}: pick at least one server.`)
-      if (c.strategy.kind === 'canary' && c.strategy.batchSize < 1) out.push(`${name}: a canary batch needs at least 1 server.`)
-      break
-    }
-    case 'ansible':
-      if (!n.data.config.playbook.trim()) out.push(`${name}: choose a playbook.`)
-      if (!n.data.config.serverIds.length) out.push(`${name}: pick at least one server.`)
-      break
-    case 'ai':
-      if (SECRET_REF.test(n.data.config.prompt) || SECRET_REF.test(n.data.config.input))
-        out.push(`${name}: AI steps can't use Vault secrets.`)
-      if (!n.data.config.prompt.trim()) out.push(`${name}: write a prompt.`)
-      break
-    case 'apiCall':
-      if (!/^https?:\/\//.test(n.data.config.url)) out.push(`${name}: the URL must start with http:// or https://.`)
-      break
-  }
-  return out
-}
-
-/**
- * Checks a workflow graph the way the server will: exactly one trigger, edges only from handles
- * the node type has, no cycles, every step reachable from the trigger, and valid step settings.
- * Returns the problems; an empty list means it can be saved.
- */
-export const validateWorkflow = (input: Pick<WorkflowInput, 'name' | 'nodes' | 'edges'>): string[] => {
-  const problems: string[] = []
-  if (!input.name.trim()) problems.push('Give the workflow a name.')
-  const triggers = input.nodes.filter((n) => n.type === 'trigger')
-  if (triggers.length !== 1) problems.push('A workflow needs exactly one trigger.')
-  const byId = new Map(input.nodes.map((n) => [n.id, n]))
-  if (byId.size !== input.nodes.length) problems.push('Two steps share the same id.')
-
-  for (const e of input.edges) {
-    const from = byId.get(e.source)
-    const to = byId.get(e.target)
-    if (!from || !to) {
-      problems.push(`A connection points to a step that doesn't exist (${e.id}).`)
-      continue
-    }
-    if (e.source === e.target) problems.push(`${from.data.label} can't connect to itself.`)
-    if (to.type === 'trigger') problems.push('Nothing can connect into the trigger.')
-    if (!NODE_HANDLES[from.type].includes(e.sourceHandle))
-      problems.push(
-        from.type === 'alert'
-          ? `${from.data.label}: an alert is the last step; nothing can follow it.`
-          : from.type === 'ansible'
-            ? `${from.data.label}: only the error path of an Ansible step can be connected.`
-            : `${from.data.label} has no "${e.sourceHandle}" output.`,
-      )
-  }
-
-  // cycles and reachability, by walking from the trigger
-  const next = (id: string) => input.edges.filter((e) => e.source === id).map((e) => e.target)
-  const state = new Map<string, 'visiting' | 'done'>()
-  let cycle = false
-  const walk = (id: string) => {
-    if (state.get(id) === 'visiting') cycle = true
-    if (state.has(id)) return
-    state.set(id, 'visiting')
-    next(id).forEach(walk)
-    state.set(id, 'done')
-  }
-  if (triggers[0]) walk(triggers[0].id)
-  if (cycle) problems.push('The workflow loops back on itself. Remove the connection that makes the loop.')
-  if (triggers.length === 1)
-    for (const n of input.nodes) if (!state.has(n.id)) problems.push(`${n.data.label} isn't connected to the trigger.`)
-
-  for (const n of input.nodes) problems.push(...nodeProblems(n))
-  return problems
-}
 
 const assertValid = (input: WorkflowInput, workflowId?: number) => {
   const problems = validateWorkflow(input)
@@ -332,4 +227,97 @@ export const decideRunApproval = async (runId: number, approve: boolean): Promis
 export const listWorkflowServers = async (): Promise<WorkflowServer[]> => {
   await mockDelay()
   return clone([...WORKFLOW_SERVERS])
+}
+
+const SECRET_REF = /\{\{\s*secret\./
+
+/** Problems with a node's own settings. */
+const nodeProblems = (n: WorkflowNode): string[] => {
+  const name = n.data.label || n.id
+  const out: string[] = []
+  switch (n.type) {
+    case 'alert': {
+      const c = n.data.config
+      if (!c.subject.trim() || !c.body.trim()) out.push(`${name}: an alert needs a subject and a body.`)
+      if (!c.email.enabled && !c.api.enabled && !c.app.enabled) out.push(`${name}: turn on at least one way to send the alert.`)
+      const unverified = c.email.enabled ? c.email.recipients.filter((r) => !VERIFIED_RECIPIENTS.includes(r)) : []
+      if (c.email.enabled && !c.email.recipients.length) out.push(`${name}: add at least one email recipient.`)
+      if (unverified.length)
+        out.push(`${name}: ${unverified.join(', ')} ${unverified.length === 1 ? "isn't" : "aren't"} verified.`)
+      if (c.app.enabled && !c.app.userIds.length) out.push(`${name}: pick who gets the app notification.`)
+      break
+    }
+    case 'remoteExec': {
+      const c = n.data.config
+      if (!c.command.trim()) out.push(`${name}: enter a command.`)
+      if (!c.serverIds.length && !c.serverFromInput) out.push(`${name}: pick at least one server.`)
+      if (c.strategy.kind === 'canary' && c.strategy.batchSize < 1) out.push(`${name}: a canary batch needs at least 1 server.`)
+      break
+    }
+    case 'ansible':
+      if (!n.data.config.playbook.trim()) out.push(`${name}: choose a playbook.`)
+      if (!n.data.config.serverIds.length) out.push(`${name}: pick at least one server.`)
+      break
+    case 'ai':
+      if (SECRET_REF.test(n.data.config.prompt) || SECRET_REF.test(n.data.config.input))
+        out.push(`${name}: AI steps can't use Vault secrets.`)
+      if (!n.data.config.prompt.trim()) out.push(`${name}: write a prompt.`)
+      break
+    case 'apiCall':
+      if (!/^https?:\/\//.test(n.data.config.url)) out.push(`${name}: the URL must start with http:// or https://.`)
+      break
+  }
+  return out
+}
+
+/**
+ * Checks a workflow graph the way the server will: exactly one trigger, edges only from handles
+ * the node type has, no cycles, every step reachable from the trigger, and valid step settings.
+ * Returns the problems; an empty list means it can be saved.
+ */
+export const validateWorkflow = (input: Pick<WorkflowInput, 'name' | 'nodes' | 'edges'>): string[] => {
+  const problems: string[] = []
+  if (!input.name.trim()) problems.push('Give the workflow a name.')
+  const triggers = input.nodes.filter((n) => n.type === 'trigger')
+  if (triggers.length !== 1) problems.push('A workflow needs exactly one trigger.')
+  const byId = new Map(input.nodes.map((n) => [n.id, n]))
+  if (byId.size !== input.nodes.length) problems.push('Two steps share the same id.')
+
+  for (const e of input.edges) {
+    const from = byId.get(e.source)
+    const to = byId.get(e.target)
+    if (!from || !to) {
+      problems.push(`A connection points to a step that doesn't exist (${e.id}).`)
+      continue
+    }
+    if (e.source === e.target) problems.push(`${from.data.label} can't connect to itself.`)
+    if (to.type === 'trigger') problems.push('Nothing can connect into the trigger.')
+    if (!NODE_HANDLES[from.type].includes(e.sourceHandle))
+      problems.push(
+        from.type === 'alert'
+          ? `${from.data.label}: an alert is the last step; nothing can follow it.`
+          : from.type === 'ansible'
+            ? `${from.data.label}: only the error path of an Ansible step can be connected.`
+            : `${from.data.label} has no "${e.sourceHandle}" output.`,
+      )
+  }
+
+  // cycles and reachability, by walking from the trigger
+  const next = (id: string) => input.edges.filter((e) => e.source === id).map((e) => e.target)
+  const state = new Map<string, 'visiting' | 'done'>()
+  let cycle = false
+  const walk = (id: string) => {
+    if (state.get(id) === 'visiting') cycle = true
+    if (state.has(id)) return
+    state.set(id, 'visiting')
+    next(id).forEach(walk)
+    state.set(id, 'done')
+  }
+  if (triggers[0]) walk(triggers[0].id)
+  if (cycle) problems.push('The workflow loops back on itself. Remove the connection that makes the loop.')
+  if (triggers.length === 1)
+    for (const n of input.nodes) if (!state.has(n.id)) problems.push(`${n.data.label} isn't connected to the trigger.`)
+
+  for (const n of input.nodes) problems.push(...nodeProblems(n))
+  return problems
 }

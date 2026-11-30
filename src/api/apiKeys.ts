@@ -14,10 +14,11 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
+/** MOCK: no backend endpoint yet */
 /** API keys (CRUD). Mock until `/api-keys/*` is live. */
 
 import { db, recordAudit } from '@/data/mockAdmin'
-import { clone, mockDelay, notFound } from '@/data/mockHelpers'
+import { clone, mockDelay, notFound } from '@/data/mockBackend'
 import { type ApiKey, type ApiKeyInput, type CreatedApiKey } from '@/types/apiKey'
 
 const findKey = (apiKeyId: number) => db.apiKeys.find((k) => k.apiKeyId === apiKeyId) ?? notFound('API key')

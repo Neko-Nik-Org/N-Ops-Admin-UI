@@ -17,9 +17,10 @@
 /** Tests for src/api/roles.ts. */
 
 import { describe, expect, it } from 'vitest'
-import { createRole, deleteRole, fetchRole, listRoles, listRolesPage, ROLE_PAGE_SIZE, updateRole } from '@/api/roles'
+import { createRole, deleteRole, fetchRole, listRoles, listRolesPage, updateRole } from '@/api/roles'
 import { type Role, type RoleInput } from '@/types/role'
 import { api } from '../testUtils'
+import { PAGE_SIZE } from '@/api/paging'
 
 const rawRole = {
   role_id: 7,
@@ -68,15 +69,15 @@ describe('roles api', () => {
   it('leaves out an empty search', async () => {
     api.get.mockResolvedValue({ data: [] })
     await listRolesPage({ search: '  ' })
-    expect(api.get).toHaveBeenCalledWith('/user/roles/list', { params: { limit: ROLE_PAGE_SIZE, offset: 0 } })
+    expect(api.get).toHaveBeenCalledWith('/user/roles/list', { params: { limit: PAGE_SIZE, offset: 0 } })
   })
 
   it('pages through every role', async () => {
-    const full = Array.from({ length: ROLE_PAGE_SIZE }, (_, i) => ({ ...rawRole, role_id: i + 1 }))
+    const full = Array.from({ length: PAGE_SIZE }, (_, i) => ({ ...rawRole, role_id: i + 1 }))
     api.get.mockResolvedValueOnce({ data: full }).mockResolvedValueOnce({ data: [{ ...rawRole, role_id: 999 }] })
     const roles = await listRoles()
-    expect(roles).toHaveLength(ROLE_PAGE_SIZE + 1)
-    expect(api.get).toHaveBeenLastCalledWith('/user/roles/list', { params: { limit: ROLE_PAGE_SIZE, offset: ROLE_PAGE_SIZE } })
+    expect(roles).toHaveLength(PAGE_SIZE + 1)
+    expect(api.get).toHaveBeenLastCalledWith('/user/roles/list', { params: { limit: PAGE_SIZE, offset: PAGE_SIZE } })
   })
 
   it('fetches one role', async () => {

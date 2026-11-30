@@ -18,7 +18,7 @@
 /** Two-factor sign-in page (/login/verify-2fa). */
 
 import { Navigate, useLocation } from 'react-router-dom'
-import { AuthShell } from '@/components/AuthShell'
+import { AuthShell } from '@/pages/auth/AuthShell'
 import { TwoFactorForm } from '@/pages/auth/twoFactor/TwoFactorForm'
 import type { TwoFactorContext } from '@/types/auth'
 import { ROUTES } from '@/constants/routes'

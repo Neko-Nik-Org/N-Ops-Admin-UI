@@ -18,7 +18,7 @@
 /** Two-factor verification hook used by the 2FA form. */
 
 import { useAsyncAction } from '@/hooks/useAsyncAction'
-import { verifyOtp } from '@/api/twoFactor'
+import { verifyOtp } from '@/api/auth'
 import { useApplySession } from './useApplySession'
 import type { SecurityRequirements } from '@/utils/securitySetup'
 import type { TwoFactorMethod } from '@/types/auth'

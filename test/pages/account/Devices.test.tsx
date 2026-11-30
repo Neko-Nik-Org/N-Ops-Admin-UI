@@ -18,11 +18,11 @@
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { DEVICE_TOKEN_TTL_MS } from '@/api/devices'
 import { DEVICE_TOKEN_POLL_MS } from '@/hooks/useDevices'
 import { AccountDevicesPage } from '@/pages/account/devices'
-import { ApiError } from '@/types/api'
 import { api, makeUser, renderWithProviders } from '../../testUtils'
+import { DEVICE_TOKEN_TTL_MS } from '@/constants/device'
+import { ApiError } from '@/utils/apiError'
 
 const phone = {
   session_id: 7,

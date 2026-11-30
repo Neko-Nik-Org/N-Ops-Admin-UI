@@ -25,7 +25,7 @@ import {
   removeDevice,
   revokeDeviceToken,
 } from '@/api/devices'
-import { getSessionInfo } from '@/api/session'
+import { getSessionInfo } from '@/api/auth'
 
 const DEVICES_KEY = ['user-self', 'devices'] as const
 const PENDING_TOKEN_KEY = ['user-self', 'devices', 'pending-token'] as const

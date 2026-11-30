@@ -23,14 +23,15 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LoadingButton } from '@/components/LoadingButton'
 import { PageHeader } from '@/components/PageHeader'
-import { SkeletonText } from '@/components/Skeleton'
+import { SkeletonText } from '@/components/loading/Skeleton'
 import { PageToolbar, type Crumb } from '@/components/PageToolbar'
-import { NO_ROLE_EDIT, OUT_OF_SCOPE, RoleDeleteImpact, RoleDetails } from '@/pages/admin/roles/RoleDetails'
+import { RoleDeleteImpact, RoleDetails } from '@/pages/admin/roles/RoleDetails'
 import { newRolePath, roleEditPath, ROUTES } from '@/constants/routes'
 import { useDeleteRole, useRole } from '@/hooks/useRoles'
 import { isRoleWithinScope, useHasPermissions } from '@/hooks/usePermissions'
 import { currentUserAtom } from '@/store/session'
-import { errorStatus } from '@/types/api'
+import { NO_ROLE_EDIT, OUT_OF_SCOPE } from '@/constants/permissions'
+import { errorStatus } from '@/utils/apiError'
 
 /** "Roles › <current>". */
 const crumbs = (current: string): Crumb[] => [{ label: 'Roles', to: ROUTES.adminRoles }, { label: current }]

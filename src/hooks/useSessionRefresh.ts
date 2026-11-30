@@ -19,7 +19,7 @@
 
 import { useAtomValue, useSetAtom } from 'jotai'
 import { useEffect } from 'react'
-import { refreshSession } from '@/api/session'
+import { refreshSession } from '@/api/auth'
 import { currentUserAtom, sessionStatusAtom } from '@/store/session'
 import { getSessionIssuedAt, getSessionToken, isSessionRemembered, setSessionToken } from '@/store/sessionToken'
 

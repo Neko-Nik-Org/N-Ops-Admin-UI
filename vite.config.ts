@@ -21,12 +21,13 @@ import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { loadEnv } from 'vite'
+import checker from 'vite-plugin-checker'
 import { defineConfig } from 'vitest/config'
 
 const projectRoot = import.meta.dirname
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   // extra hostnames (comma-separated) for the dev and preview servers, e.g. when tunnelling: DEV_ALLOWED_HOSTS=dev.example.com
   const allowedHosts = [
     'localhost',
@@ -38,7 +39,19 @@ export default defineConfig(({ mode }) => {
 
   return {
     /** React (with Fast Refresh) and Tailwind CSS v4 */
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      // `npm run dev` only: lint and type errors show in the terminal and as an overlay in the browser.
+      // Builds and tests skip it; CI runs lint and typecheck as their own steps.
+      command === 'serve' &&
+        !process.env.VITEST &&
+        checker({
+          typescript: { buildMode: true },
+          oxlint: true,
+          enableBuild: false,
+        }),
+    ],
     /** `@/...` imports resolve to src/ */
     resolve: {
       alias: {

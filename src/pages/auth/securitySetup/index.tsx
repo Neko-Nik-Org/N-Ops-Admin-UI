@@ -25,22 +25,21 @@ import { Check, CircleAlert, LogOut, Mail, MailCheck, ShieldCheck, Smartphone } 
 import { useEffect, useState, type ComponentType, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
-import { NSpinner } from '@/components/NSpinner'
-import { AuthCard } from '@/components/AuthShell/AuthCard'
+import { NSpinner } from '@/components/loading/NSpinner'
+import { AuthCard } from '@/pages/auth/AuthShell/AuthCard'
 import { CopyButton } from '@/components/CopyButton'
 import { LoadingButton } from '@/components/LoadingButton'
-import { OtpInput } from '@/components/OtpInput'
+import { OtpInput } from '@/components/form/OtpInput'
 import { EmailVerificationSteps } from '@/components/EmailVerificationDialog'
-import { AuthShell } from '@/components/AuthShell'
+import { AuthShell } from '@/pages/auth/AuthShell'
 import { ROUTES } from '@/constants/routes'
-import { checkTotpCode, createTotpEntry, setEmailTwoFactor, setTotpTwoFactor, type TotpEnrollment } from '@/api/twoFactorSetup'
 import { useLogout } from '@/hooks/useLogout'
 import { pendingSetupSteps, type SecondFactor, type SetupStepId } from '@/utils/securitySetup'
 import { markFactorEnabledAtom, securityRequirementsAtom } from '@/store/securityRequirements'
 import { currentUserAtom } from '@/store/session'
-import type { CurrentUser } from '@/types/auth'
-import { useAsyncAction } from '@/hooks/useAsyncAction'
-import { errorStatus } from '@/types/api'
+import type { CurrentUser, TotpEnrollment } from '@/types/auth'
+import { errorStatus } from '@/utils/apiError'
+import { useConfirmTotp, useEnableEmailTwoFactor, useStartTotp } from '@/hooks/useAuth'
 
 /** How long the "all set" card shows before the dashboard opens. */
 const DONE_HOLD_MS = 1200
@@ -65,7 +64,7 @@ const VerifyEmailStep = ({ user }: { user: CurrentUser | null }) => (
 /** Turns email codes on. */
 const EnableEmailStep = ({ user }: { user: CurrentUser | null }) => {
   const markEnabled = useSetAtom(markFactorEnabledAtom)
-  const [state, enable] = useAsyncAction(() => setEmailTwoFactor(true), { successMs: 600 })
+  const [state, enable] = useEnableEmailTwoFactor()
   const onEnable = () =>
     enable()
       .then(() => {
@@ -102,14 +101,8 @@ const TotpStep = () => {
   const [enrollment, setEnrollment] = useState<TotpEnrollment | null>(null)
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [startState, start] = useAsyncAction(() => createTotpEntry('Authenticator app'), { successMs: 300 })
-  const [verifyState, verify] = useAsyncAction(
-    async (entryId: number, value: string) => {
-      await checkTotpCode(entryId, value)
-      await setTotpTwoFactor(true)
-    },
-    { successMs: 600 },
-  )
+  const [startState, start] = useStartTotp()
+  const [verifyState, verify] = useConfirmTotp()
 
   const onStart = () =>
     start()

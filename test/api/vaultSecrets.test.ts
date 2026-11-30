@@ -28,11 +28,11 @@ import {
   listSecretVersions,
   revealSecret,
   rollbackSecret,
-  SECRET_PAGE_SIZE,
-  secretValueError,
 } from '@/api/vaultSecrets'
-import { ApiError } from '@/types/api'
 import { api } from '../testUtils'
+import { secretValueError } from '@/validation/vault'
+import { ApiError } from '@/utils/apiError'
+import { PAGE_SIZE } from '@/api/paging'
 
 const rawKey = (id: number, name: string, isHidden = false, version = 1) => ({
   secret_id: id,
@@ -59,7 +59,7 @@ describe('listing keys', () => {
     )
     const keys = await listSecrets(7, [2, 5])
     expect(api.get).toHaveBeenCalledWith('/vault/secret/keys/list', {
-      params: { project_id: 7, tag_id: 2, limit: SECRET_PAGE_SIZE, offset: 0 },
+      params: { project_id: 7, tag_id: 2, limit: PAGE_SIZE, offset: 0 },
     })
     expect(keys).toEqual([
       {
@@ -77,11 +77,11 @@ describe('listing keys', () => {
   })
 
   it('pages until total_count is reached', async () => {
-    const first = Array.from({ length: SECRET_PAGE_SIZE }, (_, i) => rawKey(i + 1, `K${i}`))
-    api.get.mockResolvedValueOnce(page(first, SECRET_PAGE_SIZE + 1)).mockResolvedValueOnce(page([rawKey(999, 'LAST')], 101))
-    expect(await listSecrets(7, [2])).toHaveLength(SECRET_PAGE_SIZE + 1)
+    const first = Array.from({ length: PAGE_SIZE }, (_, i) => rawKey(i + 1, `K${i}`))
+    api.get.mockResolvedValueOnce(page(first, PAGE_SIZE + 1)).mockResolvedValueOnce(page([rawKey(999, 'LAST')], 101))
+    expect(await listSecrets(7, [2])).toHaveLength(PAGE_SIZE + 1)
     expect(api.get).toHaveBeenLastCalledWith('/vault/secret/keys/list', {
-      params: { project_id: 7, tag_id: 2, limit: SECRET_PAGE_SIZE, offset: SECRET_PAGE_SIZE },
+      params: { project_id: 7, tag_id: 2, limit: PAGE_SIZE, offset: PAGE_SIZE },
     })
   })
 
@@ -104,7 +104,7 @@ describe('versions', () => {
       { version: 1, isHidden: false, note: '', createdBy: '', createdAt: 't1' },
     ])
     expect(api.get).toHaveBeenCalledWith('/vault/secret/keys/list-versions', {
-      params: { project_id: 7, tag_id: 2, secret_id: 1, limit: SECRET_PAGE_SIZE, offset: 0 },
+      params: { project_id: 7, tag_id: 2, secret_id: 1, limit: PAGE_SIZE, offset: 0 },
     })
   })
 

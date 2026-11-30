@@ -21,6 +21,7 @@
  */
 
 import { apiClient } from '@/api/client'
+import { fetchAllPages, PAGE_SIZE } from '@/api/paging'
 import { type Role, type RoleInput } from '@/types/role'
 
 /** Role as sent by the API. */
@@ -61,9 +62,6 @@ const toRawPermissions = (input: RoleInput) => ({
   can_bypass_approvals: input.canBypassApprovals,
 })
 
-/** Roles fetched per request when listing every role. */
-export const ROLE_PAGE_SIZE = 100
-
 /** Options for one page of roles. */
 export interface ListRolesParams {
   /** Case-insensitive match on the role name. */
@@ -73,7 +71,7 @@ export interface ListRolesParams {
 }
 
 /** `GET /user/roles/list` — one page of roles, newest first. Requires `user:role:view`. */
-export const listRolesPage = async ({ search, limit = ROLE_PAGE_SIZE, offset = 0 }: ListRolesParams = {}): Promise<Role[]> => {
+export const listRolesPage = async ({ search, limit = PAGE_SIZE, offset = 0 }: ListRolesParams = {}): Promise<Role[]> => {
   const params: Record<string, string | number> = { limit, offset }
   if (search?.trim()) params.role_name_search = search.trim()
   const { data } = await apiClient.get<RawRole[]>('/user/roles/list', { params })
@@ -82,12 +80,7 @@ export const listRolesPage = async ({ search, limit = ROLE_PAGE_SIZE, offset = 0
 
 /** Every role in the organization, newest first (pages through `/user/roles/list`). */
 export const listRoles = async (): Promise<Role[]> => {
-  const roles: Role[] = []
-  for (;;) {
-    const page = await listRolesPage({ offset: roles.length })
-    roles.push(...page)
-    if (page.length < ROLE_PAGE_SIZE) return roles
-  }
+  return fetchAllPages((offset) => listRolesPage({ offset }))
 }
 
 /** `GET /user/roles/fetch/{id}` — requires `user:role:view`. */
