@@ -14,9 +14,11 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
-/** Validation and expiry choices for the send-invitation form. */
+
+/** Invitation form validation: sending an invitation (with its expiry choices) and accepting one. */
 
 import * as yup from 'yup'
+import { passwordField, profileDetailsSchema, usernameField } from '@/validation/common'
 
 /** Expiry choices for an invitation, in hours. The API allows 1 hour to 21 days. */
 export const INVITATION_EXPIRY_HOURS = [1, 2, 6, 12, 24, 72, 168, 336, 504] as const
@@ -52,3 +54,18 @@ export const invitationSchema = yup.object({
 })
 
 export type InvitationFormValues = yup.InferType<typeof invitationSchema>
+
+export const inviteSchema = yup.object({
+  displayName: yup.string().trim().required('Enter your name.').max(100, 'Keep it to 100 characters or fewer.'),
+  userName: usernameField('Choose a username.'),
+  password: passwordField('Create a password.'),
+  confirmPassword: yup
+    .string()
+    .required('Type the password again.')
+    .oneOf([yup.ref('password')], "The passwords don't match."),
+  /** Optional profile details, filled in on the later steps. */
+  details: profileDetailsSchema,
+})
+
+/** Values produced by the invite form after validation. */
+export type InviteFormValues = yup.InferType<typeof inviteSchema>

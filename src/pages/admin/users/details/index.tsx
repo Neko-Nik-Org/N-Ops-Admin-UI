@@ -31,7 +31,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LoadingButton } from '@/components/LoadingButton'
 import { SkeletonText } from '@/components/Skeleton'
 import { PageToolbar, type Crumb } from '@/components/PageToolbar'
-import { Avatar, NOT_SELF, UserDeactivateImpact, UserDeleteImpact, UserDetails } from '@/pages/admin/users/UserDetails'
+import { Avatar, UserDeactivateImpact, UserDeleteImpact, UserDetails } from '@/pages/admin/users/UserDetails'
 import { ROUTES, userEditPath } from '@/constants/routes'
 import { useHasPermissions } from '@/hooks/usePermissions'
 import { useRoleOptions } from '@/hooks/useRoles'
@@ -39,6 +39,7 @@ import { useAdminUser, useDeactivateUser, useDeleteUser, useVerifyUserEmail } fr
 import { currentUserAtom } from '@/store/session'
 import { errorStatus } from '@/types/api'
 import { lazyNamed } from '@/utils/lazyNamed'
+import { NOT_SELF } from '@/constants/messages'
 
 // the dialogs bring react-hook-form and yup, which the details don't need
 const RenameUserDialog = lazyNamed(() => import('@/pages/admin/users/UserActionDialogs'), 'RenameUserDialog')

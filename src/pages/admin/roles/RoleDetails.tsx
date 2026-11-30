@@ -27,12 +27,6 @@ import { useTags } from '@/hooks/useTags'
 import { PermissionMatrix } from '@/components/PermissionMatrix'
 import { type Role } from '@/types/role'
 
-/** Shown on edit / delete buttons for a role wider than the signed-in user's own access. */
-export const OUT_OF_SCOPE = 'This role has permissions or tags your own role lacks, so you can’t change it.'
-
-/** Shown on a disabled Edit button. */
-export const NO_ROLE_EDIT = 'Editing roles needs the “Edit roles” permission (user:role:edit), which your role doesn’t have.'
-
 /** The delete confirmation's text. */
 export const RoleDeleteImpact = ({ role }: { role: Role }) => (
   <p>

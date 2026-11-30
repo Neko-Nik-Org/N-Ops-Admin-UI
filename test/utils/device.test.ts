@@ -17,7 +17,7 @@
 /** Tests for src/utils/deviceLink.ts. */
 
 import { describe, expect, it } from 'vitest'
-import { deviceLinkPayload } from '@/utils/deviceLink'
+import { deviceLinkPayload } from '@/utils/device'
 
 describe('deviceLinkPayload', () => {
   it('holds the API, user id and device code as JSON the app can check', () => {

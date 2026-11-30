@@ -253,3 +253,9 @@ export const useSectionCounts = (projectId: number | null): Partial<Record<Vault
   const { data: notes } = useNotes(projectId)
   return { env: byTag(secrets), conf: byTag(configs), notes: notes?.length }
 }
+
+/** Vault project names by id; falls back to "#id". */
+export const useProjectName = () => {
+  const { data: projects } = useVaultProjects()
+  return (id: number) => projects?.find((p) => p.projectId === id)?.projectName ?? `#${id}`
+}

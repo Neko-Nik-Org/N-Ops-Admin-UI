@@ -31,7 +31,7 @@ import { emptyDetailsForm, fromDetailsForm } from '@/utils/profileDetailsForm'
 import { useAccessPolicies } from '@/hooks/useAccessPolicies'
 import { useAdminUsers, useCreateUser } from '@/hooks/useUsers'
 import { useRoleOptions } from '@/hooks/useRoles'
-import { userSchema, type UserFormValues } from '@/pages/admin/users/form/userValidation'
+import { userSchema, type UserFormValues } from '@/validation/user'
 import { useHasPermissions } from '@/hooks/usePermissions'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
 

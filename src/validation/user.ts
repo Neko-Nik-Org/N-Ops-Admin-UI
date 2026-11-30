@@ -17,7 +17,7 @@
 /** Validation for the Users pages' forms: add user, edit user, rename, reset password. */
 
 import * as yup from 'yup'
-import { passwordField, profileDetailsSchema, usernameField } from '@/utils/validation'
+import { passwordField, profileDetailsSchema, usernameField } from '@/validation/common'
 
 /** Add-user form. Username and password follow the API's rules. */
 export const userSchema = yup.object({

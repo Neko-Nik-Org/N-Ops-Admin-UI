@@ -14,14 +14,12 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
-/** Validation rules for the forgot-password form. */
 
-import * as yup from 'yup'
+/** User helpers. */
 
-/** The account's email, trimmed. */
-export const forgotPasswordSchema = yup.object({
-  email: yup.string().trim().required('Enter your email address.').email('Enter a valid email address.'),
-})
+import type { AdminUser } from '@/types/user'
+import { formatRelative } from '@/utils/format'
 
-/** Values produced by the forgot-password form after validation. */
-export type ForgotPasswordFormValues = yup.InferType<typeof forgotPasswordSchema>
+/** "Never" when the API's last sign-in is just the creation time (it can't be empty). */
+export const lastSignIn = (u: AdminUser) =>
+  !u.lastLoginAt || u.lastLoginAt === u.createdAt ? 'Never' : formatRelative(u.lastLoginAt)

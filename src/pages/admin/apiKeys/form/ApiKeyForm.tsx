@@ -35,7 +35,7 @@ import { useRoleOptions } from '@/hooks/useRoles'
 import { useTagOptions } from '@/hooks/useTagOptions'
 import { useVaultProjects } from '@/hooks/useVault'
 import { cn } from '@/utils/cn'
-import { apiKeySchema, type ApiKeyFormValues } from '@/pages/admin/apiKeys/form/apiKeyValidation'
+import { apiKeySchema, type ApiKeyFormValues } from '@/validation/apiKey'
 import { type ApiKey, type ApiKeyInput, type CreatedApiKey } from '@/types/apiKey'
 import { downloadText } from '@/utils/download'
 

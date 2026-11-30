@@ -30,12 +30,7 @@ import { useAccessPolicies } from '@/hooks/useAccessPolicies'
 import { useAdminUsers } from '@/hooks/useUsers'
 import { useInvitations, useSendInvitation } from '@/hooks/useInvitations'
 import { useRoleOptions } from '@/hooks/useRoles'
-import {
-  INVITATION_EXPIRY_HOURS,
-  invitationExpiry,
-  invitationSchema,
-  type InvitationFormValues,
-} from '@/pages/admin/invitations/form/invitationValidation'
+import { INVITATION_EXPIRY_HOURS, invitationExpiry, invitationSchema, type InvitationFormValues } from '@/validation/invitation'
 import { useHasPermissions } from '@/hooks/usePermissions'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
 import { formatDateTime } from '@/utils/format'

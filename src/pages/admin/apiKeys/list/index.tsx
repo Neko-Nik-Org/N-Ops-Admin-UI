@@ -28,13 +28,14 @@ import { TableSkeleton } from '@/components/Skeleton'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { PageHeader } from '@/components/PageHeader'
 import { SearchInput } from '@/components/SearchInput'
-import { ApiKeyDeleteImpact, KeyStatus, useProjectName } from '@/pages/admin/apiKeys/ApiKeyDetails'
+import { ApiKeyDeleteImpact, KeyStatus } from '@/pages/admin/apiKeys/ApiKeyDetails'
 import { apiKeyEditPath, apiKeyPath, ROUTES } from '@/constants/routes'
 import { useApiKeys, useDeleteApiKey } from '@/hooks/useApiKeys'
 import { useRoleOptions } from '@/hooks/useRoles'
 import { useTagOptions } from '@/hooks/useTagOptions'
 import { type ApiKey } from '@/types/apiKey'
 import { formatDate, formatRelative } from '@/utils/format'
+import { useProjectName } from '@/hooks/useVault'
 
 /** API keys table. */
 export const AdminApiKeysPage = () => {

@@ -227,3 +227,6 @@ export const pageTrail = (pathname: string): readonly string[] => {
 /** URL of a place in the Vault explorer: the Vault root, a project folder, or one of its folders. */
 export const vaultPath = (projectId?: number, section?: VaultSection) =>
   projectId === undefined ? ROUTES.vault : section ? `${ROUTES.vault}/${projectId}/${section}` : `${ROUTES.vault}/${projectId}`
+
+export const workflowPath = (workflowId?: number) =>
+  workflowId === undefined ? ROUTES.workflows : `${ROUTES.workflows}/${workflowId}`

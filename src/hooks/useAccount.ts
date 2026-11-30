@@ -30,7 +30,7 @@ import {
   saveUserDetails,
   updateAntiPhishingSecret,
 } from '@/api/account'
-import { usernamePolicyError } from '@/utils/credentialRules'
+import { usernamePolicyError } from '@/validation/credentials'
 import type { JsonObject } from '@/types/account'
 import { parseUiInfo, serializeUiInfo, type UiInfo } from '@/utils/uiInfo'
 

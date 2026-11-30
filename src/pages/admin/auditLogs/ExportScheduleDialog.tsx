@@ -27,8 +27,8 @@ import { useAsyncAction } from '@/hooks/useAsyncAction'
 import { Dialog } from '@/components/Dialog'
 import { FormField } from '@/components/FormField'
 import { useSaveAuditExportSchedule } from '@/hooks/useAuditLogs'
-import { exportScheduleSchema, type ExportScheduleFormValues } from '@/pages/admin/auditLogs/exportScheduleValidation'
-import { splitList } from '@/utils/validation'
+import { exportScheduleSchema, type ExportScheduleFormValues } from '@/validation/auditLog'
+import { splitList } from '@/validation/common'
 import { type AuditExportSchedule } from '@/types/auditLog'
 
 /** The form; mounted only while the dialog is open. */

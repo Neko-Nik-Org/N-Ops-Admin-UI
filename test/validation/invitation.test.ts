@@ -17,7 +17,7 @@
 /** Tests for src/pages/auth/invite/inviteValidation.ts. */
 
 import { describe, expect, it } from 'vitest'
-import { inviteSchema } from '@/pages/auth/invite/inviteValidation'
+import { inviteSchema } from '@/validation/invitation'
 
 const valid = { displayName: '  Priya  ', userName: 'priya', password: 'Start#Pass1', confirmPassword: 'Start#Pass1' }
 

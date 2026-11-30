@@ -26,11 +26,11 @@ import { TableSkeleton } from '@/components/Skeleton'
 import { useTagOptions } from '@/hooks/useTagOptions'
 import { preloadRoute } from '@/routes/lazyPages'
 import { useSelectedTag } from '@/hooks/useTags'
-import { describeTrigger, RUN_STATUS, TRIGGER_KINDS } from '@/utils/describeWorkflow'
+import { describeTrigger, RUN_STATUS, TRIGGER_KINDS } from '@/utils/workflow'
 import { useSetWorkflowEnabled, useWorkflows } from '@/hooks/useWorkflows'
 import type { WorkflowSummary } from '@/types/workflow'
 import { formatDateTime, formatRelative } from '@/utils/format'
-import { workflowPath } from '@/pages/workflows/paths'
+import { workflowPath } from '@/constants/routes'
 
 /** The enabled switch in a row; doesn't open the workflow. */
 const EnabledToggle = ({ workflow }: { workflow: WorkflowSummary }) => {

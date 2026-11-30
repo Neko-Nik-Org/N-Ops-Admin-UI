@@ -15,12 +15,10 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/** Hook that accepts an invitation by creating the account. */
+/** Invitation helpers. */
 
-import { useAsyncAction } from '@/hooks/useAsyncAction'
-import { joinInvite } from '@/api/invite'
-import type { AcceptInvitePayload, InviteLink } from '@/types/invite'
+import type { Invitation } from '@/types/invitation'
+import { parseIso } from '@/utils/format'
 
-/** Drives the "Create account" LoadingButton. The API doesn't sign the new user in, so they sign in next. */
-export const useAcceptInvite = (link: InviteLink) =>
-  useAsyncAction((payload: AcceptInvitePayload) => joinInvite(link, payload), { successMs: 600 })
+/** Expired invitations linger until the API's cleanup job removes them. */
+export const isExpired = (invitation: Invitation, now: number) => (parseIso(invitation.expiresAt)?.getTime() ?? 0) <= now

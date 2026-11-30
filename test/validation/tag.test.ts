@@ -17,7 +17,7 @@
 /** Tests for src/pages/admin/tags/tagValidation.ts. */
 
 import { describe, expect, it } from 'vitest'
-import { tagSchema } from '@/pages/admin/tags/tagValidation'
+import { tagSchema } from '@/validation/tag'
 
 describe('tagSchema', () => {
   it('trims the name and defaults the description to empty', async () => {

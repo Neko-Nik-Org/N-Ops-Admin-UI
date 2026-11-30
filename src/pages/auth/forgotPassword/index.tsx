@@ -30,7 +30,7 @@ import { LoadingButton } from '@/components/LoadingButton'
 import { ROUTES } from '@/constants/routes'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
 import { TurnstileWidget } from '@/pages/auth/login/TurnstileWidget'
-import { forgotPasswordSchema, type ForgotPasswordFormValues } from '@/pages/auth/forgotPassword/forgotPasswordValidation'
+import { forgotPasswordSchema, type ForgotPasswordFormValues } from '@/validation/auth'
 import { resolvedThemeAtom } from '@/store/theme'
 
 const backToSignIn = (

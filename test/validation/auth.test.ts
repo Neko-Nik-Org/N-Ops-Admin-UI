@@ -18,7 +18,7 @@
 /** Tests for the sign-in form validation rules (src/pages/auth/login/loginValidation.ts). */
 
 import { describe, expect, it } from 'vitest'
-import { loginSchema } from '@/pages/auth/login/loginValidation'
+import { loginSchema } from '@/validation/auth'
 
 describe('loginSchema', () => {
   it('accepts valid credentials', async () => {

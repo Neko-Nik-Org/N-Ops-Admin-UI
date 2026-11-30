@@ -40,7 +40,7 @@ import {
 } from '@/hooks/useDevices'
 import { currentUserAtom } from '@/store/session'
 import { errorStatus } from '@/types/api'
-import { deviceLinkPayload } from '@/utils/deviceLink'
+import { deviceLinkPayload } from '@/utils/device'
 import { env } from '@/utils/env'
 
 /** The code on screen, when it stops working, and the devices linked before it was made. */

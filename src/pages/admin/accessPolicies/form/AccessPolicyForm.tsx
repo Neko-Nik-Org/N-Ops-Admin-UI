@@ -31,11 +31,7 @@ import { COUNTRY_OPTIONS, countryName } from '@/constants/countries'
 import { LoadingButton } from '@/components/LoadingButton'
 import { Skeleton } from '@/components/Skeleton'
 import { useAccessPolicies, useAccessPolicy, useCreateAccessPolicy, useUpdateAccessPolicy } from '@/hooks/useAccessPolicies'
-import {
-  accessPolicySchema,
-  MAX_POLICY_IPS,
-  type AccessPolicyFormValues,
-} from '@/pages/admin/accessPolicies/form/accessPolicyValidation'
+import { accessPolicySchema, MAX_POLICY_IPS, type AccessPolicyFormValues } from '@/validation/accessPolicy'
 import { checkCidr, describeCidr, isValidCidr, normalizeCidr } from '@/utils/cidr'
 import { type AccessPolicy, type AccessPolicyInput } from '@/types/accessPolicy'
 import { useAsyncAction } from '@/hooks/useAsyncAction'

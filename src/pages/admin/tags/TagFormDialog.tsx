@@ -27,7 +27,7 @@ import { useAsyncAction } from '@/hooks/useAsyncAction'
 import { Dialog } from '@/components/Dialog'
 import { FormField } from '@/components/FormField'
 import { useCreateTag, useTag, useUpdateTag } from '@/hooks/useTags'
-import { tagSchema, type TagFormValues } from '@/pages/admin/tags/tagValidation'
+import { tagSchema, type TagFormValues } from '@/validation/tag'
 import type { Tag } from '@/types/tag'
 
 /** Props for TagFormDialog. */

@@ -31,7 +31,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { SearchInput } from '@/components/SearchInput'
 import { Select } from '@/components/Select'
 import { TableSkeleton } from '@/components/Skeleton'
-import { Avatar, lastSignIn, NOT_SELF, TwoFactor, UserDeleteImpact, usePolicyLookup } from '@/pages/admin/users/UserDetails'
+import { Avatar, TwoFactor, UserDeleteImpact } from '@/pages/admin/users/UserDetails'
 import { ROUTES, userEditPath, userPath } from '@/constants/routes'
 import { useOrgInfo } from '@/hooks/useAccount'
 import { useHasPermissions } from '@/hooks/usePermissions'
@@ -40,6 +40,9 @@ import { useAdminUsers, useDeleteUser } from '@/hooks/useUsers'
 import { currentUserAtom } from '@/store/session'
 import { errorStatus } from '@/types/api'
 import { type AdminUser } from '@/types/user'
+import { usePolicyLookup } from '@/hooks/useAccessPolicies'
+import { NOT_SELF } from '@/constants/messages'
+import { lastSignIn } from '@/utils/user'
 
 /** Users table with search and role / status filters; a user's name opens their page. */
 export const AdminUsersPage = () => {

@@ -15,7 +15,7 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/** Validation rules for the sign-in form. */
+/** Auth form validation: sign-in and forgot password. */
 
 import * as yup from 'yup'
 
@@ -28,3 +28,11 @@ export const loginSchema = yup.object({
 
 /** Values produced by the sign-in form after validation. */
 export type LoginFormValues = yup.InferType<typeof loginSchema>
+
+/** The account's email, trimmed. */
+export const forgotPasswordSchema = yup.object({
+  email: yup.string().trim().required('Enter your email address.').email('Enter a valid email address.'),
+})
+
+/** Values produced by the forgot-password form after validation. */
+export type ForgotPasswordFormValues = yup.InferType<typeof forgotPasswordSchema>

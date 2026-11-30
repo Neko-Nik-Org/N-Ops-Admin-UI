@@ -18,7 +18,8 @@
 /** Tests for src/utils/validation.ts. */
 
 import { describe, expect, it } from 'vitest'
-import { changePasswordSchema, changeUsernameSchema, usernamePolicyError } from '@/utils/validation'
+import { changePasswordSchema, changeUsernameSchema } from '@/validation/account'
+import { usernamePolicyError } from '@/validation/common'
 
 /** First validation message for the given values, or null if they pass. */
 const errorOf = async (schema: typeof changePasswordSchema | typeof changeUsernameSchema, values: object, context?: object) =>

@@ -18,8 +18,11 @@
 
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { deleteInvitation, listInvitations, sendInvitation } from '@/api/invitations'
+import { joinInvite } from '@/api/invite'
 import type { InvitationInput } from '@/types/invitation'
+import type { AcceptInvitePayload, InviteLink } from '@/types/invite'
 import { ADMIN_KEYS, useAdminRefresh } from '@/hooks/useAdminRefresh'
+import { useAsyncAction } from '@/hooks/useAsyncAction'
 
 /** Every pending invitation, from `/invite/list`. Pass `enabled: false` without `user:invite:view`. */
 export const useInvitations = ({ enabled = true }: { enabled?: boolean } = {}) =>
@@ -40,3 +43,7 @@ export const useDeleteInvitation = () => {
   const refresh = useAdminRefresh(ADMIN_KEYS.invitations)
   return useMutation({ mutationFn: (invitationId: number) => deleteInvitation(invitationId), onSuccess: refresh })
 }
+
+/** Drives the "Create account" LoadingButton. The API doesn't sign the new user in, so they sign in next. */
+export const useAcceptInvite = (link: InviteLink) =>
+  useAsyncAction((payload: AcceptInvitePayload) => joinInvite(link, payload), { successMs: 600 })

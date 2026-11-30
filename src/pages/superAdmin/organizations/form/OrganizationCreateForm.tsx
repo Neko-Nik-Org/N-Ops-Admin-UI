@@ -24,8 +24,8 @@ import { FormField } from '@/components/FormField'
 import { Input } from '@/components/Input'
 import { Switch } from '@/components/Switch'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
-import { useCreateOrganization } from '@/hooks/useOrganizations'
-import { emptyOrgProfile, serializeOrgProfile } from '@/utils/orgProfile'
+import { useCreateOrganization, useOrganizationNameFree } from '@/hooks/useOrganizations'
+import { emptyOrgProfile, serializeOrgProfile } from '@/utils/organization'
 import { DetailRows, LimitInputs, OrgProfileFields } from './OrganizationFields'
 import {
   createSchema,
@@ -35,8 +35,7 @@ import {
   NAME_MAX,
   toLimitsValues,
   type CreateValues,
-} from './organizationValidation'
-import { useOrganizationNameFree } from './useOrganizationNameFree'
+} from '@/validation/organization'
 
 export const OrganizationCreateForm = ({
   onCreated,

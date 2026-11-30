@@ -40,9 +40,9 @@ import {
   ORG_PROFILE_GROUPS,
   type OrgProfileField,
   type OrgProfileValues,
-} from '@/utils/orgProfile'
+} from '@/utils/organization'
 import { timeZones } from '@/utils/profileDetails'
-import type { DetailRow, LimitsValues } from './organizationValidation'
+import type { DetailRow, LimitsValues } from '@/validation/organization'
 
 const LIMIT_FIELDS: Array<[keyof LimitsValues, string, string?]> = [
   ['userLimit', 'Users'],

@@ -23,7 +23,7 @@ import * as yup from 'yup'
 import { isCountryCode } from '@/constants/countries'
 import type { Organization, OrganizationLimits } from '@/types/organization'
 import { formatBytes, formatNumber } from '@/utils/format'
-import { ORG_PROFILE_FIELDS, type OrgProfileField, type OrgProfileValues } from '@/utils/orgProfile'
+import { ORG_PROFILE_FIELDS, type OrgProfileField, type OrgProfileValues } from '@/utils/organization'
 
 export const GB = 1024 ** 3
 /** The database's INTEGER columns. */

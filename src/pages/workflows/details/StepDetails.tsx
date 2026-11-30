@@ -20,7 +20,7 @@ import type { ReactNode } from 'react'
 import { Badge } from '@/components/Badge'
 import { useAdminUsers } from '@/hooks/useUsers'
 import { useTagOptions } from '@/hooks/useTagOptions'
-import { describeCondition, describeInterval, describeTrigger, NODE_TYPES, STEP_STATUS } from '@/utils/describeWorkflow'
+import { describeCondition, describeInterval, describeTrigger, NODE_TYPES, STEP_STATUS } from '@/utils/workflow'
 import { useWorkflowServers } from '@/hooks/useWorkflows'
 import type { ApprovalSetting, KeyValue, RunStep, VaultSecretRef, WorkflowNode } from '@/types/workflow'
 

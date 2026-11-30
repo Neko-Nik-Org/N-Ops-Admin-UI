@@ -27,7 +27,7 @@ import { useAsyncAction } from '@/hooks/useAsyncAction'
 import { Dialog } from '@/components/Dialog'
 import { FormField } from '@/components/FormField'
 import { changePassword } from '@/api/account'
-import { changePasswordSchema, type ChangePasswordFormValues } from '@/utils/validation'
+import { changePasswordSchema, type ChangePasswordFormValues } from '@/validation/account'
 
 /** Props for ChangePasswordDialog. */
 interface ChangePasswordDialogProps {

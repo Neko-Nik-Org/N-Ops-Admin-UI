@@ -17,7 +17,7 @@
 /** Validation for the create / edit role form. */
 
 import * as yup from 'yup'
-import { splitList } from '@/utils/validation'
+import { splitList } from '@/validation/common'
 
 export const roleSchema = yup.object({
   roleName: yup.string().trim().required('Enter a role name.').max(100, 'Keep it to 100 characters or fewer.'),

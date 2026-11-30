@@ -27,14 +27,14 @@ import { AuthCard } from '@/components/AuthShell/AuthCard'
 import { LoadingButton } from '@/components/LoadingButton'
 import { ProfileDetailsFields, type ProfileDetailsGroup } from '@/components/ProfileDetailsFields'
 import { InviteStepper } from '@/pages/auth/invite/InviteStepper'
-import { useAcceptInvite } from '@/pages/auth/invite/useAcceptInvite'
-import { inviteSchema, type InviteFormValues } from '@/pages/auth/invite/inviteValidation'
+import { inviteSchema, type InviteFormValues } from '@/validation/invitation'
 import type { InviteLink } from '@/types/invite'
 import { errorCode } from '@/types/api'
 import { NAVIGATE_DELAY_MS } from '@/constants/config'
 import { ROUTES } from '@/constants/routes'
 import { isProfileDetailsEmpty, serializeProfileDetails } from '@/utils/profileDetails'
 import { emptyDetailsForm, fromDetailsForm } from '@/utils/profileDetailsForm'
+import { useAcceptInvite } from '@/hooks/useInvitations'
 
 interface Step {
   label: string

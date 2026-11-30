@@ -26,7 +26,7 @@ import { AccountCard as Card } from '@/pages/account/AccountCard'
 import { SkeletonText } from '@/components/Skeleton'
 import { Meter } from '@/components/Meter'
 import { useOrgInfo } from '@/hooks/useAccount'
-import { describeOrgProfile } from '@/utils/orgProfile'
+import { describeOrgProfile } from '@/utils/organization'
 import { formatBytes, formatDate, formatNumber } from '@/utils/format'
 
 /** One label / value pair in the details card. */

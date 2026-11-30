@@ -29,7 +29,7 @@ import { FormField } from '@/components/FormField'
 import { changeUsername } from '@/api/account'
 import { useUsernameAvailability, type UsernameAvailability } from '@/hooks/useAccount'
 import { useSyncSelfSession } from '@/hooks/useSyncSelfSession'
-import { changeUsernameSchema, type ChangeUsernameFormValues } from '@/utils/validation'
+import { changeUsernameSchema, type ChangeUsernameFormValues } from '@/validation/account'
 import { cn } from '@/utils/cn'
 
 /** Props for ChangeUsernameDialog. */

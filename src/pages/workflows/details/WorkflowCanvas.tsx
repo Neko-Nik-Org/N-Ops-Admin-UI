@@ -24,7 +24,7 @@ import { Background, Controls, Handle, Position, ReactFlow, type Edge, type Node
 import { useAtomValue } from 'jotai'
 import { useMemo, type CSSProperties } from 'react'
 import { resolvedThemeAtom } from '@/store/theme'
-import { NODE_TYPES, nodeSummary } from '@/utils/describeWorkflow'
+import { NODE_TYPES, nodeSummary } from '@/utils/workflow'
 import { NODE_HANDLES } from '@/api/workflows'
 import type { EdgeHandle, StepStatus, Workflow, WorkflowNode } from '@/types/workflow'
 import { LOW_POWER } from '@/utils/lowPower'

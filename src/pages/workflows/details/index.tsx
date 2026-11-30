@@ -30,7 +30,7 @@ import { LoadingButton } from '@/components/LoadingButton'
 import { PageHeader } from '@/components/PageHeader'
 import { Skeleton, SkeletonText } from '@/components/Skeleton'
 import { useTagOptions } from '@/hooks/useTagOptions'
-import { describeTrigger, RUN_STATUS, STEP_STATUS } from '@/utils/describeWorkflow'
+import { describeTrigger, RUN_STATUS, STEP_STATUS } from '@/utils/workflow'
 import {
   useDecideApproval,
   useDeleteWorkflow,
@@ -42,8 +42,8 @@ import {
 import type { StepStatus, Workflow, WorkflowRun } from '@/types/workflow'
 import { cn } from '@/utils/cn'
 import { formatDateTime, formatRelative } from '@/utils/format'
-import { workflowPath } from '@/pages/workflows/paths'
 import { StepDetails } from './StepDetails'
+import { workflowPath } from '@/constants/routes'
 
 // The canvas pulls in @xyflow/react (and its CSS): load it only once a workflow is on screen
 const WorkflowCanvas = lazy(() => import('./WorkflowCanvas').then((m) => ({ default: m.WorkflowCanvas })))

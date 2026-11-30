@@ -30,7 +30,7 @@ import { ServiceHealthIndicator } from '@/pages/auth/login/ServiceHealthIndicato
 import { TurnstileWidget } from '@/pages/auth/login/TurnstileWidget'
 import { useLogin } from '@/hooks/useLogin'
 import { useServiceHealth } from '@/hooks/useServiceHealth'
-import { loginSchema, type LoginFormValues } from '@/pages/auth/login/loginValidation'
+import { loginSchema, type LoginFormValues } from '@/validation/auth'
 import { NAVIGATE_DELAY_MS } from '@/constants/config'
 import { ROUTES } from '@/constants/routes'
 
