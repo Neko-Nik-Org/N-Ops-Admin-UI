@@ -20,8 +20,8 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getSessionToken } from '@/store/sessionToken'
 import { LoginPage } from '@/pages/auth/login'
-import { ApiError } from '@/types/api'
 import { api, passTurnstile, renderWithProviders } from '../../../testUtils'
+import { ApiError } from '@/utils/apiError'
 
 const renderLogin = () => renderWithProviders(<LoginPage />, { route: '/login' })
 

@@ -22,8 +22,8 @@ import { describe, expect, it } from 'vitest'
 import { useSyncSelfSession } from '@/hooks/useSyncSelfSession'
 import { currentUserAtom } from '@/store/session'
 import { clearSessionToken, getSessionToken, setSessionToken } from '@/store/sessionToken'
-import { ApiError } from '@/types/api'
 import { api, makeUser, renderHookWithProviders } from '../testUtils'
+import { ApiError } from '@/utils/apiError'
 
 describe('useSyncSelfSession', () => {
   it('refreshes a "Keep me signed in" session and stores the new id', async () => {

@@ -29,12 +29,12 @@ import { ProfileDetailsFields, type ProfileDetailsGroup } from '@/components/Pro
 import { InviteStepper } from '@/pages/auth/invite/InviteStepper'
 import { inviteSchema, type InviteFormValues } from '@/validation/invitation'
 import type { InviteLink } from '@/types/invite'
-import { errorCode } from '@/types/api'
 import { NAVIGATE_DELAY_MS } from '@/constants/config'
 import { ROUTES } from '@/constants/routes'
 import { isProfileDetailsEmpty, serializeProfileDetails } from '@/utils/profileDetails'
 import { emptyDetailsForm, fromDetailsForm } from '@/utils/profileDetailsForm'
 import { useAcceptInvite } from '@/hooks/useInvitations'
+import { errorCode } from '@/utils/apiError'
 
 interface Step {
   label: string

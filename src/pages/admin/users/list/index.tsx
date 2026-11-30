@@ -38,11 +38,11 @@ import { useHasPermissions } from '@/hooks/usePermissions'
 import { useRoleOptions } from '@/hooks/useRoles'
 import { useAdminUsers, useDeleteUser } from '@/hooks/useUsers'
 import { currentUserAtom } from '@/store/session'
-import { errorStatus } from '@/types/api'
 import { type AdminUser } from '@/types/user'
 import { usePolicyLookup } from '@/hooks/useAccessPolicies'
 import { NOT_SELF } from '@/constants/messages'
 import { lastSignIn } from '@/utils/user'
+import { errorStatus } from '@/utils/apiError'
 
 /** Users table with search and role / status filters; a user's name opens their page. */
 export const AdminUsersPage = () => {

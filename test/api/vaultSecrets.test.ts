@@ -29,10 +29,10 @@ import {
   revealSecret,
   rollbackSecret,
   SECRET_PAGE_SIZE,
-  secretValueError,
 } from '@/api/vaultSecrets'
-import { ApiError } from '@/types/api'
 import { api } from '../testUtils'
+import { secretValueError } from '@/validation/vault'
+import { ApiError } from '@/utils/apiError'
 
 const rawKey = (id: number, name: string, isHidden = false, version = 1) => ({
   secret_id: id,

@@ -30,8 +30,8 @@ import { useGoBack } from '@/hooks/useGoBack'
 import { useRole } from '@/hooks/useRoles'
 import { isRoleWithinScope, useHasPermissions } from '@/hooks/usePermissions'
 import { currentUserAtom } from '@/store/session'
-import { errorStatus } from '@/types/api'
 import { OUT_OF_SCOPE } from '@/constants/messages'
+import { errorStatus } from '@/utils/apiError'
 
 /** A positive whole-number id from the URL, else null. */
 const idFrom = (value: string | null | undefined) => {

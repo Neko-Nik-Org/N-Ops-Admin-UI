@@ -33,10 +33,10 @@ import { FormField } from '@/components/form/FormField'
 import { LoadingButton } from '@/components/LoadingButton'
 import { ThemeMenu } from '@/components/ThemeMenu'
 import { ROUTES } from '@/constants/routes'
-import { InvalidAdminKeyError } from '@/api/organizations'
 import { useCheckAdminKey } from '@/hooks/useOrganizations'
 import { superAdminKeyAtom } from '@/store/adminKey'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
+import { InvalidAdminKeyError } from '@/utils/apiError'
 
 const keySchema = yup.object({ adminKey: yup.string().trim().required('Enter the admin key.') })
 type KeyFormValues = yup.InferType<typeof keySchema>

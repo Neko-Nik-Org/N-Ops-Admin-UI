@@ -25,7 +25,6 @@ import { Switch } from '@/components/form/Switch'
 import { FormCard, FormFooter } from '@/components/form/FormCard'
 import { FormField } from '@/components/form/FormField'
 import { ProfileDetailsFields } from '@/components/ProfileDetailsFields'
-import { isUsernameAvailable } from '@/api/account'
 import { isProfileDetailsEmpty, serializeProfileDetails } from '@/utils/profileDetails'
 import { emptyDetailsForm, fromDetailsForm } from '@/utils/profileDetailsForm'
 import { useAccessPolicies } from '@/hooks/useAccessPolicies'
@@ -34,9 +33,11 @@ import { useRoleOptions } from '@/hooks/useRoles'
 import { userSchema, type UserFormValues } from '@/validation/user'
 import { useHasPermissions } from '@/hooks/usePermissions'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
+import { useCheckUsername } from '@/hooks/useAccount'
 
 /** Adds a user to the organization. They sign in with the username and password set here. */
 export const UserForm = ({ onSaved, onCancel }: { onSaved: () => void; onCancel: () => void }) => {
+  const isUsernameAvailable = useCheckUsername()
   const { roles, canView: canViewRoles } = useRoleOptions()
   const canViewPolicies = useHasPermissions('policy:ar:view')
   const { data: policies = [] } = useAccessPolicies({ enabled: canViewPolicies })

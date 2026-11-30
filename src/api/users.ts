@@ -22,9 +22,9 @@
  */
 
 import { apiClient } from '@/api/client'
-import { ApiError, errorCode } from '@/types/api'
 import { toBase64 } from '@/utils/base64'
 import { type AdminUser, type AdminUserInput, type AdminUserProfileInput } from '@/types/user'
+import { ApiError, errorCode } from '@/utils/apiError'
 
 /** A user as `/user/admin/list` and `/user/admin/fetch/{id}` return it (`UserProfileListing`). */
 export interface RawAdminUser {

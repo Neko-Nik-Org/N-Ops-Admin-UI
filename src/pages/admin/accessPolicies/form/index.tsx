@@ -28,7 +28,7 @@ import { accessPolicyPath, ROUTES } from '@/constants/routes'
 import { useGoBack } from '@/hooks/useGoBack'
 import { useAccessPolicy } from '@/hooks/useAccessPolicies'
 import { useHasPermissions } from '@/hooks/usePermissions'
-import { errorStatus } from '@/types/api'
+import { errorStatus } from '@/utils/apiError'
 
 /** A positive whole-number id from the URL, else null. */
 const idFrom = (value: string | null | undefined) => {

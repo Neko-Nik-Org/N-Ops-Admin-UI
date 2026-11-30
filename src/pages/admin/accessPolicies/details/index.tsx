@@ -28,8 +28,8 @@ import { AccessPolicyDeleteImpact, AccessPolicyDetails } from '@/pages/admin/acc
 import { accessPolicyEditPath, newAccessPolicyPath, ROUTES } from '@/constants/routes'
 import { useAccessPolicy, useDeleteAccessPolicy } from '@/hooks/useAccessPolicies'
 import { useHasPermissions } from '@/hooks/usePermissions'
-import { errorStatus } from '@/types/api'
 import { NO_POLICY_EDIT } from '@/constants/messages'
+import { errorStatus } from '@/utils/apiError'
 
 /** "Access policies › <current>". */
 const crumbs = (current: string): Crumb[] => [{ label: 'Access policies', to: ROUTES.adminAccessPolicies }, { label: current }]

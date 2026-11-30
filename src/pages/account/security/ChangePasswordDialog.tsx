@@ -23,11 +23,10 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'react-toastify'
 import { Input } from '@/components/form/Input'
 import { LoadingButton } from '@/components/LoadingButton'
-import { useAsyncAction } from '@/hooks/useAsyncAction'
 import { Dialog } from '@/components/Dialog'
 import { FormField } from '@/components/form/FormField'
-import { changePassword } from '@/api/account'
 import { changePasswordSchema, type ChangePasswordFormValues } from '@/validation/account'
+import { useChangePassword } from '@/hooks/useAccount'
 
 /** Props for ChangePasswordDialog. */
 interface ChangePasswordDialogProps {
@@ -52,7 +51,7 @@ export const ChangePasswordDialog = ({ open, onClose }: ChangePasswordDialogProp
     if (open) reset({ newPassword: '', confirmPassword: '' })
   }, [open, reset])
 
-  const [saveState, save] = useAsyncAction(changePassword, { successMs: 500 })
+  const [saveState, save] = useChangePassword()
 
   const onSubmit = ({ newPassword }: ChangePasswordFormValues) =>
     save(newPassword)

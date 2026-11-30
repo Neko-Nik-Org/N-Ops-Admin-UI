@@ -22,8 +22,8 @@ import { ROUTES } from '@/constants/routes'
 import { AccessPolicyDetailPage } from '@/pages/admin/accessPolicies/details'
 import { AccessPolicyFormPage } from '@/pages/admin/accessPolicies/form'
 import { AdminAccessPoliciesPage } from '@/pages/admin/accessPolicies/list'
-import { ApiError } from '@/types/api'
 import { api, makeUser, renderWithProviders } from '../../../testUtils'
+import { ApiError } from '@/utils/apiError'
 
 const ALL = ['policy:ar:view', 'policy:ar:create', 'policy:ar:edit', 'policy:ar:delete']
 

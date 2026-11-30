@@ -18,8 +18,8 @@
 
 import { describe, expect, it } from 'vitest'
 import { getServiceHealth } from '@/api/health'
-import { ApiError } from '@/types/api'
 import { api } from '../testUtils'
+import { ApiError } from '@/utils/apiError'
 
 describe('getServiceHealth', () => {
   it('reports up with the API message', async () => {

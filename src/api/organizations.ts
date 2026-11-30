@@ -22,8 +22,9 @@
  */
 
 import { superAdminClient } from '@/api/client'
-import { ApiError, errorCode, errorStatus } from '@/types/api'
 import type { NewOrganization, Organization, OrganizationLimits } from '@/types/organization'
+import { ApiError, errorCode, errorStatus } from '@/utils/apiError'
+import { InvalidAdminKeyError } from '@/utils/apiError'
 
 /** `OrganizationInfo` as the API sends it. */
 export interface RawOrganization {
@@ -61,14 +62,6 @@ export const toOrganization = (o: RawOrganization): Organization => ({
   vaultNotesLimit: o.ss_notes_limit,
   createdAt: o.created_at,
 })
-
-/** Thrown when the API refuses the admin key (401), so the page can ask for it again. */
-export class InvalidAdminKeyError extends Error {
-  constructor() {
-    super("That admin key isn't right.")
-    this.name = 'InvalidAdminKeyError'
-  }
-}
 
 const headers = (adminKey: string) => ({ 'x-nops-admin-key': adminKey })
 

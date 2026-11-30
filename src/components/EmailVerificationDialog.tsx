@@ -21,11 +21,11 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'react-toastify'
 import { OtpInput } from '@/components/form/OtpInput'
 import { LoadingButton } from '@/components/LoadingButton'
-import { useAsyncAction } from '@/hooks/useAsyncAction'
 import { Dialog } from '@/components/Dialog'
-import { EMAIL_CODE_LENGTH, sendEmailVerification, verifyEmailCode } from '@/api/account'
 import { useSyncSelfSession, type SessionSyncResult } from '@/hooks/useSyncSelfSession'
-import { errorStatus } from '@/types/api'
+import { EMAIL_CODE_LENGTH } from '@/constants/account'
+import { errorStatus } from '@/utils/apiError'
+import { useSendEmailVerification, useVerifyEmailCode } from '@/hooks/useAccount'
 
 /** Seconds before "Resend code" is offered again, so a double click doesn't send two emails. */
 const RESEND_COOLDOWN_S = 30
@@ -101,8 +101,8 @@ export const EmailVerificationSteps = ({ email, onDone, onCancel, intro }: Email
     onDone()
   }
 
-  const [sendState, send] = useAsyncAction(sendEmailVerification, { successMs: 800 })
-  const [verifyState, verify] = useAsyncAction(verifyEmailCode, { successMs: 500 })
+  const [sendState, send] = useSendEmailVerification()
+  const [verifyState, verify] = useVerifyEmailCode()
 
   /** Sends (or re-sends) the code. Any earlier code stops working. */
   const onSend = () =>

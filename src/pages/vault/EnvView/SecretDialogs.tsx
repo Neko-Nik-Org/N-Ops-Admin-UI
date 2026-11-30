@@ -30,7 +30,6 @@ import { useAsyncAction } from '@/hooks/useAsyncAction'
 import { Dialog } from '@/components/Dialog'
 import { FormField } from '@/components/form/FormField'
 import { useTagOptions } from '@/hooks/useTagOptions'
-import { SECRET_NAME, SECRET_VALUE_MAX_BYTES, secretValueError } from '@/api/vaultSecrets'
 import { parseDotenv } from '@/utils/dotenv'
 import {
   useAddSecretVersion,
@@ -44,6 +43,8 @@ import {
 import type { SecretKey, VaultProject } from '@/types/vault'
 import { downloadText } from '@/utils/download'
 import { formatDateTime, formatRelative } from '@/utils/format'
+import { SECRET_NAME, SECRET_VALUE_MAX_BYTES } from '@/constants/vault'
+import { secretValueError } from '@/validation/vault'
 
 /** Tag picker shared by these dialogs. */
 const TagSelect = ({

@@ -25,9 +25,9 @@ import type { CurrentUser } from '@/types/auth'
 import { resetAdminMock } from '@/data/mockAdmin'
 import { resetVaultMock } from '@/data/mockVault'
 import { VaultPage } from '@/pages/vault'
-import { ApiError } from '@/types/api'
 import { api, makeUser, RAW_ORG_INFO, RAW_PROJECTS, rawProject, renderWithProviders, serveLiveReads } from '../../testUtils'
 import { serveSecretKeys, type FakeKey } from '../../fakeSecretKeys'
+import { ApiError } from '@/utils/apiError'
 
 const KEY_PERMS = ['vault:keys:view', 'vault:keys:create', 'vault:keys:edit', 'vault:keys:delete']
 const PROJECT_PERMS = [

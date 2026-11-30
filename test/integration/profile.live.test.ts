@@ -41,7 +41,7 @@ const { login } = await import('@/api/login')
 const { refreshSession } = await import('@/api/session')
 const account = await import('@/api/account')
 const { setSessionToken } = await import('@/store/sessionToken')
-const { errorStatus } = await import('@/types/api')
+const { errorStatus } = await import('@/utils/apiError')
 
 const statusOf = async (promise: Promise<unknown>): Promise<number | undefined> => {
   try {

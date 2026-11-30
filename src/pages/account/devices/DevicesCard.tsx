@@ -22,12 +22,12 @@ import { Badge } from '@/components/Badge'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LoadingButton } from '@/components/LoadingButton'
 import { ListSkeleton } from '@/components/loading/Skeleton'
-import { deviceExpiresAt } from '@/api/devices'
 import { AccountCard } from '@/pages/account/AccountCard'
 import { DeviceDetailsDialog } from '@/pages/account/devices/DeviceDetailsDialog'
 import { useDevices, useRemoveDevice } from '@/hooks/useDevices'
 import type { Device } from '@/types/device'
 import { formatDate, formatRelative, fromNow } from '@/utils/format'
+import { deviceExpiresAt } from '@/utils/device'
 
 /** Icon for a device type, by the words apps usually send. */
 const deviceIcon = (type: string): LucideIcon => {

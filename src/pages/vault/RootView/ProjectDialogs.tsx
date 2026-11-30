@@ -24,9 +24,9 @@ import { useAsyncAction } from '@/hooks/useAsyncAction'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dialog } from '@/components/Dialog'
 import { FormField } from '@/components/form/FormField'
-import { errorStatus } from '@/types/api'
 import { useCreateProject, useDeleteProject, useProjectContents, useUpdateProject } from '@/hooks/useVault'
 import type { VaultContainerInput, VaultProject } from '@/types/vault'
+import { errorStatus } from '@/utils/apiError'
 
 /** What the name / description dialog is doing. */
 type EditState = { kind: 'closed' } | { kind: 'project'; project?: VaultProject }

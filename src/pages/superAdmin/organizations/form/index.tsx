@@ -28,9 +28,9 @@ import { SkeletonText } from '@/components/loading/Skeleton'
 import { ROUTES, superAdminOrganizationPath } from '@/constants/routes'
 import { useGoBack } from '@/hooks/useGoBack'
 import { useOrganization } from '@/hooks/useOrganizations'
-import { errorStatus } from '@/types/api'
 import { OrganizationCreateForm } from './OrganizationCreateForm'
 import { OrganizationEditForm } from './OrganizationEditForm'
+import { errorStatus } from '@/utils/apiError'
 
 /** Scrolls to the section named in the URL's #hash once the form is there. */
 const useScrollToSection = (ready: boolean) => {

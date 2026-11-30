@@ -23,11 +23,11 @@ import { Input } from '@/components/form/Input'
 import { Dialog } from '@/components/Dialog'
 import { FormField } from '@/components/form/FormField'
 import { LoadingButton } from '@/components/LoadingButton'
-import { isUsernameAvailable } from '@/api/account'
 import { useChangeUserName, useResetUserPassword } from '@/hooks/useUsers'
 import { renameUserSchema, resetPasswordSchema, type RenameUserFormValues, type ResetPasswordFormValues } from '@/validation/user'
 import { type AdminUser } from '@/types/user'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
+import { useCheckUsername } from '@/hooks/useAccount'
 
 const Buttons = ({
   onClose,
@@ -49,6 +49,7 @@ const Buttons = ({
 )
 
 const RenameForm = ({ user, onClose }: { user: AdminUser; onClose: () => void }) => {
+  const isUsernameAvailable = useCheckUsername()
   const { mutateAsync: rename } = useChangeUserName()
   const [state, save] = useAsyncAction(rename, { successMs: 500 })
   const {

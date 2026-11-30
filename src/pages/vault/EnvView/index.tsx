@@ -32,7 +32,6 @@ import { useTagOptions } from '@/hooks/useTagOptions'
 import { useTagFilter } from '@/hooks/useTags'
 import { useDeleteSecret, useRevealSecret, useSecrets, useSecretVersions } from '@/hooks/useVault'
 import { DetailsList, FolderLayout, FolderPage, ListCard, PreviewCard, SectionToolbar } from '@/pages/vault/ExplorerParts'
-import { errorStatus } from '@/types/api'
 import type { SecretKey, VaultProject } from '@/types/vault'
 import { formatDateTime, formatRelative, matchesSearch } from '@/utils/format'
 import {
@@ -42,6 +41,7 @@ import {
   SecretHistoryDialog,
   type SecretDialogState,
 } from './SecretDialogs'
+import { errorStatus } from '@/utils/apiError'
 
 /** A key's preview: its value (reveal / copy, unless hidden), tag, version and actions. */
 const KeyPreview = ({

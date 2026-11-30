@@ -32,8 +32,8 @@ import { useGoBack } from '@/hooks/useGoBack'
 import { useHasPermissions } from '@/hooks/usePermissions'
 import { useAdminUser } from '@/hooks/useUsers'
 import { currentUserAtom } from '@/store/session'
-import { errorStatus } from '@/types/api'
 import { NOT_SELF } from '@/constants/messages'
+import { errorStatus } from '@/utils/apiError'
 
 /** A positive whole-number id from the URL, else null. */
 const idFrom = (value: string | undefined) => {

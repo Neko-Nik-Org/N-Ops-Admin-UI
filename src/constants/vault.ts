@@ -14,7 +14,7 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
-/** Vault constants: the three folders inside every project. */
+/** Vault constants: the three folders inside every project, and the API's size and name limits. */
 
 import { FileCog, KeyRound, NotebookPen, type LucideIcon } from 'lucide-react'
 import type { VaultSection } from '@/types/vault'
@@ -50,3 +50,12 @@ export const SECTIONS: Readonly<Record<VaultSection, SectionInfo>> = {
 }
 
 export const SECTION_ORDER: readonly VaultSection[] = ['env', 'conf', 'notes']
+
+/** Largest file the store accepts. */
+export const MAX_CONFIG_BYTES = 256 * 1024
+
+/** Env var names: letters, digits and underscores, not starting with a digit (`secret_name` is VARCHAR(100)). */
+export const SECRET_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,99}$/
+
+/** The API refuses values longer than this many bytes (UTF-8). */
+export const SECRET_VALUE_MAX_BYTES = 255

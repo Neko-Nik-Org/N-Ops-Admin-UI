@@ -43,7 +43,6 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { PageHeader } from '@/components/PageHeader'
 import { SearchInput } from '@/components/form/SearchInput'
 import { ExportScheduleDialog } from '@/pages/admin/auditLogs/ExportScheduleDialog'
-import { retentionStart } from '@/api/auditLogs'
 import { AUDIT_ACTIONS, AUDIT_CATEGORIES, AUDIT_RETENTION_DAYS } from '@/constants/permissions'
 import {
   useAuditActors,
@@ -63,6 +62,7 @@ import { ROUTES } from '@/constants/routes'
 import { cn } from '@/utils/cn'
 import { downloadText } from '@/utils/download'
 import { formatDateTime, formatRelative } from '@/utils/format'
+import { retentionStart } from '@/utils/auditLog'
 
 const PAGE_SIZE = 25
 const today = () => moment().format('YYYY-MM-DD')

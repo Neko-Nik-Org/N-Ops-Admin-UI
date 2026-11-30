@@ -40,7 +40,7 @@ const { getOrgInfo } = await import('@/api/account')
 const vp = await import('@/api/vaultProjects')
 const { createVaultProject, updateVaultProject } = vp
 const { setSessionToken } = await import('@/store/sessionToken')
-const { errorStatus } = await import('@/types/api')
+const { errorStatus } = await import('@/utils/apiError')
 
 const failure = async (promise: Promise<unknown>) => {
   try {

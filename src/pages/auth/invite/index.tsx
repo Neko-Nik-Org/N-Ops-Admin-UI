@@ -22,8 +22,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { AuthCard } from '@/pages/auth/AuthShell/AuthCard'
 import { AuthShell } from '@/pages/auth/AuthShell'
 import { InviteForm } from '@/pages/auth/invite/InviteForm'
-import { parseInviteCode } from '@/api/invite'
 import { ROUTES } from '@/constants/routes'
+import { parseInviteCode } from '@/utils/invitation'
 
 /** Shown when the link has no readable invitation in it. */
 const InviteUnavailable = () => (

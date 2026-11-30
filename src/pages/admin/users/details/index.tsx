@@ -37,9 +37,9 @@ import { useHasPermissions } from '@/hooks/usePermissions'
 import { useRoleOptions } from '@/hooks/useRoles'
 import { useAdminUser, useDeactivateUser, useDeleteUser, useVerifyUserEmail } from '@/hooks/useUsers'
 import { currentUserAtom } from '@/store/session'
-import { errorStatus } from '@/types/api'
 import { lazyNamed } from '@/utils/lazyNamed'
 import { NOT_SELF } from '@/constants/messages'
+import { errorStatus } from '@/utils/apiError'
 
 // the dialogs bring react-hook-form and yup, which the details don't need
 const RenameUserDialog = lazyNamed(() => import('@/pages/admin/users/UserActionDialogs'), 'RenameUserDialog')

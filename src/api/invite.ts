@@ -18,41 +18,9 @@
 /** Accepting an invitation to join an organization (`POST /invite/join/{code}`). */
 
 import { apiClient } from '@/api/client'
-import { ApiError, errorCode } from '@/types/api'
 import { toBase64 } from '@/utils/base64'
 import type { AcceptInvitePayload, InviteLink } from '@/types/invite'
-
-/** Decodes base64 (standard or URL-safe, padding optional) to a UTF-8 string. */
-const fromBase64 = (value: string): string => {
-  const normalized = value.replace(/-/g, '+').replace(/_/g, '/')
-  const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=')
-  const bytes = Uint8Array.from(atob(padded), (c) => c.charCodeAt(0))
-  return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-}
-
-const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
-
-/**
- * Reads the `code` query parameter of an invitation link. The API doesn't URL-encode it, so a `+` in
- * the base64 arrives as a space, which is put back. Null when it isn't a readable invitation.
- */
-export const parseInviteCode = (code: string | null | undefined): InviteLink | null => {
-  if (!code) return null
-  try {
-    const raw: unknown = JSON.parse(fromBase64(code.trim().replace(/ /g, '+')))
-    if (!raw || typeof raw !== 'object') return null
-    const r = raw as Record<string, unknown>
-    const link: InviteLink = {
-      email: text(r.email),
-      invitationCode: text(r.invitation_code),
-      invitedBy: text(r.invited_by),
-      organizationName: text(r.org_name),
-    }
-    return link.invitationCode && link.email ? link : null
-  } catch {
-    return null
-  }
-}
+import { ApiError, errorCode } from '@/utils/apiError'
 
 /**
  * `POST /invite/join/{code}` (no session needed) — creates the account in the inviting organization,

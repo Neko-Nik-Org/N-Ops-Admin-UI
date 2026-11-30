@@ -17,7 +17,7 @@
 /** API health check. */
 
 import { apiClient } from '@/api/client'
-import { errorStatus } from '@/types/api'
+import { errorStatus } from '@/utils/apiError'
 
 /** Result of a health check. `down` covers both a failing dependency and an unreachable API. */
 export interface ServiceHealth {

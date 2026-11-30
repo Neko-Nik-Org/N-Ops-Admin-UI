@@ -21,10 +21,10 @@
  */
 
 import { apiClient } from '@/api/client'
-import { ApiError, errorCode, errorStatus } from '@/types/api'
 import type { JsonObject } from '@/types/account'
 import { rememberProjects } from '@/data/mockVault'
 import type { VaultContainerInput, VaultProject } from '@/types/vault'
+import { ApiError, errorCode, errorStatus } from '@/utils/apiError'
 
 /** A vault project as the API returns it (`vault_project`). */
 export interface RawVaultProject {

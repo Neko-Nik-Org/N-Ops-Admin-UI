@@ -25,10 +25,10 @@ import { useAtomValue } from 'jotai'
 import { useMemo, type CSSProperties } from 'react'
 import { resolvedThemeAtom } from '@/store/theme'
 import { NODE_TYPES, nodeSummary } from '@/utils/workflow'
-import { NODE_HANDLES } from '@/api/workflows'
 import type { EdgeHandle, StepStatus, Workflow, WorkflowNode } from '@/types/workflow'
 import { LOW_POWER } from '@/utils/lowPower'
 import { cn } from '@/utils/cn'
+import { NODE_HANDLES } from '@/constants/workflow'
 
 const STATUS_RING: Record<StepStatus, string> = {
   success: 'border-signal ring-1 ring-signal/40',

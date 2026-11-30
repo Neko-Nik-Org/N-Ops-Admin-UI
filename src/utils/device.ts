@@ -19,6 +19,8 @@
  * `POST /auth/device/login`: which API to call, the user id and the one-time device code.
  */
 
+import { DEVICE_IDLE_LIMIT_MS } from '@/constants/device'
+
 /** Marks the JSON as an N-Ops device link, so the app can reject other QR codes. */
 export const DEVICE_LINK_TYPE = 'n-ops-device-link'
 /** Bump when the fields change, so older apps can say they need an update. */
@@ -44,3 +46,6 @@ export const deviceLinkPayload = (apiBaseUrl: string, userId: number, deviceToke
   }
   return JSON.stringify(link)
 }
+
+/** When a device stops being able to sign in, unless it's used before then. */
+export const deviceExpiresAt = (lastAccessedAt: string): number => Date.parse(lastAccessedAt) + DEVICE_IDLE_LIMIT_MS

@@ -23,11 +23,11 @@ import { AuthCard } from '@/pages/auth/AuthShell/AuthCard'
 import { OtpInput } from '@/components/form/OtpInput'
 import { NSpinner } from '@/components/loading/NSpinner'
 import { LoadingButton } from '@/components/LoadingButton'
-import { resendOtp } from '@/api/twoFactor'
 import { useVerifyOtp } from '@/hooks/useVerifyOtp'
 import type { TwoFactorContext, TwoFactorMethod } from '@/types/auth'
 import { maskEmail } from '@/utils/maskEmail'
 import { ROUTES } from '@/constants/routes'
+import { useResendOtp } from '@/hooks/useAuth'
 
 /** Digits in a one-time code. */
 const CODE_LENGTH = 6
@@ -80,6 +80,7 @@ const CodeTimer = ({ left }: { left: number }) => {
  * are in. Offers the other method only when the account has both TOTP and email codes enabled.
  */
 export const TwoFactorForm = ({ context }: { context: TwoFactorContext }) => {
+  const resendOtp = useResendOtp()
   const [method, setMethod] = useState<TwoFactorMethod>(context.hasTotp ? 'totp' : 'email')
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)

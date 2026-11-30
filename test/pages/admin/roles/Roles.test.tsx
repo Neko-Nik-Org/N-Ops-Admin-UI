@@ -22,8 +22,8 @@ import { ROUTES } from '@/constants/routes'
 import { RoleDetailPage } from '@/pages/admin/roles/details'
 import { RoleFormPage } from '@/pages/admin/roles/form'
 import { AdminRolesPage } from '@/pages/admin/roles/list'
-import { ApiError } from '@/types/api'
 import { api, makeUser, renderWithProviders } from '../../../testUtils'
+import { ApiError } from '@/utils/apiError'
 
 const ROLE_PERMS = ['user:role:view', 'user:role:create', 'user:role:edit', 'user:role:delete']
 const admin = (overrides: Parameters<typeof makeUser>[0] = {}) =>

@@ -23,14 +23,13 @@ import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'react-toastify'
 import { Input } from '@/components/form/Input'
 import { LoadingButton } from '@/components/LoadingButton'
-import { useAsyncAction } from '@/hooks/useAsyncAction'
 import { Dialog } from '@/components/Dialog'
 import { FormField } from '@/components/form/FormField'
-import { changeUsername } from '@/api/account'
 import { useUsernameAvailability, type UsernameAvailability } from '@/hooks/useAccount'
 import { useSyncSelfSession } from '@/hooks/useSyncSelfSession'
 import { changeUsernameSchema, type ChangeUsernameFormValues } from '@/validation/account'
 import { cn } from '@/utils/cn'
+import { useChangeUsername } from '@/hooks/useAccount'
 
 /** Props for ChangeUsernameDialog. */
 interface ChangeUsernameDialogProps {
@@ -72,7 +71,7 @@ export const ChangeUsernameDialog = ({ open, currentUserName, onClose }: ChangeU
     if (open) reset({ userName: currentUserName })
   }, [open, currentUserName, reset])
 
-  const [saveState, save] = useAsyncAction(changeUsername, { successMs: 500 })
+  const [saveState, save] = useChangeUsername()
 
   const onSubmit = ({ userName }: ChangeUsernameFormValues) =>
     save(userName)

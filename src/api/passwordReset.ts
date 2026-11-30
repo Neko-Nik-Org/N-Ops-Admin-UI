@@ -18,9 +18,6 @@
 
 import { apiClient } from '@/api/client'
 
-/** How long the emailed code stays valid (the API keeps it in Redis for 5 minutes). */
-export const PASSWORD_RESET_CODE_MINUTES = 5
-
 /**
  * `POST /auth/reset/password`: emails a one-time code to a verified address. The body is the
  * email as a bare JSON string and the Turnstile token goes in the `cf-turnstile-token` header.

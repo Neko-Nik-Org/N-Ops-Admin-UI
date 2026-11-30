@@ -21,8 +21,8 @@
  * `read` and never for a hidden version (404), and duplicates fail with a bare E112.
  */
 
-import { ApiError } from '@/types/api'
 import { api } from './testUtils'
+import { ApiError } from '@/utils/apiError'
 
 export interface FakeVersion {
   version: number

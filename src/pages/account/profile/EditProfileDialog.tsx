@@ -26,15 +26,14 @@ import { Input } from '@/components/form/Input'
 import { Dialog } from '@/components/Dialog'
 import { FormField } from '@/components/form/FormField'
 import { LoadingButton } from '@/components/LoadingButton'
-import { getProfile, updateProfile } from '@/api/account'
 import { PROFILE_KEY } from '@/hooks/useAccount'
 import { useSyncSelfSession } from '@/hooks/useSyncSelfSession'
 import { editProfileSchema, type EditProfileFormValues } from '@/validation/account'
 import { currentUserAtom } from '@/store/session'
 import { isSessionRemembered } from '@/store/sessionToken'
 import type { CurrentUser } from '@/types/auth'
-import { useAsyncAction } from '@/hooks/useAsyncAction'
-import { errorStatus } from '@/types/api'
+import { errorStatus } from '@/utils/apiError'
+import { useFetchProfile, useUpdateProfile } from '@/hooks/useAccount'
 
 /** Props for EditProfileDialog. */
 interface EditProfileDialogProps {
@@ -79,7 +78,8 @@ export const EditProfileDialog = ({ open, user, onClose }: EditProfileDialogProp
   const emailChanging = typedEmail !== '' && typedEmail !== user.primaryEmail
   const remembered = isSessionRemembered()
 
-  const [saveState, save] = useAsyncAction(updateProfile, { successMs: 500 })
+  const [saveState, save] = useUpdateProfile()
+  const getProfile = useFetchProfile()
 
   /** After a failure, reload the profile: the name may have saved even though the email didn't. */
   const reloadProfile = () =>

@@ -44,7 +44,8 @@ const session = await import('@/api/session')
 const { login } = await import('@/api/login')
 const tags = await import('@/api/tags')
 const { clearSessionToken, getSessionToken, setSessionToken } = await import('@/store/sessionToken')
-const { errorStatus } = await import('@/types/api')
+const { errorStatus } = await import('@/utils/apiError')
+const { EMAIL_CODE_LENGTH } = await import('@/constants/account')
 
 /** HTTP status a promise rejects with (fails the test if it resolves). */
 const statusOf = async (promise: Promise<unknown>): Promise<number | undefined> => {
@@ -147,7 +148,7 @@ describe.skipIf(!API_URL)('live Main API', () => {
 
       await account.sendEmailVerification()
       const first = await readCode('alice@example.test')
-      expect(first).toHaveLength(account.EMAIL_CODE_LENGTH)
+      expect(first).toHaveLength(EMAIL_CODE_LENGTH)
 
       expect(await statusOf(account.verifyEmailCode(`${first}x`))).toBe(400)
       expect(await statusOf(account.verifyEmailCode(first))).toBe(410) // discarded after the wrong guess

@@ -24,8 +24,8 @@ import { clearSessionToken, getSessionToken, setSessionToken } from '@/store/ses
 import { AccountOrganizationPage } from '@/pages/account/organization'
 import { AccountProfilePage } from '@/pages/account/profile'
 import { AccountSecurityPage } from '@/pages/account/security'
-import { ApiError } from '@/types/api'
 import { api, makeUser, renderWithProviders } from '../../testUtils'
+import { ApiError } from '@/utils/apiError'
 
 const orgInfo = {
   organization_id: 'org-123',

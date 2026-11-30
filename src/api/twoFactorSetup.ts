@@ -24,16 +24,8 @@
  */
 
 import { apiClient } from '@/api/client'
-import { errorStatus } from '@/types/api'
-
-/** A new authenticator-app entry, before its first code has been checked. */
-export interface TotpEnrollment {
-  entryId: number
-  /** Base32 secret, for typing into the app by hand. */
-  secret: string
-  /** `otpauth://totp/...` URI, which authenticator apps open directly. */
-  otpauthUrl: string
-}
+import { errorStatus } from '@/utils/apiError'
+import type { TotpEnrollment } from '@/types/auth'
 
 /** Shown when a setup endpoint is missing on the server (404/405). */
 export const SETUP_UNAVAILABLE =

@@ -28,24 +28,12 @@
  */
 
 import { apiClient } from '@/api/client'
-import { ApiError, errorCode, errorStatus } from '@/types/api'
 import type { JsonObject } from '@/types/account'
 import type { SecretInput, SecretKey, SecretVersionMeta } from '@/types/vault'
 import { parseDotenv, serializeDotenv } from '@/utils/dotenv'
-
-/** Env var names: letters, digits and underscores, not starting with a digit (`secret_name` is VARCHAR(100)). */
-export const SECRET_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,99}$/
-
-/** The API refuses values longer than this many bytes (UTF-8). */
-export const SECRET_VALUE_MAX_BYTES = 255
-
-/** Why a value can't be saved, or undefined when it's fine. Mirrors `validate_secret_value` in the API. */
-export const secretValueError = (value: string): string | undefined => {
-  if (!value.trim()) return 'Enter a value.'
-  if (new TextEncoder().encode(value).length > SECRET_VALUE_MAX_BYTES)
-    return `Values can be at most ${SECRET_VALUE_MAX_BYTES} bytes.`
-  return undefined
-}
+import { ApiError, errorCode, errorStatus } from '@/utils/apiError'
+import { SECRET_NAME } from '@/constants/vault'
+import { secretValueError } from '@/validation/vault'
 
 /** Rows fetched per request when paging through a list. */
 export const SECRET_PAGE_SIZE = 100

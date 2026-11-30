@@ -44,7 +44,7 @@ const { login } = await import('@/api/login')
 const { toCurrentUser } = await import('@/types/auth')
 const { isRoleWithinScope } = await import('@/hooks/usePermissions')
 const { setSessionToken } = await import('@/store/sessionToken')
-const { errorStatus } = await import('@/types/api')
+const { errorStatus } = await import('@/utils/apiError')
 type RoleInput = import('@/types/role').RoleInput
 
 /** HTTP status and message a promise rejects with (fails the test if it resolves). */

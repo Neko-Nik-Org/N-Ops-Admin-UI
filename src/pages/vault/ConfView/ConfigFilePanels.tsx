@@ -30,12 +30,12 @@ import { Dialog } from '@/components/Dialog'
 import { DiffView } from '@/pages/vault/DiffView'
 import { FormField } from '@/components/form/FormField'
 import { useTagOptions } from '@/hooks/useTagOptions'
-import { MAX_CONFIG_BYTES } from '@/api/vaultConfigs'
 import { useConfigContent, useConfigVersions, useCreateConfig, useRollbackConfig, useSaveConfig } from '@/hooks/useVault'
 import type { ConfigFile, VaultProject } from '@/types/vault'
 import { cn } from '@/utils/cn'
 import { downloadText } from '@/utils/download'
 import { formatBytes, formatDateTime, formatRelative } from '@/utils/format'
+import { MAX_CONFIG_BYTES } from '@/constants/vault'
 
 /** Version list plus a diff of the picked version against the one in use. */
 const ConfigHistory = ({ file, current }: { file: ConfigFile; current: string }) => {

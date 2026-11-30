@@ -21,7 +21,6 @@ import {
   createOrganization,
   deleteOrganization,
   getOrganization,
-  InvalidAdminKeyError,
   isOrganizationNameAvailable,
   listOrganizations,
   renameOrganization,
@@ -29,8 +28,8 @@ import {
   updateOrganizationLimits,
 } from '@/api/organizations'
 import { superAdminClient } from '@/api/client'
-import { ApiError } from '@/types/api'
 import { rawOrg } from '../pages/superAdmin/fixtures'
+import { ApiError, InvalidAdminKeyError } from '@/utils/apiError'
 
 const client = vi.mocked(superAdminClient)
 const headers = { 'x-nops-admin-key': 'k3y' }

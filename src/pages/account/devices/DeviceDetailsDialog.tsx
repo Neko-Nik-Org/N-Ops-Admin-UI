@@ -18,9 +18,9 @@
 
 import { Dialog } from '@/components/Dialog'
 import { SkeletonText } from '@/components/loading/Skeleton'
-import { deviceExpiresAt } from '@/api/devices'
 import { useDevice } from '@/hooks/useDevices'
 import { formatDateTime, formatRelative } from '@/utils/format'
+import { deviceExpiresAt } from '@/utils/device'
 
 /** "os_version" → "Os version". */
 const keyLabel = (key: string) => {

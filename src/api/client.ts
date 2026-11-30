@@ -20,7 +20,8 @@
 import axios, { type AxiosError } from 'axios'
 import { env } from '@/utils/env'
 import { clearSessionToken, getSessionToken } from '@/store/sessionToken'
-import { ApiError, parseApiMessage, type ApiErrorBody } from '@/types/api'
+import { type ApiErrorBody } from '@/types/api'
+import { ApiError, parseApiMessage } from '@/utils/apiError'
 
 /** Axios instance pointed at the configured Main API base URL. Use this for every API call. */
 export const apiClient = axios.create({

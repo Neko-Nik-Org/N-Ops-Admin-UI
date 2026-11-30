@@ -22,9 +22,11 @@
 
 import { profileToCurrentUser, type CurrentUser, type RawUserProfile } from '@/types/auth'
 import { apiClient } from '@/api/client'
-import { ApiError } from '@/types/api'
 import { toBase64 } from '@/utils/base64'
 import type { JsonObject, OrgInfo } from '@/types/account'
+import { ApiError } from '@/utils/apiError'
+import { InactiveAccountError } from '@/utils/apiError'
+import { isJsonObject } from '@/utils/json'
 
 /** `/user/self/org-info` response as sent by the API (`ss_*` fields are the Vault / secure-storage quotas). */
 interface RawOrgInfo {
@@ -46,28 +48,10 @@ interface RawOrgInfo {
   created_at: string
 }
 
-/** True for a plain JSON object (not null and not an array). */
-export const isJsonObject = (value: unknown): value is JsonObject =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-
 /** Coerces an API value to a JSON object, falling back to {} for anything else. */
 const asObject = (value: unknown): JsonObject => (isJsonObject(value) ? value : {})
 
 /** `GET /user/self/ui-info` — the user's saved UI preferences. */
-/** Why getProfile refused to return a profile. */
-export class InactiveAccountError extends Error {
-  readonly reason: 'user' | 'organization'
-
-  constructor(reason: 'user' | 'organization') {
-    super(
-      reason === 'user'
-        ? 'Your account has been deactivated. Contact an admin to reactivate it.'
-        : 'Your organization has been deactivated. Contact N-Ops support.',
-    )
-    this.name = 'InactiveAccountError'
-    this.reason = reason
-  }
-}
 
 /**
  * `GET /user/self/profile` — the signed-in user's identity and full access scope (permissions,
@@ -156,12 +140,6 @@ const postJsonString = (url: string, value: string) =>
 /** The same, for routes that use PUT. */
 const putJsonString = (url: string, value: string) =>
   apiClient.put(url, JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } })
-
-/**
- * Length of the email verification code the API generates. Its characters come from the API's
- * OTP_CHARSET setting, so they may include letters as well as digits.
- */
-export const EMAIL_CODE_LENGTH = 7
 
 /**
  * `POST /user/self/verify-email/send` — emails a new verification code to the primary email.

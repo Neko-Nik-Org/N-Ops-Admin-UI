@@ -21,9 +21,7 @@ import { clone, mockDelay, notFound } from '@/data/mockHelpers'
 import { byteSize, me, vaultDb, type StoredConfig } from '@/data/mockVault'
 import type { ConfigFile, ConfigFileInput, ConfigVersion, VaultVersionMeta } from '@/types/vault'
 import { projectPath } from './vaultContents'
-
-/** Largest file the store accepts. */
-export const MAX_CONFIG_BYTES = 256 * 1024
+import { MAX_CONFIG_BYTES } from '@/constants/vault'
 
 const findConfig = (fileId: number) => vaultDb.configs.find((c) => c.fileId === fileId) ?? notFound('file')
 const summary = ({ versions: _versions, ...file }: StoredConfig): ConfigFile => clone(file)

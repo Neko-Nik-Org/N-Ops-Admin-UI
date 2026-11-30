@@ -19,8 +19,8 @@
 import { fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ForgotPasswordPage } from '@/pages/auth/forgotPassword'
-import { ApiError } from '@/types/api'
 import { api, passTurnstile, renderWithProviders } from '../../../testUtils'
+import { ApiError } from '@/utils/apiError'
 
 const renderPage = () => renderWithProviders(<ForgotPasswordPage />, { route: '/login/forgot-password' })
 

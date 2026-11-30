@@ -159,3 +159,12 @@ export const profileToCurrentUser = (p: RawUserProfile): CurrentUser => ({
   canApproveApprovals: p.can_approve_approvals,
   canBypassApprovals: p.can_bypass_approvals,
 })
+
+/** A new authenticator-app entry, before its first code has been checked. */
+export interface TotpEnrollment {
+  entryId: number
+  /** Base32 secret, for typing into the app by hand. */
+  secret: string
+  /** `otpauth://totp/...` URI, which authenticator apps open directly. */
+  otpauthUrl: string
+}

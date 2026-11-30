@@ -28,7 +28,6 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
 import { SkeletonText } from '@/components/loading/Skeleton'
 import { useVaultProjects } from '@/hooks/useVault'
-import { errorStatus } from '@/types/api'
 import { isSection } from '@/types/vault'
 import { vaultPath } from '@/constants/routes'
 import { ConfView } from './ConfView'
@@ -36,6 +35,7 @@ import { EnvView } from './EnvView'
 import { NotesView } from './NotesView'
 import { ProjectView } from './ProjectView'
 import { RootView } from './RootView'
+import { errorStatus } from '@/utils/apiError'
 
 /** The open Vault folder. */
 export const VaultPage = () => {

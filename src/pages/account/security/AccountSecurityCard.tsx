@@ -24,15 +24,16 @@ import { AccountCard } from '@/pages/account/AccountCard'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { AntiPhishingDialog } from '@/pages/account/security/AntiPhishingDialog'
 import { ChangePasswordDialog } from '@/pages/account/security/ChangePasswordDialog'
-import { deactivateAccount } from '@/api/account'
 import { useAntiPhishingSecret } from '@/hooks/useAccount'
 import { useSyncSelfSession } from '@/hooks/useSyncSelfSession'
+import { useDeactivateAccount } from '@/hooks/useAccount'
 
 /** Which dialog is open, if any. */
 type OpenDialog = 'password' | 'antiPhishing' | 'deactivate' | null
 
 /** Always shown (unlike the profile, these actions don't need the user's profile to be loaded). */
 export const AccountSecurityCard = ({ className }: { className?: string }) => {
+  const deactivateAccount = useDeactivateAccount()
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const { signOut } = useSyncSelfSession()
   // Set once the API confirms deactivation; closing the dialog then signs out instead.
