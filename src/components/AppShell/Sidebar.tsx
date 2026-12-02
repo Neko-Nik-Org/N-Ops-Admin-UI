@@ -18,12 +18,11 @@
 /** Main navigation sidebar with the section links. */
 
 import { X } from 'lucide-react'
-import { useAtom } from 'jotai'
+import { useAtomValue } from 'jotai'
 import { sidebarCollapsedAtom } from '@/store/sidebar'
 import { NLogo } from '@/components/NLogo'
-import { NavGroup } from '@/components/AppShell/NavGroup'
 import { NavItem } from '@/components/AppShell/NavItem'
-import { APP_SECTIONS, ROUTES } from '@/constants/routes'
+import { APP_NAV, ROUTES } from '@/constants/routes'
 import { useOverview } from '@/hooks/useOverview'
 import { cn } from '@/utils/cn'
 
@@ -42,7 +41,7 @@ interface SidebarProps {
  * slide-over drawer on mobile (always expanded).
  */
 export const Sidebar = ({ variant = 'desktop', onNavigate, onClose }: SidebarProps) => {
-  const [collapsedPref, setCollapsed] = useAtom(sidebarCollapsedAtom)
+  const collapsedPref = useAtomValue(sidebarCollapsedAtom)
   const collapsed = variant === 'desktop' && collapsedPref
   // Shares the Overview page's cached query — no extra request, just the counts once they land.
   const { data: overview } = useOverview()
@@ -62,7 +61,7 @@ export const Sidebar = ({ variant = 'desktop', onNavigate, onClose }: SidebarPro
         // Desktop: pinned under the h-16 top bar; only the <nav> scrolls
         variant === 'desktop' ? 'sticky top-16 hidden h-[calc(100vh-4rem)] border-r border-border lg:flex' : 'flex h-full',
       )}
-      // Close the mobile drawer once a link is followed (not when a group is toggled)
+      // Close the mobile drawer once a link is followed
       onClick={(e) => {
         if ((e.target as HTMLElement).closest('a')) onNavigate?.()
       }}
@@ -85,29 +84,46 @@ export const Sidebar = ({ variant = 'desktop', onNavigate, onClose }: SidebarPro
         </div>
       )}
 
-      <nav className="-mx-2 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-2 [scrollbar-width:thin]">
-        {APP_SECTIONS.map(({ path, title, icon, children }) =>
-          children ? (
-            <NavGroup
-              key={path}
-              label={title}
-              icon={icon}
-              items={children}
-              collapsed={collapsed}
-              onExpandRail={() => setCollapsed(false)}
-            />
-          ) : (
-            <NavItem
-              key={path}
-              to={path}
-              end={path === ROUTES.overview}
-              icon={icon}
-              label={title}
-              badge={badges[path]}
-              collapsed={collapsed}
-            />
-          ),
-        )}
+      <nav className="-mx-2 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-2 [scrollbar-width:thin]">
+        {APP_NAV.map(({ heading, items }) => (
+          <div key={heading ?? 'main'} role={heading ? 'group' : undefined} aria-label={heading}>
+            {heading && (
+              // stays the same height on the rail (the text fades into a short rule) so icons don't jump
+              <div className="relative mb-1 flex h-6 items-center pl-[15px]">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'text-[11px] font-semibold tracking-wider whitespace-nowrap text-text-muted uppercase transition-opacity duration-200',
+                    collapsed && 'opacity-0',
+                  )}
+                >
+                  {heading}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'absolute left-[15px] h-px w-[18px] bg-border transition-opacity duration-200',
+                    collapsed ? 'opacity-100' : 'opacity-0',
+                  )}
+                />
+              </div>
+            )}
+            <ul className="flex flex-col gap-0.5">
+              {items.map(({ path, title, icon }) => (
+                <li key={path}>
+                  <NavItem
+                    to={path}
+                    end={path === ROUTES.overview}
+                    icon={icon}
+                    label={title}
+                    badge={badges[path]}
+                    collapsed={collapsed}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </nav>
     </aside>
   )

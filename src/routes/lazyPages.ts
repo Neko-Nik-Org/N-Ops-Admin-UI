@@ -49,6 +49,7 @@ const loaders = {
   UserDetailPage: () => import('@/pages/admin/users/details'),
   UserFormPage: () => import('@/pages/admin/users/form'),
   ComingSoonPage: () => import('@/pages/comingSoon'),
+  CommandLibraryPage: () => import('@/pages/commandLibrary'),
   ForgotPasswordPage: () => import('@/pages/auth/forgotPassword'),
   InvitePage: () => import('@/pages/auth/invite'),
   LoginPage: () => import('@/pages/auth/login'),
@@ -59,6 +60,8 @@ const loaders = {
   OverviewPage: () => import('@/pages/overview'),
   SecuritySetupPage: () => import('@/pages/auth/securitySetup'),
   SuperAdminShell: () => import('@/pages/superAdmin/SuperAdminShell'),
+  ServerPoliciesPage: () => import('@/pages/serverPolicies/list'),
+  ServerPolicyDetailPage: () => import('@/pages/serverPolicies/details'),
   TagsPage: () => import('@/pages/admin/tags'),
   TwoFactorPage: () => import('@/pages/auth/twoFactor'),
   VaultPage: () => import('@/pages/vault'),
@@ -92,6 +95,7 @@ export const AdminUsersPage = page(loaders.AdminUsersPage, 'AdminUsersPage')
 export const UserDetailPage = page(loaders.UserDetailPage, 'UserDetailPage')
 export const UserFormPage = page(loaders.UserFormPage, 'UserFormPage')
 export const ComingSoonPage = page(loaders.ComingSoonPage, 'ComingSoonPage')
+export const CommandLibraryPage = page(loaders.CommandLibraryPage, 'CommandLibraryPage')
 export const ForgotPasswordPage = page(loaders.ForgotPasswordPage, 'ForgotPasswordPage')
 export const InvitePage = page(loaders.InvitePage, 'InvitePage')
 export const LoginPage = page(loaders.LoginPage, 'LoginPage')
@@ -102,6 +106,8 @@ export const SuperAdminShell = page(loaders.SuperAdminShell, 'SuperAdminShell')
 export const OrganizationsPage = page(loaders.OrganizationsPage, 'OrganizationsPage')
 export const OrganizationDetailPage = page(loaders.OrganizationDetailPage, 'OrganizationDetailPage')
 export const OrganizationFormPage = page(loaders.OrganizationFormPage, 'OrganizationFormPage')
+export const ServerPoliciesPage = page(loaders.ServerPoliciesPage, 'ServerPoliciesPage')
+export const ServerPolicyDetailPage = page(loaders.ServerPolicyDetailPage, 'ServerPolicyDetailPage')
 export const TagsPage = page(loaders.TagsPage, 'TagsPage')
 export const TwoFactorPage = page(loaders.TwoFactorPage, 'TwoFactorPage')
 export const VaultPage = page(loaders.VaultPage, 'VaultPage')
@@ -139,6 +145,9 @@ const ROUTE_LOADERS: Array<[pattern: string, load: () => Promise<unknown>]> = [
   [ROUTES.adminAuditLogs, loaders.AdminAuditLogsPage],
   [ROUTES.workflowDetail, loaders.WorkflowDetailPage],
   [ROUTES.workflows, loaders.WorkflowsPage],
+  [ROUTES.serverPolicy, loaders.ServerPolicyDetailPage],
+  [ROUTES.serverPolicies, loaders.ServerPoliciesPage],
+  [ROUTES.commandLibrary, loaders.CommandLibraryPage],
   [ROUTES.vaultSection, loaders.VaultPage],
   [ROUTES.vaultProject, loaders.VaultPage],
   [ROUTES.vault, loaders.VaultPage],

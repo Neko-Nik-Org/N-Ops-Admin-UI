@@ -24,7 +24,7 @@ import type { LucideIcon } from 'lucide-react'
 interface NavItemProps {
   to: string
   label: string
-  /** Leading icon. Sub-items inside a NavGroup leave it out. */
+  /** Leading icon. */
   icon?: LucideIcon
   /** Shown right-aligned — e.g. a live count. Pass a number for a muted count, a string for an accented badge. */
   badge?: number | string
@@ -49,7 +49,10 @@ export const NavItem = ({ to, icon: Icon, label, badge, end, collapsed = false }
       cn(
         'relative flex items-center gap-3 rounded-md py-2 pr-3 text-sm whitespace-nowrap transition-colors duration-150',
         Icon ? 'pl-[15px]' : 'pl-3',
-        isActive ? 'bg-signal/15 font-medium text-signal' : 'text-text-muted hover:bg-surface-raised hover:text-text',
+        // active: a soft neutral fill with the icon in the accent colour
+        isActive
+          ? 'bg-text/[0.07] font-medium text-text [&>svg]:text-signal'
+          : 'text-text-muted hover:bg-text/[0.04] hover:text-text',
       )
     }
   >
