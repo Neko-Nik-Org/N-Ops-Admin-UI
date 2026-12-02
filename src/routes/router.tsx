@@ -26,7 +26,7 @@ import { Suspense, useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { RequireAuth, RequireGuest, RequireSecuritySetup } from './guards'
 import { AppShell } from '@/components/AppShell'
-import { APP_PAGES, APP_SECTIONS, ROUTES, VAULT_REDIRECTS } from '@/constants/routes'
+import { APP_PAGES, ROUTES, VAULT_REDIRECTS } from '@/constants/routes'
 import { useForgetSuperAdminKeyElsewhere } from '@/store/adminKey'
 import {
   AccountProfilePage,
@@ -67,6 +67,9 @@ import {
   VaultPage,
   WorkflowDetailPage,
   WorkflowsPage,
+  CommandLibraryPage,
+  ServerPoliciesPage,
+  ServerPolicyDetailPage,
 } from './lazyPages'
 import { AuthPageSkeleton } from '@/pages/auth/AuthShell/AuthPageSkeleton'
 
@@ -82,6 +85,8 @@ const BUILT_PAGES: Partial<Record<string, ReactNode>> = {
   [ROUTES.adminAccessPolicies]: <AdminAccessPoliciesPage />,
   [ROUTES.adminAuditLogs]: <AdminAuditLogsPage />,
   [ROUTES.workflows]: <WorkflowsPage />,
+  [ROUTES.serverPolicies]: <ServerPoliciesPage />,
+  [ROUTES.commandLibrary]: <CommandLibraryPage />,
 }
 
 /** Router-level effects that need the current location. */
@@ -165,6 +170,7 @@ export const AppRouter = () => {
             <Route path={ROUTES.vaultProject} element={<VaultPage />} />
             <Route path={ROUTES.vaultSection} element={<VaultPage />} />
             <Route path={ROUTES.workflowDetail} element={<WorkflowDetailPage />} />
+            <Route path={ROUTES.serverPolicy} element={<ServerPolicyDetailPage />} />
             {/* Users, invitations and API keys: view, create and edit each have their own page */}
             <Route path={ROUTES.adminUserNew} element={<UserFormPage />} />
             <Route path={ROUTES.adminUser} element={<UserDetailPage />} />
@@ -185,10 +191,8 @@ export const AppRouter = () => {
             {VAULT_REDIRECTS.map((from) => (
               <Route key={from} path={from} element={<Navigate to={ROUTES.vault} replace />} />
             ))}
-            {/* A group's own URL (e.g. /vault) opens its first page */}
-            {APP_SECTIONS.filter((s) => s.children?.length).map(({ path, children }) => (
-              <Route key={path} path={path} element={<Navigate to={children![0].path} replace />} />
-            ))}
+            {/* /admin on its own (old links) opens the organization settings */}
+            <Route path={ROUTES.admin} element={<Navigate to={ROUTES.adminOrganization} replace />} />
             {/* Account: profile, security and organization, each its own page (from the profile menu) */}
             <Route path={ROUTES.account} element={<Navigate to={ROUTES.accountProfile} replace />} />
             <Route path={ROUTES.accountProfile} element={<AccountProfilePage />} />

@@ -14,9 +14,9 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
-/** Tests for src/components/AppShell/Sidebar.tsx: section order, groups and the collapsible rail. */
+/** Tests for src/components/AppShell/Sidebar.tsx: section headings, links and the collapsible rail. */
 
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { secureStorage } from '@/utils/secureStorage'
 import { Sidebar } from '@/components/AppShell/Sidebar'
@@ -31,28 +31,31 @@ const renderSidebar = (route = '/') => {
 const nav = () => screen.getByRole('navigation')
 
 describe('Sidebar', () => {
-  it('lists the sections in order', () => {
+  it('lists the links in order under their section headings', () => {
     renderSidebar()
-    const labels = within(nav())
+    const links = within(nav())
       .getAllByRole('link')
-      .concat(within(nav()).getAllByRole('button'))
-      .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
       .map((el) => el.textContent?.replace(/\d+$/, '').trim())
-    // the sections without a working API yet (Servers, Tools, Approvals…) are hidden for now
-    expect(labels).toEqual(['Overview', 'Vault', 'Admin'])
-  })
-
-  it('expands a group to show its pages', () => {
-    renderSidebar()
-    const admin = screen.getByRole('button', { name: 'Admin' })
-    expect(admin).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('link', { name: 'Roles' })).not.toBeInTheDocument()
-
-    fireEvent.click(admin)
-    expect(admin).toHaveAttribute('aria-expanded', 'true')
-    for (const name of ['Organization', 'Users', 'Invitations', 'Roles', 'Access policies', 'Tags']) {
-      expect(screen.getByRole('link', { name })).toBeInTheDocument()
-    }
+    // the pages without a working API yet (Servers, Workflows, Approvals…) are hidden for now
+    expect(links).toEqual([
+      'Home',
+      'Vault',
+      'Policies',
+      'Command library',
+      'Sign-in policies',
+      'Users',
+      'Invitations',
+      'Roles',
+      'Tags',
+      'Settings',
+    ])
+    expect(
+      within(nav())
+        .getAllByRole('group')
+        .map((g) => g.getAttribute('aria-label')),
+    ).toEqual(['Security', 'Access', 'Organization'])
+    const org = screen.getByRole('group', { name: 'Organization' })
+    expect(within(org).getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/admin/organization')
   })
 
   it('shows Vault as one link that stays active on every Vault tab', () => {
@@ -62,25 +65,18 @@ describe('Sidebar', () => {
     expect(vault).toHaveAttribute('aria-current', 'page')
   })
 
-  it('opens the group that holds the current page', () => {
+  it('marks the current page active', () => {
     renderSidebar('/admin/users')
-    expect(screen.getByRole('button', { name: 'Admin' })).toHaveAttribute('aria-expanded', 'true')
-    for (const name of ['Organization', 'Users', 'Roles']) {
-      expect(screen.getByRole('link', { name })).toBeInTheDocument()
-    }
+    expect(screen.getByRole('link', { name: 'Users' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
   })
 
   it('collapses to an icon rail (toggled from the top bar) and remembers it', () => {
     const { store } = renderSidebar()
     act(() => store.set(sidebarCollapsedAtom, true))
-    expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute('title', 'Overview')
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('title', 'Home')
     // labels fade out rather than unmount (so the change animates); screen readers skip them
-    expect(screen.getByText('Overview').closest('[aria-hidden]')).not.toBeNull()
+    expect(screen.getByText('Home').closest('[aria-hidden]')).not.toBeNull()
     expect(secureStorage.getItem('nops-sidebar-collapsed')).toBe('true')
-
-    // Clicking a group icon brings the full sidebar back with that group open
-    fireEvent.click(screen.getByRole('button', { name: 'Admin' }))
-    expect(store.get(sidebarCollapsedAtom)).toBe(false)
-    expect(screen.getByRole('link', { name: 'Roles' })).toBeInTheDocument()
   })
 })

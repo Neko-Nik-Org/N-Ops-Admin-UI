@@ -21,14 +21,21 @@
 
 import type { VaultSection } from '@/types/vault'
 import {
-  // Boxes,
-  // CheckCircle2,
-  LayoutGrid,
-  // LineChart,
+  // Box,
+  // ChartNoAxesColumn,
+  // FileText,
+  House,
+  KeyRound,
   Lock,
+  Mail,
   // ScrollText,
   // Server,
+  Settings,
   ShieldCheck,
+  ShieldUser,
+  SquareTerminal,
+  Tag,
+  Users,
   // Workflow,
   // Wrench,
   type LucideIcon,
@@ -46,6 +53,10 @@ export const ROUTES = {
   vaultProject: '/vault/:projectId',
   vaultSection: '/vault/:projectId/:section',
   approvals: '/approvals',
+  /** Server policies; `/policies/:policyId` opens one. */
+  serverPolicies: '/policies',
+  serverPolicy: '/policies/:policyId',
+  commandLibrary: '/command-library',
   metrics: '/metrics',
   workflows: '/workflows',
   /** One workflow: its flow and runs. */
@@ -130,6 +141,9 @@ export const accessPolicyPath = (policyId: number) => ROUTES.adminAccessPolicy.r
 /** URL of the page that edits one access policy. */
 export const accessPolicyEditPath = (policyId: number) => ROUTES.adminAccessPolicyEdit.replace(':policyId', String(policyId))
 
+/** URL of one server policy's page. */
+export const serverPolicyPath = (policyId: number) => ROUTES.serverPolicy.replace(':policyId', String(policyId))
+
 /** URL of the new-policy page, optionally starting from a copy of another policy. */
 export const newAccessPolicyPath = (fromPolicyId?: number) =>
   fromPolicyId === undefined ? ROUTES.adminAccessPolicyNew : `${ROUTES.adminAccessPolicyNew}?from=${fromPolicyId}`
@@ -148,45 +162,66 @@ export interface AppPage {
   title: string
 }
 
-/**
- * A top-level sidebar entry. With `children` it is a collapsible group: its own `path` is only
- * the URL prefix of its pages (and redirects to the first one); otherwise it is a plain link.
- */
-export interface AppSection extends AppPage {
+/** A sidebar link: a routed page with its icon. */
+export interface AppNavItem extends AppPage {
   icon: LucideIcon
-  children?: readonly AppPage[]
 }
 
-/** Sidebar sections, in display order. */
-export const APP_SECTIONS: readonly AppSection[] = [
-  { path: ROUTES.overview, title: 'Overview', icon: LayoutGrid },
-  // { path: ROUTES.servers, title: 'Servers', icon: Server },
-  // { path: ROUTES.tools, title: 'Tools', icon: Wrench },
+/** A block of sidebar links under an optional small uppercase heading. */
+export interface AppNavSection {
+  heading?: string
+  items: readonly AppNavItem[]
+}
+
+/**
+ * Sidebar sections, in display order. Entries still commented out have no working API yet;
+ * uncomment them (and their icon import) once they do.
+ */
+export const APP_NAV: readonly AppNavSection[] = [
+  { items: [{ path: ROUTES.overview, title: 'Home', icon: House }] },
   // {
-  //   path: ROUTES.serviceManagement,
-  //   title: 'Service management',
-  //   icon: Boxes,
-  //   children: [{ path: ROUTES.postgres, title: 'Postgres' }],
+  //   heading: 'Infrastructure',
+  //   items: [
+  //     { path: ROUTES.servers, title: 'Servers', icon: Server },
+  //     { path: ROUTES.postgres, title: 'Services', icon: Box },
+  //     { path: ROUTES.metrics, title: 'Metrics', icon: ChartNoAxesColumn },
+  //     { path: ROUTES.serviceLogs, title: 'Logs', icon: FileText },
+  //   ],
   // },
-  // one link: the Vault page is a file explorer that navigates its own folders
-  { path: ROUTES.vault, title: 'Vault', icon: Lock },
-  // { path: ROUTES.approvals, title: 'Approvals', icon: CheckCircle2 },
-  // { path: ROUTES.metrics, title: 'Metrics', icon: LineChart },
-  // { path: ROUTES.workflows, title: 'Workflows', icon: Workflow },
-  // { path: ROUTES.serviceLogs, title: 'Service logs', icon: ScrollText },
+  // {
+  //   heading: 'Automation',
+  //   items: [
+  //     { path: ROUTES.workflows, title: 'Workflows', icon: Workflow },
+  //     { path: ROUTES.tools, title: 'Tools', icon: Wrench },
+  //   ],
+  // },
   {
-    path: ROUTES.admin,
-    title: 'Admin',
-    icon: ShieldCheck,
-    children: [
-      { path: ROUTES.adminOrganization, title: 'Organization' },
-      { path: ROUTES.adminUsers, title: 'Users' },
-      { path: ROUTES.adminInvitations, title: 'Invitations' },
-      // { path: ROUTES.adminApiKeys, title: 'API keys' },
-      { path: ROUTES.adminRoles, title: 'Roles' },
-      { path: ROUTES.adminAccessPolicies, title: 'Access policies' },
-      { path: ROUTES.tags, title: 'Tags' },
-      // { path: ROUTES.adminAuditLogs, title: 'Audit logs' },
+    heading: 'Security',
+    items: [
+      // { path: ROUTES.approvals, title: 'Approvals', icon: ShieldCheck },
+      // one link: the Vault page is a file explorer that navigates its own folders
+      { path: ROUTES.vault, title: 'Vault', icon: Lock },
+    ],
+  },
+  {
+    heading: 'Access',
+    items: [
+      { path: ROUTES.serverPolicies, title: 'Policies', icon: ShieldCheck },
+      { path: ROUTES.commandLibrary, title: 'Command library', icon: SquareTerminal },
+      // who may sign in, and how (2FA, IP ranges); separate from what they may do on servers
+      { path: ROUTES.adminAccessPolicies, title: 'Sign-in policies', icon: ShieldUser },
+    ],
+  },
+  {
+    heading: 'Organization',
+    items: [
+      { path: ROUTES.adminUsers, title: 'Users', icon: Users },
+      { path: ROUTES.adminInvitations, title: 'Invitations', icon: Mail },
+      // { path: ROUTES.adminApiKeys, title: 'API keys', icon: KeyRound },
+      { path: ROUTES.adminRoles, title: 'Roles', icon: KeyRound },
+      { path: ROUTES.tags, title: 'Tags', icon: Tag },
+      // { path: ROUTES.adminAuditLogs, title: 'Audit log', icon: ScrollText },
+      { path: ROUTES.adminOrganization, title: 'Settings', icon: Settings },
     ],
   },
 ]
@@ -200,14 +235,12 @@ export const VAULT_REDIRECTS: readonly string[] = [
   '/vault/config-files',
 ]
 
-/** Every routed sidebar page: plain sections plus each group's children. */
-export const APP_PAGES: readonly AppPage[] = APP_SECTIONS.flatMap((s) => s.children ?? [s])
+/** Every routed sidebar page, in display order. */
+export const APP_PAGES: readonly AppNavItem[] = APP_NAV.flatMap((s) => s.items)
 
 /** Breadcrumb trail for each signed-in route, e.g. ['Vault', 'Keys store'] (the sidebar pages plus Account). */
 export const PAGE_TITLES: Readonly<Record<string, readonly string[]>> = {
-  ...Object.fromEntries(
-    APP_SECTIONS.flatMap((s) => (s.children ? s.children.map((c) => [c.path, [s.title, c.title]]) : [[s.path, [s.title]]])),
-  ),
+  ...Object.fromEntries(APP_NAV.flatMap((s) => s.items.map((p) => [p.path, s.heading ? [s.heading, p.title] : [p.title]]))),
   [ROUTES.accountProfile]: ['Account', 'Profile'],
   [ROUTES.accountSecurity]: ['Account', 'Security'],
   [ROUTES.accountOrganization]: ['Account', 'Organization'],
@@ -215,13 +248,13 @@ export const PAGE_TITLES: Readonly<Record<string, readonly string[]>> = {
 }
 
 /**
- * Breadcrumb trail for a URL: an exact match, else the sidebar section it sits under (e.g. a Vault
- * folder like /vault/3/env shows "Vault", whose own address bar shows the rest).
+ * Breadcrumb trail for a URL: an exact match, else the sidebar page it sits under (e.g. a Vault
+ * folder like /vault/3/env shows "Security › Vault", whose own address bar shows the rest).
  */
 export const pageTrail = (pathname: string): readonly string[] => {
   if (PAGE_TITLES[pathname]) return PAGE_TITLES[pathname]
-  const section = APP_SECTIONS.find((s) => s.path !== ROUTES.overview && pathname.startsWith(`${s.path}/`))
-  return section ? [section.title] : []
+  const page = APP_PAGES.find((p) => p.path !== ROUTES.overview && pathname.startsWith(`${p.path}/`))
+  return page ? PAGE_TITLES[page.path] : []
 }
 
 /** URL of a place in the Vault explorer: the Vault root, a project folder, or one of its folders. */
