@@ -22,7 +22,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { sidebarCollapsedAtom } from '@/store/sidebar'
 import { isRestorablePath } from '@/utils/uiInfo'
 import { selectedTagIdAtom } from '@/store/selectedTag'
-import { explorerViewAtom } from '@/store/vaultExplorerView'
 import { secureStorage } from '@/utils/secureStorage'
 import { chooseThemeAtom, themeAtom, themeUnsyncedAtom } from '@/store/theme'
 import { flushUiInfo, UI_INFO_SAVE_INTERVAL_MS } from '@/hooks/useAccount'
@@ -93,13 +92,12 @@ describe('useUiInfoSync', () => {
     expect(store.get(themeUnsyncedAtom)).toBe(true)
   })
 
-  it("applies the account's sidebar, tag and Vault view, and saves later changes", async () => {
+  it("applies the account's sidebar and tag, and saves later changes", async () => {
     api.get.mockResolvedValue({ data: { version: 1, sidebar_collapsed: true, selected_tag_id: 2, vault_view: 'details' } })
     api.post.mockResolvedValue({ data: {} })
     const { store, queryClient } = renderHookWithProviders(() => useUiInfoSync(), { user: makeUser() })
     await waitFor(() => expect(store.get(sidebarCollapsedAtom)).toBe(true))
     expect(store.get(selectedTagIdAtom)).toBe(2)
-    expect(store.get(explorerViewAtom)).toBe('details')
     expect(api.post).not.toHaveBeenCalled()
 
     act(() => store.set(selectedTagIdAtom, null))
@@ -171,7 +169,6 @@ describe('useUiInfoSync', () => {
       await waitFor(() => expect(queryClient.getQueryState(['user-self', 'ui-info'])?.status).toBe('success'))
       act(() => store.set(themeAtom, 'light'))
       act(() => store.set(sidebarCollapsedAtom, true))
-      act(() => store.set(explorerViewAtom, 'details'))
       expect(api.post).not.toHaveBeenCalled()
       // the change already shows in the cached copy
       expect(queryClient.getQueryData(['user-self', 'ui-info'])).toMatchObject({ theme: 'light', sidebar_collapsed: true })
@@ -180,7 +177,7 @@ describe('useUiInfoSync', () => {
       await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1))
       expect(api.post).toHaveBeenCalledWith(
         '/user/self/ui-info',
-        expect.objectContaining({ theme: 'light', sidebar_collapsed: true, vault_view: 'details' }),
+        expect.objectContaining({ theme: 'light', sidebar_collapsed: true }),
       )
     } finally {
       vi.useRealTimers()

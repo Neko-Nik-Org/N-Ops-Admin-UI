@@ -25,20 +25,20 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Badge } from '@/components/Badge'
 import { CommandTemplate } from '@/components/CommandTemplate'
+import { Dialog } from '@/components/Dialog'
 import { LoadingButton } from '@/components/LoadingButton'
 import { PageHeader } from '@/components/PageHeader'
-import { SegmentedControl } from '@/components/SegmentedControl'
 import { SearchInput } from '@/components/form/SearchInput'
 import { TableSkeleton } from '@/components/loading/Skeleton'
 import { useOrgInfo } from '@/hooks/useAccount'
 import { useCommands } from '@/hooks/useCommands'
+import { useHasPlannedPermissions } from '@/hooks/usePermissions'
+import { NO_COMMAND_MANAGE } from '@/constants/permissions'
 import type { Command } from '@/types/command'
 import { cn } from '@/utils/cn'
 import { CommandPanel } from './CommandPanel'
 import { NewCommandForm } from './NewCommandForm'
 import { SourceBadge } from './SourceBadge'
-
-type SourceFilter = 'all' | 'nops' | 'custom'
 
 const Stat = ({ value, label }: { value: number; label: string }) => (
   <span className="rounded-full border border-border bg-ink px-2.5 py-1 text-xs text-text-muted">
@@ -50,26 +50,31 @@ export const CommandLibraryPage = () => {
   const { data: commands, isLoading, error } = useCommands()
   const { data: org } = useOrgInfo()
   const [search, setSearch] = useState('')
-  const [source, setSource] = useState<SourceFilter>('all')
-  const [showArchived, setShowArchived] = useState(false)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [creating, setCreating] = useState(false)
+  // only org admins add or archive commands (rules L2)
+  const canManage = useHasPlannedPermissions('command:manage')
+  const [formDirty, setFormDirty] = useState(false)
+  // what to do once the user agrees to throw away a half-written new command
+  const [discard, setDiscard] = useState<(() => void) | null>(null)
+  const closeForm = () => {
+    setCreating(false)
+    setFormDirty(false)
+  }
+  /** Runs `next` now, or after asking when it would throw away a half-written new command. */
+  const leaveForm = (next: () => void) => (creating && formDirty ? setDiscard(() => next) : next())
 
   const all = commands ?? []
   const q = search.trim().toLowerCase()
-  const visible = all.filter(
-    (c) =>
-      (showArchived || !c.archived) &&
-      (source === 'all' || c.source === source) &&
-      (!q || `${c.template} ${c.description}`.toLowerCase().includes(q)),
-  )
+  const visible = all.filter((c) => !c.archived && (!q || `${c.template} ${c.description}`.toLowerCase().includes(q)))
   // the first visible command is selected until the user picks one
   const selected = all.find((c) => c.commandId === selectedId) ?? visible[0] ?? all[0]
 
-  const pick = (c: Command) => {
-    setSelectedId(c.commandId)
-    setCreating(false)
-  }
+  const pick = (c: Command) =>
+    leaveForm(() => {
+      setSelectedId(c.commandId)
+      closeForm()
+    })
 
   return (
     <div className="flex flex-col gap-5">
@@ -95,7 +100,12 @@ export const CommandLibraryPage = () => {
             </div>
           )}
         </div>
-        <LoadingButton icon={<Plus size={16} aria-hidden="true" />} onClick={() => setCreating(true)} disabled={!commands}>
+        <LoadingButton
+          icon={<Plus size={16} aria-hidden="true" />}
+          onClick={() => setCreating(true)}
+          disabled={!commands || !canManage}
+          title={canManage ? undefined : NO_COMMAND_MANAGE}
+        >
           New command
         </LoadingButton>
       </section>
@@ -108,20 +118,6 @@ export const CommandLibraryPage = () => {
           label="Filter commands"
           className="w-full sm:w-96"
         />
-        <SegmentedControl
-          label="Source"
-          value={source}
-          onChange={setSource}
-          options={[
-            { value: 'all', label: 'All' },
-            { value: 'nops', label: 'N-Ops defaults' },
-            { value: 'custom', label: 'Custom' },
-          ]}
-        />
-        <label className="flex items-center gap-2 px-1.5 text-sm text-text-muted">
-          <input type="checkbox" checked={showArchived} onChange={() => setShowArchived((v) => !v)} className="accent-signal" />
-          Show archived
-        </label>
       </div>
 
       <div className="flex flex-wrap items-start gap-4">
@@ -183,21 +179,38 @@ export const CommandLibraryPage = () => {
             <NewCommandForm
               library={all}
               orgName={org?.organizationName ?? 'your organization'}
-              onCancel={() => setCreating(false)}
+              onCancel={() => leaveForm(closeForm)}
+              onDirtyChange={setFormDirty}
               onCreated={(c) => {
-                setCreating(false)
-                setSource('all')
+                closeForm()
                 setSearch('')
                 setSelectedId(c.commandId)
               }}
             />
           ) : selected ? (
-            <CommandPanel key={selected.commandId} command={selected} />
+            <CommandPanel canManage={canManage} key={selected.commandId} command={selected} />
           ) : (
             <p className="px-5 py-8 text-sm text-text-muted">{isLoading ? 'Loading…' : 'Pick a command to test it.'}</p>
           )}
         </section>
       </div>
+      <Dialog open={!!discard} title="Discard this command?" onClose={() => setDiscard(null)}>
+        <p className="text-sm text-text-muted">The template and description you've written for the new command will be lost.</p>
+        <div className="flex justify-end gap-2">
+          <LoadingButton variant="ghost" onClick={() => setDiscard(null)}>
+            Keep editing
+          </LoadingButton>
+          <LoadingButton
+            variant="danger"
+            onClick={() => {
+              discard?.()
+              setDiscard(null)
+            }}
+          >
+            Discard
+          </LoadingButton>
+        </div>
+      </Dialog>
     </div>
   )
 }

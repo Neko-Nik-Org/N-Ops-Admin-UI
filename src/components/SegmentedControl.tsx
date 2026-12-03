@@ -24,7 +24,8 @@ interface SegmentedControlProps<T extends string> {
   /** Accessible name of the group. */
   label: string
   value: T
-  options: ReadonlyArray<{ value: T; label: string }>
+  /** An option with `disabled` can't be picked; `title` says why. */
+  options: ReadonlyArray<{ value: T; label: string; disabled?: boolean; title?: string }>
   onChange: (value: T) => void
   className?: string
 }
@@ -40,10 +41,12 @@ export const SegmentedControl = <T extends string>({ label, value, options, onCh
         key={o.value}
         type="button"
         aria-pressed={value === o.value}
+        disabled={o.disabled}
+        title={o.title}
         onClick={() => onChange(o.value)}
         className={cn(
-          'h-7 rounded-md px-3 text-xs font-semibold whitespace-nowrap transition-colors',
-          value === o.value ? 'bg-surface-raised text-text shadow-sm' : 'text-text-muted hover:text-text',
+          'h-7 rounded-md px-3 text-xs font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+          value === o.value ? 'bg-surface-raised text-text shadow-sm' : 'text-text-muted enabled:hover:text-text',
         )}
       >
         {o.label}

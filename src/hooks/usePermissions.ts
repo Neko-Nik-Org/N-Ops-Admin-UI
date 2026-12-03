@@ -23,6 +23,7 @@
 import { useAtomValue } from 'jotai'
 import { currentUserAtom } from '@/store/session'
 import type { CurrentUser } from '@/types/auth'
+import { API_PERMISSIONS } from '@/constants/permissions'
 
 /**
  * Whether the signed-in user holds every listed permission (see N-Ops-Main-API docs/Permissions.md).
@@ -34,6 +35,23 @@ export const useHasPermissions = (...permissions: string[]): boolean => {
   if (!user) return true
   return permissions.every((p) => user.permissions.includes(p))
 }
+
+/**
+ * For permissions the Main API doesn't hand out yet (server policies, the command library, server
+ * access): the user has them, or holds every permission the API knows today (an org owner / admin),
+ * so the owner isn't locked out of pages the API can't grant access to. Drop the fallback once
+ * the API issues these keys.
+ */
+export const useHasPlannedPermissions = (...permissions: string[]): boolean => {
+  const user = useAtomValue(currentUserAtom)
+  if (!user) return true
+  if (permissions.every((p) => user.permissions.includes(p))) return true
+  return isOrgAdmin(user)
+}
+
+/** Holds every permission the Main API hands out today, as an org owner does. */
+export const isOrgAdmin = (user: Pick<CurrentUser, 'permissions'>): boolean =>
+  API_PERMISSIONS.every((p) => user.permissions.includes(p))
 
 /** Mirrors `SessionUser::has_tag_permission`: an empty tag list means access to every tag. */
 /** Returns a checker that tells whether the signed-in user may manage a given tag. */

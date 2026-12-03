@@ -29,6 +29,8 @@
 
 import moment from 'moment'
 import { db as adminDb } from '@/data/mockAdmin'
+import { resetMyVaultMock } from '@/data/mockMyVault'
+import { resetVaultExtrasMock } from '@/data/mockVaultExtras'
 import type { ConfigFile, ConfigVersion, NoteLink, NoteShare, NoteVersion, VaultProject } from '@/types/vault'
 
 const ago = (days: number, hours = 0) => moment().subtract(days, 'days').subtract(hours, 'hours').toISOString()
@@ -60,6 +62,7 @@ const seedProjects = (): VaultProject[] =>
     projectId: i + 1,
     projectName,
     description,
+    environments: null,
     createdAt: ago(days),
     updatedAt: ago(days),
   }))
@@ -359,6 +362,8 @@ export let vaultDb: VaultState = createState(false)
 /** Fresh sample data; tests call this so each one starts from the same state. */
 export const resetVaultMock = () => {
   vaultDb = createState(true)
+  resetVaultExtrasMock()
+  resetMyVaultMock()
 }
 
 /**

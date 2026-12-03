@@ -18,8 +18,16 @@
 /** React Query hooks for server policies. Saving refreshes the policies and the admin audit log. */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getServerPolicy, listPolicyRoleProfiles, listServerPolicies, saveServerPolicy } from '@/api/serverPolicies'
-import type { ServerPolicySettings } from '@/types/serverPolicy'
+import {
+  createServerPolicy,
+  deleteServerPolicy,
+  updateServerPolicyBasics,
+  getServerPolicy,
+  listPolicyRoleProfiles,
+  listServerPolicies,
+  saveServerPolicy,
+} from '@/api/serverPolicies'
+import type { ServerPolicyBasics, ServerPolicyInput, ServerPolicySettings } from '@/types/serverPolicy'
 
 const KEYS = {
   all: ['serverPolicies'] as const,
@@ -44,6 +52,44 @@ export const useSaveServerPolicy = () => {
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: KEYS.all }),
+        queryClient.invalidateQueries({ queryKey: ['admin'] }),
+      ]),
+  })
+}
+
+export const useCreateServerPolicy = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: ServerPolicyInput) => createServerPolicy(input),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: KEYS.all }),
+        queryClient.invalidateQueries({ queryKey: ['admin'] }),
+      ]),
+  })
+}
+
+export const useUpdateServerPolicyBasics = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ policyId, basics }: { policyId: number; basics: ServerPolicyBasics }) =>
+      updateServerPolicyBasics(policyId, basics),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: KEYS.all }),
+        queryClient.invalidateQueries({ queryKey: ['admin'] }),
+      ]),
+  })
+}
+
+export const useDeleteServerPolicy = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: deleteServerPolicy,
+    // only the list: refetching the open detail page would just 404 before it navigates away
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: KEYS.list }),
         queryClient.invalidateQueries({ queryKey: ['admin'] }),
       ]),
   })

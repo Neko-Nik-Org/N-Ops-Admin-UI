@@ -16,12 +16,12 @@
  */
 
 /**
- * New command: a template, what it does, and the save-time checks (V1–V9) that
+ * New command: a template, what it does, and the save-time checks (V1–V11) that
  * update as you type. Failing checks block saving; warnings need a tick to confirm.
  */
 
 import { Check, Minus, X } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'react-toastify'
 import { CommandTemplate } from '@/components/CommandTemplate'
 import { LoadingButton } from '@/components/LoadingButton'
@@ -29,7 +29,7 @@ import { FormField } from '@/components/form/FormField'
 import { Input } from '@/components/form/Input'
 import { useCreateCommand } from '@/hooks/useCommands'
 import type { Command, TemplateRule } from '@/types/command'
-import { templateRules } from '@/utils/commandTemplate'
+import { DESCRIPTION_MAX_LENGTH, templateRules } from '@/utils/commandTemplate'
 import { cn } from '@/utils/cn'
 
 const RULE_LOOK: Record<TemplateRule['state'], { icon: ReactNode; badge: string; text: string }> = {
@@ -44,17 +44,22 @@ export const NewCommandForm = ({
   orgName,
   onCancel,
   onCreated,
+  onDirtyChange,
 }: {
   library: readonly Command[]
   orgName: string
   onCancel: () => void
   onCreated: (command: Command) => void
+  /** Told whether anything has been typed, so leaving the form can ask first. */
+  onDirtyChange?: (dirty: boolean) => void
 }) => {
   const [template, setTemplate] = useState('')
   const [description, setDescription] = useState('')
   const [streaming, setStreaming] = useState(false)
   const [ack, setAck] = useState(false)
   const { mutateAsync, isPending } = useCreateCommand()
+  const dirty = !!template.trim() || !!description.trim() || streaming
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange])
 
   const rules = templateRules(template, library)
   const fails = rules.filter((r) => r.state === 'fail').length
@@ -125,6 +130,7 @@ export const NewCommandForm = ({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Shown to admins when they pick commands for a policy"
+            maxLength={DESCRIPTION_MAX_LENGTH}
           />
         </FormField>
         <label className="flex items-center gap-2 text-sm text-text-muted">

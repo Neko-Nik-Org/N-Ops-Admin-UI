@@ -15,9 +15,10 @@
  * <https://www.gnu.org/licenses/>.
  */
 /**
- * Vault projects (`/vault/project/*`): list, detail, create, update and delete. Projects are the
- * Vault's real folders; what's inside them (Env, Conf, Notes) is still mock data until those
- * endpoints exist.
+ * Vault projects (`/vault/project/*`): list, detail, create, update and delete. The description and
+ * the project's environments (tag ids) are kept in `details`. Variables are live too; everything
+ * else inside a project (config files, files, notes, SSH keys, certificates, API keys, members) is
+ * still mock data until those endpoints exist.
  */
 
 import { apiClient } from '@/api/client'
@@ -39,11 +40,16 @@ export interface RawVaultProject {
   updated_at: string
 }
 
+/** Reads `details.environments`: a list of tag ids, or null when it isn't one. */
+const toEnvironments = (value: unknown): number[] | null =>
+  Array.isArray(value) && value.length && value.every((v) => Number.isInteger(v) && v > 0) ? (value as number[]) : null
+
 /** Maps an API project to the app's VaultProject, reading the description from `details`. */
 export const toVaultProject = (p: RawVaultProject): VaultProject => ({
   projectId: p.project_id,
   projectName: p.project_name,
   description: typeof p.details?.description === 'string' ? p.details.description : '',
+  environments: toEnvironments(p.details?.environments),
   createdAt: p.created_at,
   updatedAt: p.updated_at,
   details: p.details ?? {},
@@ -102,7 +108,11 @@ export const createVaultProjectAndFind = async (input: VaultContainerInput): Pro
  */
 const toBody = (input: VaultContainerInput, details: JsonObject = {}) => ({
   project_name: input.name.trim(),
-  details: { ...details, description: input.description.trim() },
+  details: {
+    ...details,
+    description: input.description.trim(),
+    ...(input.environments ? { environments: input.environments } : {}),
+  },
 })
 
 /**

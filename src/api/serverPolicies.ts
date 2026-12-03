@@ -23,8 +23,15 @@
 
 import { db as adminDb, recordAudit } from '@/data/mockAdmin'
 import { clone, mockDelay, notFound } from '@/data/mockBackend'
-import { POLICY_ROLE_PROFILES, serverPolicyDb } from '@/data/mockServerPolicies'
-import type { PolicyRoleProfile, ServerPolicy, ServerPolicySettings } from '@/types/serverPolicy'
+import { NEW_POLICY_BASE, POLICY_ROLE_PROFILES, serverPolicyDb } from '@/data/mockServerPolicies'
+import type {
+  PolicyRoleProfile,
+  ServerPolicy,
+  ServerPolicyBasics,
+  ServerPolicyInput,
+  ServerPolicySettings,
+} from '@/types/serverPolicy'
+import { applyPreset, checkFileUser, checkPolicyName, policyIssues } from '@/utils/serverPolicy'
 
 const findPolicy = (policyId: number) => serverPolicyDb.policies.find((p) => p.policyId === policyId) ?? notFound('policy')
 
@@ -44,7 +51,8 @@ export const getServerPolicy = async (policyId: number): Promise<ServerPolicy> =
 export const saveServerPolicy = async (policyId: number, settings: ServerPolicySettings): Promise<ServerPolicy> => {
   await mockDelay()
   const p = findPolicy(policyId)
-  if (!settings.fileUser.trim()) throw new Error('Set the OS user file actions run as.')
+  const issue = policyIssues(settings)[0]
+  if (issue) throw new Error(issue.message)
   Object.assign(p, clone(settings), {
     fileUser: settings.fileUser.trim(),
     updatedAt: new Date().toISOString(),
@@ -52,6 +60,59 @@ export const saveServerPolicy = async (policyId: number, settings: ServerPolicyS
   })
   recordAudit('server_policy.update', 'server_policy', p.name)
   return clone(p)
+}
+
+/** Future: `POST /server-policy`. A new policy starts from a preset with no library commands ticked. */
+export const createServerPolicy = async (input: ServerPolicyInput): Promise<ServerPolicy> => {
+  await mockDelay()
+  const error = checkPolicyName(input.name, serverPolicyDb.policies) || checkFileUser(input.fileUser)
+  if (error) throw new Error(error)
+  if (!Number.isInteger(input.tagId) || input.tagId <= 0) throw new Error('Pick a tag.')
+  const policy: ServerPolicy = {
+    ...applyPreset({ ...clone(NEW_POLICY_BASE), fileUser: input.fileUser.trim() }, input.preset),
+    policyId: serverPolicyDb.nextId++,
+    name: input.name.trim(),
+    tagId: input.tagId,
+    servers: [],
+    updatedAt: new Date().toISOString(),
+    updatedBy: adminDb.users[0]!.displayName,
+  }
+  serverPolicyDb.policies.push(policy)
+  recordAudit('server_policy.create', 'server_policy', policy.name)
+  return clone(policy)
+}
+
+/** Future: `PATCH /server-policy/{id}`. Renames a policy or moves it to another tag. */
+export const updateServerPolicyBasics = async (policyId: number, basics: ServerPolicyBasics): Promise<ServerPolicy> => {
+  await mockDelay()
+  const p = findPolicy(policyId)
+  const error = checkPolicyName(basics.name, serverPolicyDb.policies, policyId)
+  if (error) throw new Error(error)
+  if (!Number.isInteger(basics.tagId) || basics.tagId <= 0) throw new Error('Pick a tag.')
+  const changes = [p.name !== basics.name.trim() && `Renamed from ${p.name}`, p.tagId !== basics.tagId && 'Tag changed']
+  Object.assign(p, {
+    name: basics.name.trim(),
+    tagId: basics.tagId,
+    updatedAt: new Date().toISOString(),
+    updatedBy: adminDb.users[0]!.displayName,
+  })
+  recordAudit('server_policy.update', 'server_policy', p.name, changes.filter(Boolean).join(', '))
+  return clone(p)
+}
+
+/**
+ * Future: `DELETE /server-policy/{id}`. Refused while servers use it: in the schema a server's
+ * policy is required and deleting the policy would delete those servers with it.
+ */
+export const deleteServerPolicy = async (policyId: number): Promise<void> => {
+  await mockDelay()
+  const p = findPolicy(policyId)
+  if (p.servers.length)
+    throw new Error(
+      `${p.name} is used by ${p.servers.length} server${p.servers.length === 1 ? '' : 's'}. Move them to another policy first.`,
+    )
+  serverPolicyDb.policies = serverPolicyDb.policies.filter((x) => x.policyId !== policyId)
+  recordAudit('server_policy.delete', 'server_policy', p.name)
 }
 
 /** Roles with their server permissions, for "Preview as a role". Future: part of `/role/list`. */

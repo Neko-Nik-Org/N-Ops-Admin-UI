@@ -17,16 +17,19 @@
 
 /** Tests for Access › Command library (list, tester, details, new command, archive), on the mock API. */
 
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { resetAdminMock } from '@/data/mockAdmin'
 import { commandDb, resetCommandMock } from '@/data/mockCommands'
+import { resetServerPolicyMock } from '@/data/mockServerPolicies'
 import { CommandLibraryPage } from '@/pages/commandLibrary'
-import { renderWithProviders, serveLiveReads } from '../../testUtils'
+import { API_PERMISSIONS } from '@/constants/permissions'
+import { makeUser, renderWithProviders, serveLiveReads } from '../../testUtils'
 
 beforeEach(() => {
   resetAdminMock()
   resetCommandMock()
+  resetServerPolicyMock()
   serveLiveReads()
 })
 
@@ -38,12 +41,9 @@ const panel = () => within(screen.getByRole('region', { name: 'Selected command'
 const verdict = () => panel().getByRole('status')
 
 describe('Command library', () => {
-  it('lists the active commands and filters by source and text', async () => {
+  it('lists the active commands and filters by text', async () => {
     const list = await open()
     expect(await list.findAllByRole('button')).toHaveLength(13)
-    fireEvent.click(screen.getByRole('button', { name: 'Custom' }))
-    expect(list.getAllByRole('button')).toHaveLength(3)
-    fireEvent.click(screen.getByRole('button', { name: 'All' }))
     fireEvent.change(screen.getByLabelText('Filter commands'), { target: { value: 'redis' } })
     expect(list.getAllByRole('button')).toHaveLength(1)
     fireEvent.change(screen.getByLabelText('Filter commands'), { target: { value: 'nothing-like-this' } })
@@ -74,6 +74,9 @@ describe('Command library', () => {
 
     fireEvent.click(list.getByRole('button', { name: 'redis-cli SET {key:string} {value:text}' }))
     fireEvent.click(panel().getByRole('tab', { name: 'Details' }))
+    fireEvent.change(panel().getByLabelText('Description'), { target: { value: '   ' } })
+    expect(panel().getByRole('alert')).toHaveTextContent('The description is required.')
+    expect(panel().getByRole('button', { name: 'Save' })).toBeDisabled()
     fireEvent.change(panel().getByLabelText('Description'), { target: { value: 'Set one Redis key' } })
     fireEvent.click(panel().getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(commandDb.commands.find((c) => c.commandId === 13)!.description).toBe('Set one Redis key'))
@@ -101,12 +104,62 @@ describe('Command library', () => {
     expect(commandDb.commands.at(-1)).toMatchObject({ template: 'curl -sI {host:string}', source: 'custom' })
   })
 
+  it('asks before throwing away a half-written new command', async () => {
+    const list = await open()
+    fireEvent.click(await screen.findByRole('button', { name: 'New command' }))
+    const form = () => within(screen.getByRole('region', { name: 'New command' }))
+    // nothing typed: closes straight away
+    fireEvent.click(form().getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('region', { name: 'New command' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'New command' }))
+    fireEvent.change(form().getByLabelText('Command template'), { target: { value: 'uname -a' } })
+    fireEvent.click(list.getByRole('button', { name: 'df -h' }))
+    const ask = within(screen.getByRole('dialog', { name: 'Discard this command?' }))
+    fireEvent.click(ask.getByRole('button', { name: 'Keep editing' }))
+    expect(form().getByLabelText('Command template')).toHaveValue('uname -a')
+
+    fireEvent.click(form().getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Discard' }))
+    expect(screen.queryByRole('region', { name: 'New command' })).not.toBeInTheDocument()
+  })
+
   it('archives a custom command after confirming', async () => {
     const list = await open()
     fireEvent.click(await list.findByRole('button', { name: 'postsuper -d {queue_id:string}' }))
     fireEvent.click(panel().getByRole('button', { name: 'Archive' }))
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Archive' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    expect(await dialog.findByText('Allowed in 2 policies: prod-strict, staging-open.')).toBeInTheDocument()
+    fireEvent.click(dialog.getByRole('button', { name: 'Archive' }))
     await waitFor(() => expect(commandDb.commands.find((c) => c.commandId === 11)!.archived).toBe(true))
     expect(await screen.findByText(/no longer matches anything on any server/)).toBeInTheDocument()
+  })
+
+  describe('who may add and archive (org admins only)', () => {
+    const openAs = async (permissions: string[]) => {
+      renderWithProviders(<CommandLibraryPage />, { route: '/command-library', user: makeUser({ permissions }) })
+      const list = within(await screen.findByRole('region', { name: 'Commands' }))
+      fireEvent.click(await list.findByRole('button', { name: 'redis-cli SET {key:string} {value:text}' }))
+    }
+
+    it('greys out New command, Archive and the description for anyone else', async () => {
+      await openAs(['tag:create'])
+      expect(screen.getByRole('button', { name: 'New command' })).toBeDisabled()
+      expect(panel().getByRole('button', { name: 'Archive' })).toBeDisabled()
+      fireEvent.click(panel().getByRole('tab', { name: 'Details' }))
+      expect(panel().queryByLabelText('Description')).not.toBeInTheDocument()
+      // testing still works
+      fireEvent.click(panel().getByRole('tab', { name: 'Test it' }))
+      expect(verdict()).toBeInTheDocument()
+    })
+
+    it('allows them with command:manage, or for an org admin holding every API permission', async () => {
+      await openAs(['command:manage'])
+      expect(screen.getByRole('button', { name: 'New command' })).toBeEnabled()
+      expect(panel().getByRole('button', { name: 'Archive' })).toBeEnabled()
+      cleanup()
+      await openAs([...API_PERMISSIONS])
+      expect(screen.getByRole('button', { name: 'New command' })).toBeEnabled()
+    })
   })
 })

@@ -64,8 +64,12 @@ describe('vault projects api', () => {
       createdAt: '2026-11-17T00:00:00Z',
       updatedAt: '2026-11-17T01:00:00Z',
       details: { description: 'Invoices' },
+      environments: null,
     })
     expect(toVaultProject({ ...raw, details: { description: 42 } }).description).toBe('')
+    // environments are tag ids kept in details; anything else means "every tag"
+    expect(toVaultProject({ ...raw, details: { environments: [3, 1] } }).environments).toEqual([3, 1])
+    expect(toVaultProject({ ...raw, details: { environments: 'prod' } }).environments).toBeNull()
   })
 
   const raw = (id: number, name: string) => ({

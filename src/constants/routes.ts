@@ -22,20 +22,21 @@
 import type { VaultSection } from '@/types/vault'
 import {
   // Box,
+  Building2,
   // ChartNoAxesColumn,
-  // FileText,
+  FileText,
   House,
   KeyRound,
-  Lock,
+  LockKeyhole,
   Mail,
   // ScrollText,
   // Server,
-  Settings,
   ShieldCheck,
   ShieldUser,
   SquareTerminal,
   Tag,
   Users,
+  Vault,
   // Workflow,
   // Wrench,
   type LucideIcon,
@@ -49,9 +50,15 @@ export const ROUTES = {
   serviceManagement: '/service-management',
   postgres: '/service-management/postgres',
   vault: '/vault',
-  /** A project folder; `/vault/:projectId/:section` opens its Env, Conf or Notes folder. */
+  /** A project; `/vault/:projectId/:section` opens one of its sections (env, configs, files …). */
+  /** Org-wide files, outside any project. */
+  vaultFiles: '/vault/files',
+  /** Org-wide SSH keys, outside any project. */
+  vaultSsh: '/vault/ssh-keys',
   vaultProject: '/vault/:projectId',
   vaultSection: '/vault/:projectId/:section',
+  /** The signed-in user's private vault, encrypted on their device. */
+  myVault: '/my-vault',
   approvals: '/approvals',
   /** Server policies; `/policies/:policyId` opens one. */
   serverPolicies: '/policies',
@@ -165,6 +172,8 @@ export interface AppPage {
 /** A sidebar link: a routed page with its icon. */
 export interface AppNavItem extends AppPage {
   icon: LucideIcon
+  /** Paths under `path` that have their own link, so this one isn't highlighted there. */
+  exclude?: readonly string[]
 }
 
 /** A block of sidebar links under an optional small uppercase heading. */
@@ -197,10 +206,16 @@ export const APP_NAV: readonly AppNavSection[] = [
   // },
   {
     heading: 'Security',
+    items: [{ path: ROUTES.approvals, title: 'Approvals', icon: ShieldCheck }],
+  },
+  {
+    heading: 'Vault',
     items: [
-      // { path: ROUTES.approvals, title: 'Approvals', icon: ShieldCheck },
-      // one link: the Vault page is a file explorer that navigates its own folders
-      { path: ROUTES.vault, title: 'Vault', icon: Lock },
+      // the project pages sit under Projects; Files and SSH keys are org-wide pages of their own
+      { path: ROUTES.vault, title: 'Projects', icon: Vault, exclude: [ROUTES.vaultFiles, ROUTES.vaultSsh] },
+      { path: ROUTES.vaultFiles, title: 'Files', icon: FileText },
+      { path: ROUTES.vaultSsh, title: 'SSH keys', icon: SquareTerminal },
+      { path: ROUTES.myVault, title: 'My vault', icon: LockKeyhole },
     ],
   },
   {
@@ -221,12 +236,12 @@ export const APP_NAV: readonly AppNavSection[] = [
       { path: ROUTES.adminRoles, title: 'Roles', icon: KeyRound },
       { path: ROUTES.tags, title: 'Tags', icon: Tag },
       // { path: ROUTES.adminAuditLogs, title: 'Audit log', icon: ScrollText },
-      { path: ROUTES.adminOrganization, title: 'Settings', icon: Settings },
+      { path: ROUTES.adminOrganization, title: 'Organization', icon: Building2 },
     ],
   },
 ]
 
-/** Older Vault URLs (tabs and pages before the explorer), kept working by sending them to the Vault root. */
+/** Older Vault URLs (tabs and pages from before projects had their own page), kept working by sending them to the Vault home. */
 export const VAULT_REDIRECTS: readonly string[] = [
   '/vault/env',
   '/vault/conf',
@@ -257,7 +272,7 @@ export const pageTrail = (pathname: string): readonly string[] => {
   return page ? PAGE_TITLES[page.path] : []
 }
 
-/** URL of a place in the Vault explorer: the Vault root, a project folder, or one of its folders. */
+/** URL of a place in the Vault: its home, a project (opens on its variables), or one section of a project. */
 export const vaultPath = (projectId?: number, section?: VaultSection) =>
   projectId === undefined ? ROUTES.vault : section ? `${ROUTES.vault}/${projectId}/${section}` : `${ROUTES.vault}/${projectId}`
 

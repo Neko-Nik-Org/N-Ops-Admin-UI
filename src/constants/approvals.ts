@@ -14,14 +14,11 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
-/** How the Vault explorer lists a folder's contents, remembered per browser. */
 
-import { atomWithStorage } from 'jotai/utils'
-import { secureJSONStorage } from '@/utils/secureStorage'
+/** Approval rules (Command & SSH Access Rules A1–A7). */
 
-export type ExplorerView = 'icons' | 'details'
+/** A pending request nobody decided on expires after this long (A6). */
+export const APPROVAL_TTL_MINUTES = 30
 
-/** "Large icons" (the default, like Explorer) or "Details" (a table with columns). */
-export const explorerViewAtom = atomWithStorage<ExplorerView>('nops-vault-view', 'icons', secureJSONStorage<ExplorerView>(), {
-  getOnInit: true,
-})
+/** Longest note an approver can leave when denying. */
+export const DENY_NOTE_MAX_LENGTH = 300

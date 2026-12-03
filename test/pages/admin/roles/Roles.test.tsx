@@ -18,6 +18,7 @@
 
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { ALL_PERMISSIONS } from '@/constants/permissions'
 import { ROUTES } from '@/constants/routes'
 import { RoleDetailPage } from '@/pages/admin/roles/details'
 import { RoleFormPage } from '@/pages/admin/roles/form'
@@ -93,7 +94,7 @@ describe('Roles list', () => {
   it('lists live roles with their permissions, tags and approval flags', async () => {
     renderList()
     const row = (await screen.findByText('Operator')).closest('tr') as HTMLElement
-    expect(within(row).getByText('2 of 45')).toBeInTheDocument()
+    expect(within(row).getByText(`2 of ${ALL_PERMISSIONS.length}`)).toBeInTheDocument()
     expect(within(row).getByText('production')).toBeInTheDocument()
     expect(within(row).getByText('Approver')).toBeInTheDocument()
     expect(api.get).toHaveBeenCalledWith('/user/roles/list', { params: { limit: 100, offset: 0 } })
@@ -119,7 +120,7 @@ describe('Roles list', () => {
   })
 
   it('disables edit and delete on roles wider than your own', async () => {
-    roles.push(rawRole(3, 'Superuser', { permissions: ['tag:create', 'server:exec'] }))
+    roles.push(rawRole(3, 'Superuser', { permissions: ['tag:create', 'commands:run'] }))
     renderList()
     await screen.findByText('Superuser')
     expect(screen.getByRole('button', { name: 'Edit Superuser' })).toBeDisabled()
@@ -193,7 +194,7 @@ describe('Role page', () => {
   })
 
   it('disables Edit and Delete on a role wider than your own', async () => {
-    roles.push(rawRole(3, 'Superuser', { permissions: ['tag:create', 'server:exec'] }))
+    roles.push(rawRole(3, 'Superuser', { permissions: ['tag:create', 'commands:run'] }))
     renderView(3)
     await screen.findByRole('heading', { name: 'Superuser' })
     expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
@@ -231,7 +232,9 @@ describe('New role page', () => {
         .map((h) => h.textContent),
     ).toEqual(['Roles'])
     expect(screen.queryByRole('table', { name: 'Vault permissions' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('checkbox', { name: /Run remote commands/ })).not.toBeInTheDocument()
+    // server access is always shown, greyed out where the user's own role lacks it
+    expect(screen.getByRole('switch', { name: /Run library commands/ })).toBeDisabled()
+    expect(within(screen.getByRole('group', { name: 'Files access' })).getByRole('button', { name: 'Manage' })).toBeDisabled()
     expect(screen.getByText('0/3')).toBeInTheDocument() // Infrastructure: the three tag permissions
 
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Tagger' } })
@@ -253,6 +256,28 @@ describe('New role page', () => {
       can_bypass_approvals: false,
     })
     expect(await location()).toHaveTextContent(/^\/admin\/roles$/)
+  })
+
+  it('saves server access: switches, and None / View / Manage per module as <module>:read / :write', async () => {
+    api.post.mockResolvedValue({ data: undefined })
+    const serverKeys = ['commands:run', 'ssh:connect', 'metrics:read', 'files:read', 'files:write', 'logs:read', 'logs:write']
+    renderNew('', admin({ permissions: ['tag:create', ...ROLE_PERMS, ...serverKeys] }))
+    fireEvent.change(await formReady(), { target: { value: 'Ops' } })
+    fireEvent.click(screen.getByRole('switch', { name: /Run library commands/ }))
+    fireEvent.click(screen.getByRole('switch', { name: /Open SSH sessions/ }))
+    const files = within(screen.getByRole('group', { name: 'Files access' }))
+    fireEvent.click(files.getByRole('button', { name: 'Manage' }))
+    expect(files.getByRole('button', { name: 'Manage' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(within(screen.getByRole('group', { name: 'Logs access' })).getByRole('button', { name: 'View' }))
+    // Manage then View drops the write key again
+    fireEvent.click(files.getByRole('button', { name: 'View' }))
+    // a module the user has nothing of can't be given
+    expect(within(screen.getByRole('group', { name: 'Firewall access' })).getByRole('button', { name: 'View' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Create role' }))
+
+    expect(await screen.findByText('Created Ops.')).toBeInTheDocument()
+    const sent = api.post.mock.calls.find(([url]) => url === '/user/roles/create')![1] as { permissions: string[] }
+    expect([...sent.permissions].sort()).toEqual(['commands:run', 'files:read', 'logs:read', 'ssh:connect'])
   })
 
   it('catches a duplicate name before the API (which only says "SQL Database error")', async () => {
@@ -363,7 +388,7 @@ describe('Edit role page', () => {
   })
 
   it('refuses to edit a role wider than your own', async () => {
-    roles.push(rawRole(3, 'Superuser', { permissions: ['tag:create', 'server:exec'] }))
+    roles.push(rawRole(3, 'Superuser', { permissions: ['tag:create', 'commands:run'] }))
     renderEdit(3)
     expect(await screen.findByText(/your own role lacks/)).toBeInTheDocument()
     expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()

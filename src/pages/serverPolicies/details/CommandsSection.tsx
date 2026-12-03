@@ -86,6 +86,11 @@ export const CommandsSection = ({
             Open command library →
           </Link>
         </div>
+        {draft.commandMode === 'selected' && !allowed.length && (
+          <p role="alert" className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
+            No commands are ticked, so nothing can run. Tick some below, or choose Block all.
+          </p>
+        )}
         {draft.commandMode !== 'block' && (
           <div className="overflow-hidden rounded-lg border border-border">
             <div className="flex flex-wrap items-center gap-3 bg-ink px-3.5 py-2 text-[11px] font-semibold tracking-wider text-text-muted uppercase">

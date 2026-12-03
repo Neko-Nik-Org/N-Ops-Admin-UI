@@ -109,7 +109,7 @@ export const Sidebar = ({ variant = 'desktop', onNavigate, onClose }: SidebarPro
               </div>
             )}
             <ul className="flex flex-col gap-0.5">
-              {items.map(({ path, title, icon }) => (
+              {items.map(({ path, title, icon, exclude }) => (
                 <li key={path}>
                   <NavItem
                     to={path}
@@ -118,6 +118,7 @@ export const Sidebar = ({ variant = 'desktop', onNavigate, onClose }: SidebarPro
                     label={title}
                     badge={badges[path]}
                     collapsed={collapsed}
+                    exclude={exclude}
                   />
                 </li>
               ))}

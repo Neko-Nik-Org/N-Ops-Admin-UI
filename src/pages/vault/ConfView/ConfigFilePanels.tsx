@@ -14,9 +14,9 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
-/** Config file panels: the editor with history and diff, and the new-file dialog. */
+/** Config file panels: the opened file beside the list (content, edit, versions, diff), and the new-file dialog. */
 
-import { Download, History, RotateCcw, Trash2, Upload, X } from 'lucide-react'
+import { Download, History, RotateCcw, Upload } from 'lucide-react'
 import { useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { toast } from 'react-toastify'
 import { Badge } from '@/components/Badge'
@@ -36,6 +36,9 @@ import { cn } from '@/utils/cn'
 import { downloadText } from '@/utils/download'
 import { formatBytes, formatDateTime, formatRelative } from '@/utils/format'
 import { MAX_CONFIG_BYTES } from '@/constants/vault'
+import { configFormat } from '@/utils/vault'
+import { DetailPanel, ValueBox, VersionList, WarnNote } from '../parts'
+import { copyText } from '../listing'
 
 /** Version list plus a diff of the picked version against the one in use. */
 const ConfigHistory = ({ file, current }: { file: ConfigFile; current: string }) => {
@@ -116,20 +119,25 @@ const ConfigHistory = ({ file, current }: { file: ConfigFile; current: string })
   )
 }
 
-/** The editor for the version in use; saving makes a new version. Mount with key={fileId-currentVersion}. */
-const ConfigEditor = ({ file, content, onDelete }: { file: ConfigFile; content: string; onDelete: () => void }) => {
-  const { tagName } = useTagOptions()
+/** The opened file's body: its content (or the editor), its buttons, and its versions. */
+const ConfigBody = ({ file, content, onDelete }: { file: ConfigFile; content: string; onDelete: () => void }) => {
+  const { data: versions } = useConfigVersions(file.fileId)
+  const { mutateAsync: rollback } = useRollbackConfig()
+  const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(content)
   const [note, setNote] = useState('')
-  const [showHistory, setShowHistory] = useState(false)
+  const [comparing, setComparing] = useState(false)
   const { mutateAsync: saveVersion } = useSaveConfig()
   const [state, save] = useAsyncAction(() => saveVersion({ fileId: file.fileId, content: draft, note }), { successMs: 600 })
-  const dirty = draft !== content
+  const next = file.latestVersion + 1
 
   const submit = () => {
-    if (!dirty || state !== 'idle') return
+    if (draft === content || state !== 'idle') return
     save()
-      .then(() => toast.success(`Saved ${file.fileName} as v${file.latestVersion + 1}.`))
+      .then(() => {
+        toast.success(`Saved ${file.fileName} as v${next}.`)
+        setEditing(false)
+      })
       .catch((e: Error) => toast.error(e.message))
   }
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -138,99 +146,160 @@ const ConfigEditor = ({ file, content, onDelete }: { file: ConfigFile; content: 
       submit()
     }
   }
+  const roll = (version: number) =>
+    rollback({ fileId: file.fileId, version })
+      .then(() => toast.success(`${file.fileName} now uses v${version}.`))
+      .catch((e: Error) => toast.error(e.message))
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="font-mono text-base font-semibold text-text">{file.fileName}</h2>
-        <Badge tone="accent" mono>
-          {tagName(file.tagId)}
-        </Badge>
-        <span className="font-mono text-sm text-text-muted">v{file.currentVersion}</span>
-        {file.currentVersion !== file.latestVersion && <Badge tone="warning">rolled back from v{file.latestVersion}</Badge>}
-        <span className="text-xs text-text-muted" title={formatDateTime(file.updatedAt)}>
-          {formatBytes(file.sizeBytes)} · {formatRelative(file.updatedAt)} by {file.updatedBy}
-        </span>
-        <span className="ml-auto flex gap-1">
-          <LoadingButton
-            variant={showHistory ? 'secondary' : 'ghost'}
-            size="sm"
-            icon={<History size={14} />}
-            aria-pressed={showHistory}
-            onClick={() => setShowHistory((s) => !s)}
-          >
-            History
-          </LoadingButton>
-          <LoadingButton
-            variant="ghost"
-            size="sm"
-            icon={<Download size={14} />}
-            aria-label={`Download ${file.fileName}`}
-            title="Download"
-            onClick={() => downloadText(file.fileName, content)}
+    <>
+      {file.currentVersion !== file.latestVersion && (
+        <WarnNote>Rolled back: v{file.latestVersion} is newer than the version in use.</WarnNote>
+      )}
+      {editing ? (
+        <div className="flex flex-col gap-2.5">
+          <label className="flex flex-col gap-1.5 text-xs font-semibold text-text-muted">
+            New content
+            <Textarea
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={onKeyDown}
+              rows={Math.min(24, Math.max(9, draft.split('\n').length + 1))}
+              className="font-mono text-xs leading-5"
+              spellCheck={false}
+              wrap="off"
+              autoFocus
+            />
+          </label>
+          <Input
+            aria-label="Reason for the change"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="What changed? (optional)"
           />
-          <LoadingButton
-            variant="ghost"
-            size="sm"
-            icon={<Trash2 size={14} />}
-            aria-label={`Delete ${file.fileName}`}
-            title="Delete"
-            onClick={onDelete}
-          />
-        </span>
-      </div>
-
-      {showHistory ? (
-        <ConfigHistory file={file} current={content} />
+          <span className="text-xs text-text-muted">Saving creates v{next}. Servers and apps get it on their next read.</span>
+          <div className="flex gap-2">
+            <LoadingButton
+              size="sm"
+              state={state}
+              loadingText="Saving"
+              successText="Saved"
+              disabled={draft === content}
+              onClick={submit}
+            >
+              Save v{next}
+            </LoadingButton>
+            <LoadingButton
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setDraft(content)
+                setEditing(false)
+              }}
+            >
+              Cancel
+            </LoadingButton>
+          </div>
+        </div>
       ) : (
         <>
-          <Textarea
-            aria-label={`Contents of ${file.fileName}`}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={onKeyDown}
-            rows={Math.min(28, Math.max(12, draft.split('\n').length + 1))}
-            className="font-mono text-xs leading-5"
-            spellCheck={false}
-            wrap="off"
+          <ValueBox
+            label="Content"
+            value={content || '(empty)'}
+            muted={!content}
+            onCopy={() => copyText(content, `the contents of ${file.fileName}`)}
           />
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-text-muted">{draft.split('\n').length} lines</span>
-            {dirty && (
-              <>
-                <Input
-                  aria-label="Reason for the change"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="What changed? (optional)"
-                  className="ml-auto w-64 py-1.5"
-                />
-                <LoadingButton variant="ghost" size="sm" icon={<X size={14} />} onClick={() => setDraft(content)}>
-                  Discard
-                </LoadingButton>
-                <LoadingButton size="sm" state={state} loadingText="Saving" successText="Saved" onClick={submit}>
-                  Save as v{file.latestVersion + 1}
-                </LoadingButton>
-              </>
-            )}
+          <div className="flex flex-wrap gap-2">
+            <LoadingButton size="sm" onClick={() => setEditing(true)}>
+              Edit
+            </LoadingButton>
+            <LoadingButton
+              size="sm"
+              variant="secondary"
+              icon={<Download size={14} />}
+              onClick={() => downloadText(file.fileName.split('/').pop() || file.fileName, content)}
+            >
+              Download
+            </LoadingButton>
+            <LoadingButton
+              size="sm"
+              variant="ghost"
+              className="border border-danger/40 text-danger"
+              aria-label={`Delete ${file.fileName}`}
+              onClick={onDelete}
+            >
+              Delete
+            </LoadingButton>
           </div>
         </>
       )}
-    </div>
+      <VersionList
+        items={versions?.map((v) => {
+          const current = v.version === file.currentVersion
+          return {
+            version: v.version,
+            current,
+            title: formatDateTime(v.createdAt),
+            sub: [formatRelative(v.createdAt), v.createdBy, v.note].filter(Boolean).join(' · '),
+            onRollback: current ? undefined : () => roll(v.version),
+          }
+        })}
+      />
+      {versions && versions.length > 1 && (
+        <button
+          type="button"
+          onClick={() => setComparing(true)}
+          className="flex items-center gap-1.5 self-start text-xs font-semibold text-signal hover:text-signal-strong"
+        >
+          <History size={13} aria-hidden="true" />
+          Compare versions
+        </button>
+      )}
+      <Dialog open={comparing} size="xl" title={`Versions of ${file.fileName}`} onClose={() => setComparing(false)}>
+        {comparing && <ConfigHistory file={file} current={content} />}
+      </Dialog>
+    </>
   )
 }
 
-/** Loads the version in use and shows the editor. */
-export const ConfigFilePanel = ({ file, onDelete }: { file: ConfigFile; onDelete: () => void }) => {
+/** The opened config file, beside the list: loads the version in use and shows it. */
+export const ConfigFilePanel = ({
+  file,
+  env,
+  onDelete,
+  onClose,
+}: {
+  file: ConfigFile
+  env: string
+  onDelete: () => void
+  onClose: () => void
+}) => {
   const { data, isLoading, error } = useConfigContent(file.fileId, null, file.currentVersion)
-  if (isLoading) return <SkeletonText lines={10} />
-  if (error || !data)
-    return (
-      <p className="text-sm text-text-muted">
-        Couldn't open {file.fileName}: {error?.message}
-      </p>
-    )
-  return <ConfigEditor key={`${file.fileId}-${file.currentVersion}`} file={file} content={data.content} onDelete={onDelete} />
+  return (
+    <DetailPanel
+      wide
+      kind={`Config file · ${env}`}
+      title={file.fileName}
+      meta={
+        <span title={formatDateTime(file.updatedAt)}>
+          {configFormat(file.fileName)} · v{file.currentVersion} · {formatBytes(file.sizeBytes)} · updated{' '}
+          {formatRelative(file.updatedAt)}
+          {file.updatedBy && ` by ${file.updatedBy}`}
+        </span>
+      }
+      onClose={onClose}
+    >
+      {isLoading ? (
+        <SkeletonText lines={8} />
+      ) : error || !data ? (
+        <p className="text-sm text-text-muted">
+          Couldn't open {file.fileName}: {error?.message}
+        </p>
+      ) : (
+        <ConfigBody key={`${file.fileId}-${file.currentVersion}`} file={file} content={data.content} onDelete={onDelete} />
+      )}
+    </DetailPanel>
+  )
 }
 
 // ── New file ─────────────────────────────────────────────

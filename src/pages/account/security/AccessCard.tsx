@@ -22,7 +22,8 @@ import type { ReactNode } from 'react'
 import { Badge } from '@/components/Badge'
 import { AccountCard } from '@/pages/account/AccountCard'
 import { PermissionMatrix } from '@/components/PermissionMatrix'
-import { PERMISSION_MATRIX, rowKeys } from '@/constants/permissions'
+import { PERMISSION_MATRIX, SERVER_ACCESS_KEYS, rowKeys } from '@/constants/permissions'
+import { ServerAccessPermissions } from '@/components/ServerAccessPermissions'
 import { currentUserAtom } from '@/store/session'
 import { useTags } from '@/hooks/useTags'
 
@@ -45,7 +46,8 @@ export const AccessCard = ({ className }: { className?: string }) => {
   const { data: tags } = useTags()
   if (!user) return null
 
-  const known = new Set(PERMISSION_MATRIX.flatMap((s) => s.rows.flatMap(rowKeys)))
+  const known = new Set([...PERMISSION_MATRIX.flatMap((s) => s.rows.flatMap(rowKeys)), ...SERVER_ACCESS_KEYS])
+  const hasServerAccess = user.permissions.some((p) => SERVER_ACCESS_KEYS.includes(p))
   // permissions the API grants that this UI doesn't know about yet
   const other = user.permissions.filter((p) => !known.has(p))
   const tagName = (id: number) => tags?.find((t) => t.tagId === id)?.tagName ?? `#${id}`
@@ -106,6 +108,13 @@ export const AccessCard = ({ className }: { className?: string }) => {
           </div>
         )}
       </div>
+
+      {hasServerAccess && (
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-text">Server access</h3>
+          <ServerAccessPermissions selected={user.permissions} readOnly />
+        </div>
+      )}
     </AccountCard>
   )
 }

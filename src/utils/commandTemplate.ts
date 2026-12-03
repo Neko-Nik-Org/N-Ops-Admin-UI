@@ -17,7 +17,7 @@
 
 /**
  * Command templates: parsing `{name:type}` placeholders, checking values by type, matching a typed
- * line against a template, and the save-time checks (V1–V9). Pure functions; the Command library's
+ * line against a template, and the save-time checks (V1–V11). Pure functions; the Command library's
  * tester and New command form use them as a dry run of what the agent checks on a server.
  */
 
@@ -47,7 +47,7 @@ export const parseTemplate = (template: string): TemplatePart[] => {
       let inner = m[1]!
       let name = ''
       const colon = inner.indexOf(':')
-      if (colon > 0) {
+      if (colon >= 0) {
         name = inner.slice(0, colon)
         inner = inner.slice(colon + 1)
       }
@@ -80,9 +80,15 @@ export const checkValue = (p: Extract<TemplatePart, { placeholder: true }>, valu
       return /^[0-9]{1,9}$/.test(value) ? '' : 'Must be a whole number, digits only.'
     case 'path': {
       if (!value.startsWith('/')) return 'Must be an absolute path starting with /.'
-      if (value.includes('..')) return `".." is blocked, so a path can't climb out of where it points.`
+      if (value.length > 4096) return 'Too long: 4096 characters at most.'
       const bad = /[^A-Za-z0-9._/-]/.exec(value)
-      return bad ? `"${describeChar(bad[0])}" isn't allowed in a path.` : ''
+      if (bad) return `"${describeChar(bad[0])}" isn't allowed in a path.`
+      // the trailing slash of a folder is fine; other empty or "." segments hide what the path points to
+      const segs = value.replace(/\/$/, '').split('/').slice(1)
+      if (segs.includes('..')) return `".." is blocked, so a path can't climb out of where it points.`
+      if (value !== '/' && segs.some((seg) => seg === '' || seg === '.')) return 'Write the path plainly: no // or /./ in it.'
+      if (segs.some((seg) => seg.length > 255)) return 'A folder or file name in it is longer than 255 characters.'
+      return ''
     }
     case 'text':
       if (/[\n\r\0]/.test(value)) return `Newlines aren't allowed.`
@@ -298,7 +304,41 @@ const RULES: ReadonlyArray<[code: string, label: string]> = [
   ['V7', 'Not an interactive program'],
   ['V8', "Program can't run arbitrary code"],
   ['V9', 'Not already in the library'],
+  ['V10', 'Value names are plain and unique'],
+  ['V11', 'Within the size limits'],
 ]
+
+/** Size limits for a new command. */
+export const TEMPLATE_MAX_LENGTH = 512
+export const TEMPLATE_MAX_PLACEHOLDERS = 16
+export const DESCRIPTION_MAX_LENGTH = 255
+
+/** Programs that run another program given as their arguments. */
+const WRAPPERS = [
+  'timeout',
+  'nice',
+  'ionice',
+  'nohup',
+  'stdbuf',
+  'setsid',
+  'xargs',
+  'chroot',
+  'nsenter',
+  'unshare',
+  'systemd-run',
+  'runuser',
+  'doas',
+  'pkexec',
+  'flock',
+  'time',
+  'strace',
+  'ltrace',
+  'busybox',
+]
+
+/** Container tools; with one of these sub-commands they run a program inside a container. */
+const CONTAINER_TOOLS = ['docker', 'podman', 'nerdctl', 'kubectl', 'crictl']
+const CONTAINER_RUN = ['exec', 'run', 'debug']
 
 const INTERACTIVE = ['htop', 'vi', 'vim', 'nano', 'less', 'more', 'man', 'screen', 'tmux', 'watch']
 const CODE_RUNNERS = [
@@ -323,7 +363,52 @@ const CODE_RUNNERS = [
   'mysql',
   'psql',
   'curl',
+  'wget',
+  'ksh',
+  'csh',
+  'tcsh',
+  'fish',
+  'ash',
+  'pwsh',
+  'powershell',
+  'lua',
+  'luajit',
+  'tclsh',
+  'expect',
+  'irb',
+  'rscript',
+  'julia',
+  'deno',
+  'bun',
+  'gdb',
+  'ssh',
+  'scp',
+  'rsync',
+  'socat',
+  'nc',
+  'ncat',
+  'tar',
+  'zip',
+  'make',
+  'git',
+  'crontab',
+  'at',
+  'mongo',
+  'mongosh',
+  'redis-cli',
+  'sqlite3',
 ]
+
+/** Program name without its folder and version suffix: `/usr/bin/python3.11` → `python`. */
+const baseProgram = (word: string) => (word.split('/').pop() ?? '').toLowerCase().replace(/[\d.]+$/, '')
+
+const RUNNER_NAMES = new Set(CODE_RUNNERS.map(baseProgram))
+
+/** A template's shape with value names left out, so `{n:int}` and `{lines:int}` compare equal. */
+export const templateShape = (template: string) =>
+  parseTemplate(template)
+    .map((p) => (!p.placeholder ? p.word : p.type === 'enum' ? `{${[...p.choices].sort().join('|')}}` : `{${p.type}}`))
+    .join(' ')
 
 /** Normalised template text (single spaces), used for duplicate checks and saving. */
 export const normaliseTemplate = (template: string) =>
@@ -349,9 +434,10 @@ export const templateRules = (template: string, library: readonly Command[]): Te
   res.V1 = fixedProg
     ? pass
     : ['fail', 'The first word must be a fixed program, never a placeholder. Otherwise anyone could run any program.']
-  res.V2 = /^[A-Za-z0-9._/-]+$/.test(fixedProg)
-    ? pass
-    : ['fail', 'Use a plain program name like journalctl, or an absolute path like /usr/bin/php.']
+  const plainName = /^[A-Za-z0-9._-]+$/.test(fixedProg) && !/^\.+$/.test(fixedProg)
+  const absPath = /^\/[A-Za-z0-9._/-]+$/.test(fixedProg) && !fixedProg.split('/').some((seg) => seg === '.' || seg === '..')
+  res.V2 =
+    plainName || absPath ? pass : ['fail', 'Use a plain program name like journalctl, or an absolute path like /usr/bin/php.']
   const sym = literals.find((p) => /[;|&$`<>()'"\\]/.test(p.word))
   res.V3 = sym
     ? [
@@ -375,14 +461,60 @@ export const templateRules = (template: string, library: readonly Command[]): Te
   res.V6 = badEnum ? ['fail', 'Choices must be plain words (letters, numbers, . _ -), at least two, no repeats.'] : pass
   const interactive = INTERACTIVE.includes(progName) || (progName === 'top' && !literals.some((p) => p.word === '-b'))
   res.V7 = interactive ? ['fail', `${progName} is interactive and needs a real terminal. Use SSH or the built-in views.`] : pass
-  res.V8 =
-    CODE_RUNNERS.includes(progName) && phs.length
-      ? ['warn', `${progName} with a placeholder can run any code or read any file. Prefer SSH for this.`]
-      : pass
-  const text = normaliseTemplate(template)
-  res.V9 = library.some((c) => !c.archived && c.template === text)
-    ? ['fail', 'This exact template is already in the library.']
-    : pass
+  const isRunner = (w: string) => RUNNER_NAMES.has(baseProgram(w))
+  const wrapper = WRAPPERS.includes(baseProgram(fixedProg))
+  // a wrapper's later fixed words may name the program it starts (timeout 5 bash -c …)
+  const runner = isRunner(fixedProg) ? fixedProg : wrapper ? literals.slice(1).find((p) => isRunner(p.word))?.word : undefined
+  const container = CONTAINER_TOOLS.includes(baseProgram(fixedProg)) && literals.some((p) => CONTAINER_RUN.includes(p.word))
+  res.V8 = !phs.length
+    ? pass
+    : runner
+      ? ['warn', `${runner.split('/').pop()} with a placeholder can run any code or read any file. Prefer SSH for this.`]
+      : wrapper
+        ? ['warn', `${progName} runs another program, so a placeholder could choose what runs. Prefer SSH for this.`]
+        : container
+          ? ['warn', `${progName} exec/run starts a program inside a container, often as root. Prefer SSH for this.`]
+          : pass
+
+  const shape = templateShape(template)
+  const dup = library.find((c) => templateShape(c.template) === shape)
+  res.V9 = !dup
+    ? pass
+    : [
+        'fail',
+        dup.archived
+          ? `Same as the archived command "${dup.template}". Archived templates can't be added again.`
+          : dup.template === normaliseTemplate(template)
+            ? 'This exact template is already in the library.'
+            : `Same command as "${dup.template}", only the value names differ.`,
+      ]
+
+  const named = parts.flatMap((p) => {
+    if (!p.placeholder) return []
+    const inner = p.word.slice(1, -1)
+    const colon = inner.indexOf(':')
+    return colon < 0 ? [] : [inner.slice(0, colon)]
+  })
+  const badName = named.find((n) => !/^[A-Za-z_][A-Za-z0-9_]{0,31}$/.test(n))
+  const repeated = named.find((n, i) => named.indexOf(n) !== i)
+  res.V10 =
+    badName !== undefined
+      ? [
+          'fail',
+          badName
+            ? `"${badName}" isn't a valid name. Use letters, numbers and _ (up to 32), starting with a letter.`
+            : 'A placeholder has ":" but no name before it. Write it like {lines:int}.',
+        ]
+      : repeated
+        ? ['fail', `The name "${repeated}" is used twice. Give each value its own name.`]
+        : pass
+
+  res.V11 =
+    template.trim().length > TEMPLATE_MAX_LENGTH
+      ? ['fail', `Too long: ${TEMPLATE_MAX_LENGTH} characters at most.`]
+      : phs.length > TEMPLATE_MAX_PLACEHOLDERS
+        ? ['fail', `Too many placeholders: ${TEMPLATE_MAX_PLACEHOLDERS} at most.`]
+        : pass
 
   return RULES.map(([code, label]) => ({ code, label, state: res[code]![0], message: res[code]![1] }))
 }

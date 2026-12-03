@@ -39,7 +39,26 @@ import {
   updateNote,
 } from '@/api/vaultNotes'
 import { forgetProjectContents, getProjectContents } from '@/api/vaultContents'
+import { forgetProjectExtras } from '@/data/mockVaultExtras'
 import { createVaultProjectAndFind, deleteVaultProject, listVaultProjects, updateVaultProject } from '@/api/vaultProjects'
+import {
+  addCertificate,
+  cancelRequest,
+  deleteFile,
+  deleteSshKey,
+  generateSshKey,
+  importSshKey,
+  listApprovalSecrets,
+  listCertificates,
+  listFiles,
+  listMyRequests,
+  listSshKeys,
+  regenerateSshKey,
+  requestReveal,
+  setFileApproval,
+  setSecretApproval,
+  uploadFile,
+} from '@/api/vaultExtras'
 import {
   addSecretVersion,
   createSecret,
@@ -48,20 +67,27 @@ import {
   importDotenv,
   listSecrets,
   listSecretVersions,
+  listTagSecrets,
   revealSecret,
   rollbackSecret,
   type SecretRef,
 } from '@/api/vaultSecrets'
-import { useSelectedTag, useTags } from '@/hooks/useTags'
+import { useTags } from '@/hooks/useTags'
+import { CERT_WARN_DAYS } from '@/constants/vault'
+import { daysUntil } from '@/utils/vault'
 import { currentUserAtom } from '@/store/session'
+import type { Tag } from '@/types/tag'
 import type {
+  CertificateInput,
+  RevealAction,
+  SshAlgorithm,
+  SshKeyImport,
   ConfigFileInput,
   NoteInput,
   NoteLinkInput,
   SecretInput,
   VaultContainerInput,
   VaultProject,
-  VaultSection,
 } from '@/types/vault'
 
 /** Wraps a mutation function so success refreshes everything under ['vault'] and ['admin'] (audit log, usage). */
@@ -109,33 +135,13 @@ export const useDeleteProject = () =>
   useVaultMutation(async (id: number) => {
     await deleteVaultProject(id)
     forgetProjectContents(id)
+    forgetProjectExtras(id)
   })
 
 // ── Env (secret keys) ───────────────────────────────────────────
 
-/**
- * The tags whose keys to load: the top bar's tag, or every tag the user can see under "All tags".
- * `null` until the tags have loaded.
- */
-const useSecretTagIds = (): number[] | null => {
-  const { tags, selectedTag } = useSelectedTag()
-  if (!tags) return null
-  return selectedTag ? [selectedTag.tagId] : tags.map((t) => t.tagId)
-}
-
 /** The signed-in user's name, stored as `created_by` on each version. */
 const useMyName = () => useAtomValue(currentUserAtom)?.displayName ?? ''
-
-/** A project's keys (live), already narrowed to the top bar's tag. */
-export const useSecrets = (projectId: number | null) => {
-  const tagIds = useSecretTagIds()
-  return useQuery({
-    queryKey: ['vault', 'secrets', projectId, tagIds],
-    queryFn: () => listSecrets(projectId!, tagIds!),
-    enabled: projectId !== null && tagIds !== null,
-    retry: false,
-  })
-}
 
 export const useSecretVersions = (secret: SecretRef | null) =>
   useQuery({
@@ -243,19 +249,117 @@ export const useCreateNoteLink = () =>
 export const useDeleteNoteLink = () =>
   useVaultMutation(({ noteId, shareId }: { noteId: number; shareId: string }) => deleteNoteLink(noteId, shareId))
 
-/** Item counts for a project's folders; Env and Conf follow the top bar's tag, Notes have none. */
-export const useSectionCounts = (projectId: number | null): Partial<Record<VaultSection, number>> => {
-  const { selectedTag } = useSelectedTag()
-  const byTag = <T extends { tagId: number }>(items?: T[]) =>
-    items && (selectedTag ? items.filter((i) => i.tagId === selectedTag.tagId) : items).length
-  const { data: secrets } = useSecrets(projectId)
-  const { data: configs } = useConfigs(projectId)
-  const { data: notes } = useNotes(projectId)
-  return { env: byTag(secrets), conf: byTag(configs), notes: notes?.length }
-}
-
 /** Vault project names by id; falls back to "#id". */
 export const useProjectName = () => {
   const { data: projects } = useVaultProjects()
   return (id: number) => projects?.find((p) => p.projectId === id)?.projectName ?? `#${id}`
+}
+
+// ── Environments ─────────────────────────────────────────
+
+/**
+ * A project's environments: the tags it was set up with, in that order, that the user can see; or
+ * every visible tag for a project made before environments were picked. `undefined` while tags load.
+ */
+export const useProjectEnvironments = (project: VaultProject | null): Tag[] | undefined => {
+  const { data: tags } = useTags()
+  if (!tags || !project) return undefined
+  if (!project.environments) return tags
+  return project.environments.flatMap((id) => tags.filter((t) => t.tagId === id))
+}
+
+/** One environment's variables (live), sorted by name. */
+export const useEnvSecrets = (projectId: number, tagId: number | null) =>
+  useQuery({
+    queryKey: ['vault', 'secrets', projectId, [tagId]],
+    queryFn: async () => (await listTagSecrets(projectId, tagId!)).sort((a, b) => a.name.localeCompare(b.name)),
+    enabled: tagId !== null,
+    retry: false,
+  })
+
+/** A project's variables across the given environments, for counts. */
+export const useProjectSecrets = (projectId: number, tagIds: readonly number[] | undefined) =>
+  useQuery({
+    queryKey: ['vault', 'secrets', projectId, tagIds],
+    queryFn: () => listSecrets(projectId, tagIds!),
+    enabled: !!tagIds,
+    retry: false,
+  })
+
+// ── Mock-only parts of the Vault ─────────────────────────────────────────
+
+/** Org-wide files. */
+export const useFiles = () => useQuery({ queryKey: ['vault', 'files'], queryFn: listFiles })
+export const useUploadFile = () => useVaultMutation((input: Parameters<typeof uploadFile>[0]) => uploadFile(input))
+export const useDeleteFile = () => useVaultMutation((fileId: number) => deleteFile(fileId))
+export const useSetFileApproval = () =>
+  useVaultMutation(({ fileId, on }: { fileId: number; on: boolean }) => setFileApproval(fileId, on))
+
+/** Org-wide SSH keys. */
+export const useSshKeys = () => useQuery({ queryKey: ['vault', 'ssh'], queryFn: listSshKeys })
+export const useGenerateSshKey = () =>
+  useVaultMutation(({ name, algorithm }: { name: string; algorithm: SshAlgorithm }) => generateSshKey({ name, algorithm }))
+export const useImportSshKey = () => useVaultMutation((input: SshKeyImport) => importSshKey(input))
+export const useRegenerateSshKey = () => useVaultMutation((keyId: number) => regenerateSshKey(keyId))
+export const useDeleteSshKey = () => useVaultMutation((keyId: number) => deleteSshKey(keyId))
+
+export const useCertificates = (projectId: number) =>
+  useQuery({ queryKey: ['vault', 'certs', projectId], queryFn: () => listCertificates(projectId) })
+export const useAddCertificate = () =>
+  useVaultMutation(({ projectId, input }: { projectId: number; input: CertificateInput }) => addCertificate(projectId, input))
+
+/** Variables that need approval to reveal or copy. */
+export const useApprovalSecrets = () => {
+  const { data } = useQuery({ queryKey: ['vault', 'approval-secrets'], queryFn: listApprovalSecrets })
+  return new Set(data ?? [])
+}
+export const useSetSecretApproval = () =>
+  useVaultMutation(({ secretId, name, on }: { secretId: number; name: string; on: boolean }) =>
+    setSecretApproval(secretId, name, on),
+  )
+
+/** The signed-in user's open reveal requests, by item ref. */
+export const useMyRequests = () => {
+  const { data } = useQuery({ queryKey: ['vault', 'requests'], queryFn: listMyRequests })
+  return new Map((data ?? []).map((r) => [r.itemRef, r]))
+}
+export const useRequestReveal = () =>
+  useVaultMutation((input: { itemRef: string; itemName: string; action: RevealAction; reason: string; minutes: 10 | 60 }) =>
+    requestReveal(input),
+  )
+export const useCancelRequest = () => useVaultMutation((requestId: number) => cancelRequest(requestId))
+
+// ── Reveal access and summaries ─────────────────────────────────────────
+
+/** Whether the user may read an item now: no approval needed, or an approved request still open. */
+export const useRevealAccess = () => {
+  const requests = useMyRequests()
+  return (itemRef: string, needsApproval: boolean) => {
+    const r = requests.get(itemRef)
+    const open = r?.status === 'approved' && !!r.openUntil && Date.parse(r.openUntil) > Date.now()
+    return { allowed: !needsApproval || open, pending: r?.status === 'pending', open, request: r }
+  }
+}
+
+/** The soonest-expiring active certificate of a project, in days, if one runs out within the warning window. */
+export const useExpiringCert = (projectId: number) => {
+  const certs = useCertificates(projectId).data
+  return (certs ?? [])
+    .filter((c) => c.status === 'Active')
+    .map((c) => daysUntil(c.validTo))
+    .filter((d) => d <= CERT_WARN_DAYS)
+    .sort((a, b) => a - b)[0]
+}
+
+/** Adds a variable at v1 and, when asked, marks it as needing approval to reveal. */
+export const useCreateVariable = () => {
+  const by = useMyName()
+  return useVaultMutation(
+    async ({ projectId, input, needsApproval }: { projectId: number; input: SecretInput; needsApproval: boolean }) => {
+      await createSecret(projectId, input, by)
+      if (!needsApproval) return
+      const made = (await listTagSecrets(projectId, input.tagId)).find((s) => s.name === input.name)
+      if (made) await setSecretApproval(made.secretId, made.name, true)
+    },
+  )
 }

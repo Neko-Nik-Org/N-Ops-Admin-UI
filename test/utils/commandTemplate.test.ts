@@ -56,6 +56,18 @@ describe('checkValue', () => {
     expect(checkValue(ph('x {t:text}', 1), '--help')).toMatch(/option/)
     expect(checkValue(ph('x {t:text}', 1), '')).toMatch(/Empty/)
   })
+
+  it('checks {path} values segment by segment and limits their length', () => {
+    const path = ph('x {path}', 1)
+    expect(checkValue(path, '/opt/my..backup')).toBe('')
+    expect(checkValue(path, '/var/www/')).toBe('')
+    expect(checkValue(path, '/')).toBe('')
+    expect(checkValue(path, '/var/www/..')).toMatch(/".." is blocked/)
+    expect(checkValue(path, '/var//www')).toMatch(/no \/\/ or \/\.\//)
+    expect(checkValue(path, '/var/./www')).toMatch(/no \/\/ or \/\.\//)
+    expect(checkValue(path, `/${'a'.repeat(256)}`)).toMatch(/255/)
+    expect(checkValue(path, `/${Array.from({ length: 1400 }, () => 'abc').join('/')}`)).toMatch(/4096/)
+  })
 })
 
 describe('tokenizeLine / matchLine', () => {
@@ -122,5 +134,49 @@ describe('templateRules', () => {
     expect(state('top -b').V7).toBe('pass')
     expect(state('python3 {t:text}').V8).toBe('warn')
     expect(state('df   -h').V9).toBe('fail')
+  })
+
+  it('accepts only plain names or absolute paths as the program', () => {
+    expect(state('/usr/bin/php -v').V2).toBe('pass')
+    expect(state('redis-cli ping').V2).toBe('pass')
+    for (const t of ['./run.sh', '../../bin/x', 'bin/tool', '/usr/../bin/x', '/usr/./bin/x', '..'])
+      expect(state(t).V2, t).toBe('fail')
+  })
+
+  it('treats renamed values and archived commands as duplicates', () => {
+    expect(state('tail -n {n:int} {file:path}').V9).toBe('fail')
+    expect(state('systemctl {verb:restart|start|stop} {svc:string}').V9).toBe('fail')
+    expect(state('tail -n {n:int}').V9).toBe('pass')
+    commandDb.commands.find((c) => c.commandId === 11)!.archived = true
+    expect(state('postsuper -d {id:string}').V9).toBe('fail')
+    resetCommandMock()
+  })
+
+  it('needs plain, unique value names', () => {
+    expect(state('cp {src:path} {dst:path}').V10).toBe('pass')
+    expect(state('cp {path} {path}').V10).toBe('pass')
+    expect(state('cp {p:path} {p:path}').V10).toBe('fail')
+    expect(state('ls {na$me:int}').V10).toBe('fail')
+    expect(state('ls {a.b:string}').V10).toBe('fail')
+    expect(state('ls {1st:int}').V10).toBe('fail')
+    expect(state('ls {:int}').V10).toBe('fail')
+    expect(state('ls {:int}').V5).toBe('pass')
+  })
+
+  it('limits the template size', () => {
+    expect(state(`echo ${'a'.repeat(600)}`).V11).toBe('fail')
+    expect(state(`echo ${Array.from({ length: 17 }, (_, i) => `{v${i}:int}`).join(' ')}`).V11).toBe('fail')
+    expect(state(`echo ${Array.from({ length: 16 }, (_, i) => `{v${i}:int}`).join(' ')}`).V11).toBe('pass')
+  })
+
+  it('warns on wrappers, container exec and more code runners', () => {
+    expect(state('timeout {n:int} bash -c {c:text}').V8).toBe('warn')
+    expect(state('nice -n 5 {p:path}').V8).toBe('warn')
+    expect(state('docker exec {c:string} ls').V8).toBe('warn')
+    expect(state('docker logs {c:string}').V8).toBe('pass')
+    expect(state('/usr/bin/python3.11 {t:text}').V8).toBe('warn')
+    expect(state('ssh {host:string} uptime').V8).toBe('warn')
+    expect(state('ls /opt/git {p:path}').V8).toBe('pass')
+    expect(state('timeout 5 uptime').V8).toBe('pass')
   })
 })

@@ -18,7 +18,8 @@
 /**
  * Every permission a role can grant, grouped for the role editor, plus the audit log's
  * action types. The tag:*, user:*, user:invite:*, user:role:*, policy:ar:*, vault:project:* and vault:keys:* permissions exist in the API
- * today (docs/Permissions.md); the rest are the planned ones from the admin modules.
+ * today (API_PERMISSIONS, docs/Permissions.md); the rest are the planned ones from the admin modules and the
+ * Command & SSH Access Rules (server access, server policies, command library).
  */
 
 /** A group of related permissions shown together in the role editor. */
@@ -26,6 +27,64 @@ export interface PermissionGroup {
   label: string
   permissions: ReadonlyArray<{ key: string; label: string }>
 }
+
+/** The server modules a role gets None / View / Manage on, saved as `<id>:read` and `<id>:write`. */
+export const SERVER_MODULES: ReadonlyArray<{ id: string; label: string; hint: string }> = [
+  { id: 'files', label: 'Files', hint: 'Browse, upload and edit files' },
+  { id: 'logs', label: 'Logs', hint: 'Read journald and log files' },
+  { id: 'processes', label: 'Processes', hint: 'List and signal processes' },
+  { id: 'services', label: 'Services', hint: 'Start, stop and restart services' },
+  { id: 'cron', label: 'Cron jobs', hint: 'See and change scheduled jobs' },
+  { id: 'firewall', label: 'Firewall', hint: 'See and change firewall rules' },
+  { id: 'sshkeys', label: 'SSH keys', hint: 'See and change authorized keys' },
+  { id: 'containers', label: 'Containers', hint: 'List and control containers' },
+]
+
+/** Server access switches shown above the module levels in the role editor. */
+export const SERVER_ACCESS_SWITCHES: ReadonlyArray<{ key: string; label: string; hint: string }> = [
+  { key: 'commands:run', label: 'Run library commands', hint: "Run commands the server's policy allows." },
+  { key: 'ssh:connect', label: 'Open SSH sessions', hint: "Open a terminal, as one of the role's Linux users." },
+  { key: 'metrics:read', label: 'See server metrics', hint: 'CPU, memory, disk and network charts.' },
+]
+
+/** Every server access key: the switches plus each module's read and write. */
+export const SERVER_ACCESS_KEYS: readonly string[] = [
+  ...SERVER_ACCESS_SWITCHES.map((s) => s.key),
+  ...SERVER_MODULES.flatMap((m) => [`${m.id}:read`, `${m.id}:write`]),
+]
+
+/**
+ * The permissions the Main API hands out today (`ALL_AVAILABLE_PERMISSIONS` in src/utils/initial.rs).
+ * An org owner holds all of them. Everything else here is planned.
+ */
+export const API_PERMISSIONS: readonly string[] = [
+  'tag:create',
+  'tag:edit',
+  'tag:delete',
+  'user:role:view',
+  'user:role:create',
+  'user:role:edit',
+  'user:role:delete',
+  'vault:project:view',
+  'vault:project:create',
+  'vault:project:edit',
+  'vault:project:delete',
+  'user:view',
+  'user:create',
+  'user:edit',
+  'user:delete',
+  'policy:ar:view',
+  'policy:ar:create',
+  'policy:ar:edit',
+  'policy:ar:delete',
+  'user:invite:view',
+  'user:invite:create',
+  'user:invite:delete',
+  'vault:keys:view',
+  'vault:keys:create',
+  'vault:keys:edit',
+  'vault:keys:delete',
+]
 
 /**
  * Permissions in display order. Keys match the Main API (docs/Permissions.md and the
@@ -103,8 +162,27 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
     permissions: [
       { key: 'server:view', label: 'View servers' },
       { key: 'server:manage', label: 'Add, edit and remove servers' },
-      { key: 'server:ssh', label: 'Open SSH sessions' },
-      { key: 'server:exec', label: 'Run remote commands' },
+    ],
+  },
+  {
+    label: 'Server access',
+    permissions: [
+      { key: 'commands:run', label: 'Run library commands' },
+      { key: 'ssh:connect', label: 'Open SSH sessions' },
+      { key: 'metrics:read', label: 'See server metrics' },
+      ...SERVER_MODULES.flatMap((m) => [
+        { key: `${m.id}:read`, label: `View ${m.label.toLowerCase()}` },
+        { key: `${m.id}:write`, label: `Manage ${m.label.toLowerCase()}` },
+      ]),
+    ],
+  },
+  {
+    label: 'Server policies and commands',
+    permissions: [
+      { key: 'policy:server:create', label: 'Create server policies' },
+      { key: 'policy:server:edit', label: 'Edit server policies' },
+      { key: 'policy:server:delete', label: 'Delete server policies' },
+      { key: 'command:manage', label: 'Add and archive library commands' },
     ],
   },
   {
@@ -151,7 +229,10 @@ export interface PermissionSection {
   rows: readonly PermissionRow[]
 }
 
-/** The permissions laid out as the role editor's matrix. Covers every key in PERMISSION_GROUPS. */
+/**
+ * The permissions laid out as the role editor's matrix. Covers every key in PERMISSION_GROUPS
+ * except the server access ones (SERVER_ACCESS_KEYS), which have their own None / View / Manage card.
+ */
 export const PERMISSION_MATRIX: readonly PermissionSection[] = [
   {
     label: 'Admin management',
@@ -185,12 +266,18 @@ export const PERMISSION_MATRIX: readonly PermissionSection[] = [
       {
         label: 'Servers',
         actions: { view: 'server:view' },
-        more: [
-          { key: 'server:manage', label: 'Manage' },
-          { key: 'server:ssh', label: 'SSH' },
-          { key: 'server:exec', label: 'Run commands' },
-        ],
+        more: [{ key: 'server:manage', label: 'Manage' }],
       },
+    ],
+  },
+  {
+    label: 'Server access rules',
+    rows: [
+      {
+        label: 'Server policies',
+        actions: { create: 'policy:server:create', edit: 'policy:server:edit', delete: 'policy:server:delete' },
+      },
+      { label: 'Command library', actions: {}, more: [{ key: 'command:manage', label: 'Add and archive' }] },
     ],
   },
   {
@@ -316,6 +403,16 @@ export const OUT_OF_SCOPE = 'This role has permissions or tags your own role lac
 
 /** Shown on a disabled Edit button. */
 export const NO_ROLE_EDIT = 'Editing roles needs the “Edit roles” permission (user:role:edit), which your role doesn’t have.'
+
+/** Shown on the command library's disabled add / archive controls. */
+export const NO_COMMAND_MANAGE =
+  'Only org admins can add or archive commands. It needs the “Add and archive library commands” permission (command:manage).'
+
+/** Shown on a server policy's disabled create / edit / delete controls. */
+export const noServerPolicy = (action: 'create' | 'edit' | 'delete') =>
+  `${action === 'create' ? 'Creating' : action === 'edit' ? 'Editing' : 'Deleting'} server policies needs the “${
+    action === 'create' ? 'Create' : action === 'edit' ? 'Edit' : 'Delete'
+  } server policies” permission (policy:server:${action}), which your role doesn’t have.`
 
 /** Shown on a disabled Edit button. */
 export const NO_POLICY_EDIT =
