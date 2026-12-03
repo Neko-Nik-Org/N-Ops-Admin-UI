@@ -52,7 +52,7 @@ export type PlaceholderType = 'string' | 'int' | 'path' | 'text' | 'enum'
 export type TemplatePart =
   { word: string; placeholder: false } | { word: string; placeholder: true; name: string; type: string; choices: string[] }
 
-/** One save-time check (V1–V9) on a new template. */
+/** One save-time check (V1–V11) on a new template. */
 export interface TemplateRule {
   code: string
   label: string

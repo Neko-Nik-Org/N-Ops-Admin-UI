@@ -60,11 +60,15 @@ const loaders = {
   OverviewPage: () => import('@/pages/overview'),
   SecuritySetupPage: () => import('@/pages/auth/securitySetup'),
   SuperAdminShell: () => import('@/pages/superAdmin/SuperAdminShell'),
+  ApprovalsPage: () => import('@/pages/approvals'),
   ServerPoliciesPage: () => import('@/pages/serverPolicies/list'),
   ServerPolicyDetailPage: () => import('@/pages/serverPolicies/details'),
   TagsPage: () => import('@/pages/admin/tags'),
   TwoFactorPage: () => import('@/pages/auth/twoFactor'),
   VaultPage: () => import('@/pages/vault'),
+  VaultFilesPage: () => import('@/pages/vault/files'),
+  VaultSshPage: () => import('@/pages/vault/ssh'),
+  MyVaultPage: () => import('@/pages/myVault'),
   WorkflowDetailPage: () => import('@/pages/workflows/details'),
   WorkflowsPage: () => import('@/pages/workflows/list'),
 }
@@ -106,11 +110,15 @@ export const SuperAdminShell = page(loaders.SuperAdminShell, 'SuperAdminShell')
 export const OrganizationsPage = page(loaders.OrganizationsPage, 'OrganizationsPage')
 export const OrganizationDetailPage = page(loaders.OrganizationDetailPage, 'OrganizationDetailPage')
 export const OrganizationFormPage = page(loaders.OrganizationFormPage, 'OrganizationFormPage')
+export const ApprovalsPage = page(loaders.ApprovalsPage, 'ApprovalsPage')
 export const ServerPoliciesPage = page(loaders.ServerPoliciesPage, 'ServerPoliciesPage')
 export const ServerPolicyDetailPage = page(loaders.ServerPolicyDetailPage, 'ServerPolicyDetailPage')
 export const TagsPage = page(loaders.TagsPage, 'TagsPage')
 export const TwoFactorPage = page(loaders.TwoFactorPage, 'TwoFactorPage')
 export const VaultPage = page(loaders.VaultPage, 'VaultPage')
+export const VaultFilesPage = page(loaders.VaultFilesPage, 'VaultFilesPage')
+export const VaultSshPage = page(loaders.VaultSshPage, 'VaultSshPage')
+export const MyVaultPage = page(loaders.MyVaultPage, 'MyVaultPage')
 export const WorkflowDetailPage = page(loaders.WorkflowDetailPage, 'WorkflowDetailPage')
 export const WorkflowsPage = page(loaders.WorkflowsPage, 'WorkflowsPage')
 
@@ -147,10 +155,14 @@ const ROUTE_LOADERS: Array<[pattern: string, load: () => Promise<unknown>]> = [
   [ROUTES.workflows, loaders.WorkflowsPage],
   [ROUTES.serverPolicy, loaders.ServerPolicyDetailPage],
   [ROUTES.serverPolicies, loaders.ServerPoliciesPage],
+  [ROUTES.approvals, loaders.ApprovalsPage],
   [ROUTES.commandLibrary, loaders.CommandLibraryPage],
+  [ROUTES.vaultFiles, loaders.VaultFilesPage],
+  [ROUTES.vaultSsh, loaders.VaultSshPage],
   [ROUTES.vaultSection, loaders.VaultPage],
   [ROUTES.vaultProject, loaders.VaultPage],
   [ROUTES.vault, loaders.VaultPage],
+  [ROUTES.myVault, loaders.MyVaultPage],
   [ROUTES.accountProfile, loaders.AccountProfilePage],
   [ROUTES.accountSecurity, loaders.AccountSecurityPage],
   [ROUTES.accountOrganization, loaders.AccountOrganizationPage],

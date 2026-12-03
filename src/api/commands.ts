@@ -26,7 +26,7 @@ import { db as adminDb, recordAudit } from '@/data/mockAdmin'
 import { clone, mockDelay, notFound } from '@/data/mockBackend'
 import { commandDb } from '@/data/mockCommands'
 import type { Command, CommandInput } from '@/types/command'
-import { normaliseTemplate, templateRules } from '@/utils/commandTemplate'
+import { DESCRIPTION_MAX_LENGTH, normaliseTemplate, templateRules } from '@/utils/commandTemplate'
 
 const findCommand = (commandId: number) => commandDb.commands.find((c) => c.commandId === commandId) ?? notFound('command')
 
@@ -45,6 +45,8 @@ export const createCommand = async (input: CommandInput): Promise<Command> => {
   const failing = templateRules(input.template, commandDb.commands).find((r) => r.state === 'fail')
   if (failing) throw new Error(failing.message)
   if (!input.description.trim()) throw new Error('Add a short description.')
+  if (input.description.trim().length > DESCRIPTION_MAX_LENGTH)
+    throw new Error(`The description is too long: ${DESCRIPTION_MAX_LENGTH} characters at most.`)
   const command: Command = {
     commandId: commandDb.nextId++,
     template: normaliseTemplate(input.template),
@@ -65,6 +67,8 @@ export const updateCommandDescription = async (commandId: number, description: s
   const c = findCommand(commandId)
   if (c.source !== 'custom' || c.archived) throw new Error("This command can't be changed.")
   if (!description.trim()) throw new Error('The description is required.')
+  if (description.trim().length > DESCRIPTION_MAX_LENGTH)
+    throw new Error(`The description is too long: ${DESCRIPTION_MAX_LENGTH} characters at most.`)
   c.description = description.trim()
   recordAudit('command.update', 'command', c.template, 'Description changed')
   return clone(c)

@@ -21,12 +21,14 @@
  * what each role ends up with.
  */
 
-import { Terminal, Activity } from 'lucide-react'
+import { Activity, Pencil, Terminal, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import { Badge } from '@/components/Badge'
 import { LoadingButton } from '@/components/LoadingButton'
+import { noServerPolicy } from '@/constants/permissions'
+import { useHasPlannedPermissions } from '@/hooks/usePermissions'
 import { PageHeader } from '@/components/PageHeader'
 import { PageToolbar } from '@/components/PageToolbar'
 import { Switch } from '@/components/form/Switch'
@@ -35,11 +37,13 @@ import { ROUTES } from '@/constants/routes'
 import { POLICY_MODULES, POLICY_PRESETS } from '@/constants/serverPolicy'
 import { useCommands } from '@/hooks/useCommands'
 import { useSaveServerPolicy, useServerPolicy } from '@/hooks/useServerPolicies'
+import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning'
 import type { ServerPolicy, ServerPolicySettings } from '@/types/serverPolicy'
 import { cn } from '@/utils/cn'
-import { applyPreset, currentPreset, presetName } from '@/utils/serverPolicy'
+import { applyPreset, currentPreset, policyIssues, presetName } from '@/utils/serverPolicy'
 import { CommandsSection } from './CommandsSection'
 import { ModuleCard } from './ModuleCard'
+import { DeletePolicyDialog, EditPolicyBasicsDialog } from './PolicyAdminDialogs'
 import { PolicyAside } from './PolicyAside'
 
 const settingsOf = ({
@@ -71,15 +75,23 @@ const crumbs = (name: string) => [{ label: 'Policies', to: ROUTES.serverPolicies
 const PolicyEditor = ({ policy }: { policy: ServerPolicy }) => {
   const saved = settingsOf(policy)
   const [draft, setDraft] = useState(saved)
-  const [open, setOpen] = useState<Record<string, boolean>>({ files: true, logs: true, services: true })
+  // accordion: at most one module card is open at a time
+  const [open, setOpen] = useState<string | null>('files')
+  const [dialog, setDialog] = useState<'basics' | 'delete' | null>(null)
+  const navigate = useNavigate()
   const { data: library } = useCommands()
   const save = useSaveServerPolicy()
   const commands = (library ?? []).filter((c) => !c.archived)
   const dirty = !same(draft, saved)
+  useUnsavedChangesWarning(dirty)
   const preset = currentPreset(draft)
+  const issue = policyIssues(draft)[0]
   const change = (next: Partial<ServerPolicySettings>) => setDraft((d) => ({ ...d, ...next }))
+  const canEdit = useHasPlannedPermissions('policy:server:edit')
+  const canDelete = useHasPlannedPermissions('policy:server:delete')
 
   const onSave = async () => {
+    if (issue) return
     try {
       await save.mutateAsync({ policyId: policy.policyId, settings: draft })
       toast.success(`Saved ${policy.name}.`)
@@ -90,12 +102,54 @@ const PolicyEditor = ({ policy }: { policy: ServerPolicy }) => {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageToolbar crumbs={crumbs(policy.name)} back={ROUTES.serverPolicies} />
+      <PageToolbar
+        crumbs={crumbs(policy.name)}
+        back={ROUTES.serverPolicies}
+        actions={
+          <>
+            <LoadingButton
+              size="sm"
+              variant="secondary"
+              icon={<Pencil size={14} />}
+              onClick={() => setDialog('basics')}
+              disabled={!canEdit}
+              title={canEdit ? undefined : noServerPolicy('edit')}
+            >
+              Edit name and tag
+            </LoadingButton>
+            <LoadingButton
+              size="sm"
+              variant="ghost"
+              className="text-danger"
+              icon={<Trash2 size={14} />}
+              onClick={() => setDialog('delete')}
+              disabled={!canDelete}
+              title={canDelete ? undefined : noServerPolicy('delete')}
+            >
+              Delete
+            </LoadingButton>
+          </>
+        }
+      />
+      <EditPolicyBasicsDialog policy={policy} open={dialog === 'basics'} onClose={() => setDialog(null)} />
+      <DeletePolicyDialog
+        policy={policy}
+        open={dialog === 'delete'}
+        onClose={() => setDialog(null)}
+        onDeleted={() => navigate(ROUTES.serverPolicies)}
+      />
 
       <PageHeader title={policy.name} />
 
+      {!canEdit && (
+        <p role="note" className="rounded-lg border border-border bg-surface-raised px-4 py-3 text-sm text-text-muted">
+          You can look but not change this policy. {noServerPolicy('edit')}
+        </p>
+      )}
+
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-4">
+        {/* a disabled fieldset turns every control inside it off when the role can’t edit; every module then shows open */}
+        <fieldset disabled={!canEdit} className="flex min-w-0 flex-col gap-4">
           <section id="sec-presets" aria-labelledby="sec-presets-title" className="scroll-mt-20 flex flex-col gap-3">
             <div className="flex items-baseline justify-between gap-3">
               <h2 id="sec-presets-title" className="font-semibold text-text">
@@ -217,29 +271,40 @@ const PolicyEditor = ({ policy }: { policy: ServerPolicy }) => {
               key={m.key}
               module={m}
               draft={draft}
-              open={!!open[m.key]}
-              onToggle={() => setOpen((o) => ({ ...o, [m.key]: !o[m.key] }))}
+              open={!canEdit || open === m.key}
+              onToggle={() => setOpen((o) => (o === m.key ? null : m.key))}
               onChange={change}
             />
           ))}
-        </div>
+        </fieldset>
 
         <PolicyAside draft={draft} commands={commands} tagId={policy.tagId} />
       </div>
 
       {/* stays in view at the bottom while scrolling the long page */}
-      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-2 rounded-xl border border-border bg-surface-raised/95 px-4 py-3 shadow-lg backdrop-blur">
-        <span role="status" className={cn('mr-auto flex items-center gap-1.5 text-xs', dirty ? 'text-warning' : 'text-signal')}>
-          <span aria-hidden="true" className={cn('size-1.5 rounded-full', dirty ? 'bg-warning' : 'bg-signal')} />
-          {dirty ? 'Unsaved changes' : 'Saved'}
-        </span>
-        <LoadingButton variant="secondary" disabled={!dirty || save.isPending} onClick={() => setDraft(saved)}>
-          Discard
-        </LoadingButton>
-        <LoadingButton disabled={!dirty} loading={save.isPending} onClick={onSave}>
-          Save policy
-        </LoadingButton>
-      </div>
+      {canEdit && (
+        <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-end gap-2 rounded-xl border border-border bg-surface-raised/95 px-4 py-3 shadow-lg backdrop-blur">
+          <span
+            role="status"
+            className={cn(
+              'mr-auto flex items-center gap-1.5 text-xs',
+              dirty && issue ? 'text-danger' : dirty ? 'text-warning' : 'text-signal',
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className={cn('size-1.5 shrink-0 rounded-full', dirty && issue ? 'bg-danger' : dirty ? 'bg-warning' : 'bg-signal')}
+            />
+            {dirty && issue ? `Can't save: ${issue.message}` : dirty ? 'Unsaved changes' : 'Saved'}
+          </span>
+          <LoadingButton variant="secondary" disabled={!dirty || save.isPending} onClick={() => setDraft(saved)}>
+            Discard
+          </LoadingButton>
+          <LoadingButton disabled={!dirty || !!issue} loading={save.isPending} onClick={onSave}>
+            Save policy
+          </LoadingButton>
+        </div>
+      )}
     </div>
   )
 }

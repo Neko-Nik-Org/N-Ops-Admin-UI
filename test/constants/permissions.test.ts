@@ -16,12 +16,27 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { ALL_PERMISSIONS, PERMISSION_MATRIX, rowKeys } from '@/constants/permissions'
+import { ALL_PERMISSIONS, API_PERMISSIONS, PERMISSION_MATRIX, SERVER_ACCESS_KEYS, rowKeys } from '@/constants/permissions'
 
 describe('PERMISSION_MATRIX', () => {
-  it('lays out every permission exactly once', () => {
-    const keys = PERMISSION_MATRIX.flatMap((s) => s.rows.flatMap(rowKeys))
+  it('lays out every permission exactly once, with server access on its own card', () => {
+    const keys = [...PERMISSION_MATRIX.flatMap((s) => s.rows.flatMap(rowKeys)), ...SERVER_ACCESS_KEYS]
     expect(new Set(keys).size).toBe(keys.length)
     expect([...keys].sort()).toEqual([...ALL_PERMISSIONS].sort())
+  })
+})
+
+describe('server access permissions', () => {
+  it('has the rules PDF keys: commands:run, ssh:connect, metrics:read and read/write per module', () => {
+    expect(SERVER_ACCESS_KEYS).toEqual(
+      expect.arrayContaining(['commands:run', 'ssh:connect', 'metrics:read', 'files:read', 'files:write', 'containers:write']),
+    )
+    for (const m of ['files', 'logs', 'processes', 'services', 'cron', 'firewall', 'sshkeys', 'containers'])
+      expect(SERVER_ACCESS_KEYS).toEqual(expect.arrayContaining([`${m}:read`, `${m}:write`]))
+  })
+
+  it('lists only real permissions as the API ones', () => {
+    expect(API_PERMISSIONS).toHaveLength(26)
+    for (const p of API_PERMISSIONS) expect(ALL_PERMISSIONS).toContain(p)
   })
 })

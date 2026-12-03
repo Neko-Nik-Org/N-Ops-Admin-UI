@@ -23,6 +23,7 @@
 import { db as adminDb } from '@/data/mockAdmin'
 import { mockDelay } from '@/data/mockBackend'
 import { vaultDb } from '@/data/mockVault'
+import { vaultExtrasDb } from '@/data/mockVaultExtras'
 import { countSecrets } from './vaultSecrets'
 
 /**
@@ -43,6 +44,7 @@ export const getProjectContents = async (projectId: number, tagIds: readonly num
     secrets,
     configs: vaultDb.configs.filter((c) => c.projectId === projectId).length,
     notes: vaultDb.notes.filter((n) => n.projectId === projectId).length,
+    certs: vaultExtrasDb.projects[projectId]?.certs.length ?? 0,
   }
 }
 

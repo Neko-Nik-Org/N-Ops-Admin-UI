@@ -25,6 +25,7 @@ import { Badge } from '@/components/Badge'
 import { ALL_PERMISSIONS } from '@/constants/permissions'
 import { useTags } from '@/hooks/useTags'
 import { PermissionMatrix } from '@/components/PermissionMatrix'
+import { ServerAccessPermissions } from '@/components/ServerAccessPermissions'
 import { type Role } from '@/types/role'
 
 /** The delete confirmation's text. */
@@ -84,6 +85,14 @@ export const RoleDetails = ({ role }: { role: Role }) => {
       <section className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface-raised p-5">
         <h2 className="text-sm font-semibold text-text">Permissions · {role.permissions.length} granted</h2>
         <PermissionMatrix selected={role.permissions} readOnly />
+      </section>
+
+      <section
+        aria-label="Server access"
+        className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface-raised p-5"
+      >
+        <h2 className="text-sm font-semibold text-text">Server access</h2>
+        <ServerAccessPermissions selected={role.permissions} readOnly />
       </section>
     </div>
   )

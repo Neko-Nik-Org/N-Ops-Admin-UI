@@ -65,11 +65,15 @@ import {
   TagsPage,
   TwoFactorPage,
   VaultPage,
+  VaultFilesPage,
+  VaultSshPage,
+  MyVaultPage,
   WorkflowDetailPage,
   WorkflowsPage,
   CommandLibraryPage,
   ServerPoliciesPage,
   ServerPolicyDetailPage,
+  ApprovalsPage,
 } from './lazyPages'
 import { AuthPageSkeleton } from '@/pages/auth/AuthShell/AuthPageSkeleton'
 
@@ -87,6 +91,10 @@ const BUILT_PAGES: Partial<Record<string, ReactNode>> = {
   [ROUTES.workflows]: <WorkflowsPage />,
   [ROUTES.serverPolicies]: <ServerPoliciesPage />,
   [ROUTES.commandLibrary]: <CommandLibraryPage />,
+  [ROUTES.vaultFiles]: <VaultFilesPage />,
+  [ROUTES.vaultSsh]: <VaultSshPage />,
+  [ROUTES.myVault]: <MyVaultPage />,
+  [ROUTES.approvals]: <ApprovalsPage />,
 }
 
 /** Router-level effects that need the current location. */
@@ -165,7 +173,7 @@ export const AppRouter = () => {
             {APP_PAGES.filter(({ path }) => path !== ROUTES.vault).map(({ path, title }) => (
               <Route key={path} path={path} element={BUILT_PAGES[path] ?? <ComingSoonPage title={title} />} />
             ))}
-            {/* Vault: a file explorer whose URL is the open folder; older Vault URLs go to its root */}
+            {/* Vault: home, a project and its sections; older Vault URLs go to its home */}
             <Route path={ROUTES.vault} element={<VaultPage />} />
             <Route path={ROUTES.vaultProject} element={<VaultPage />} />
             <Route path={ROUTES.vaultSection} element={<VaultPage />} />

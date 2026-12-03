@@ -23,10 +23,12 @@ import { Badge } from '@/components/Badge'
 import { CommandTemplate } from '@/components/CommandTemplate'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LoadingButton } from '@/components/LoadingButton'
+import { NO_COMMAND_MANAGE } from '@/constants/permissions'
 import { Input } from '@/components/form/Input'
 import { useArchiveCommand, useUpdateCommandDescription } from '@/hooks/useCommands'
+import { useServerPolicies } from '@/hooks/useServerPolicies'
 import type { Command } from '@/types/command'
-import { PLACEHOLDER_HINTS, parseTemplate, typeLabel } from '@/utils/commandTemplate'
+import { DESCRIPTION_MAX_LENGTH, PLACEHOLDER_HINTS, parseTemplate, typeLabel } from '@/utils/commandTemplate'
 import { cn } from '@/utils/cn'
 import { CommandTester } from './CommandTester'
 import { SourceBadge } from './SourceBadge'
@@ -46,7 +48,9 @@ const DescriptionEditor = ({ command, canEdit }: { command: Command; canEdit: bo
   const { mutateAsync, isPending } = useUpdateCommandDescription()
   if (!canEdit) return <>{command.description}</>
   const changed = value.trim() !== command.description
+  const error = !value.trim() ? 'The description is required.' : ''
   const save = async () => {
+    if (error) return
     try {
       await mutateAsync({ commandId: command.commandId, description: value })
       toast.success('Description saved.')
@@ -55,21 +59,41 @@ const DescriptionEditor = ({ command, canEdit }: { command: Command; canEdit: bo
     }
   }
   return (
-    <div className="flex gap-2">
-      <Input aria-label="Description" value={value} onChange={(e) => setValue(e.target.value)} className="py-1.5" />
-      {changed && (
-        <LoadingButton size="sm" loading={isPending} onClick={save}>
-          Save
-        </LoadingButton>
+    <div className="flex flex-col gap-1">
+      <div className="flex gap-2">
+        <Input
+          aria-label="Description"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          maxLength={DESCRIPTION_MAX_LENGTH}
+          hasError={!!error}
+          aria-invalid={!!error}
+          className="py-1.5"
+        />
+        {changed && (
+          <LoadingButton size="sm" loading={isPending} disabled={!!error} onClick={save}>
+            Save
+          </LoadingButton>
+        )}
+      </div>
+      {error && (
+        <span role="alert" className="text-xs text-danger">
+          {error}
+        </span>
       )}
     </div>
   )
 }
 
-export const CommandPanel = ({ command }: { command: Command }) => {
+export const CommandPanel = ({ command, canManage = true }: { command: Command; canManage?: boolean }) => {
   const [tab, setTab] = useState<Tab>('test')
   const [confirmArchive, setConfirmArchive] = useState(false)
   const archive = useArchiveCommand()
+  const { data: policies } = useServerPolicies()
+  // policies where this command can run now: ticked under "Selected", or every command under "All"
+  const usedBy = (policies ?? []).filter(
+    (p) => p.commandMode === 'all' || (p.commandMode === 'selected' && !!p.commands[command.commandId]?.allow),
+  )
   const custom = command.source === 'custom'
   const editable = custom && !command.archived
   const placeholders = parseTemplate(command.template).flatMap((p) => (p.placeholder ? [p] : []))
@@ -83,7 +107,14 @@ export const CommandPanel = ({ command }: { command: Command }) => {
           {command.archived && <Badge tone="danger">archived</Badge>}
           <span className="flex-1" />
           {editable ? (
-            <LoadingButton size="sm" variant="ghost" className="text-danger" onClick={() => setConfirmArchive(true)}>
+            <LoadingButton
+              size="sm"
+              variant="ghost"
+              className="text-danger"
+              onClick={() => setConfirmArchive(true)}
+              disabled={!canManage}
+              title={canManage ? undefined : NO_COMMAND_MANAGE}
+            >
               Archive
             </LoadingButton>
           ) : (
@@ -131,7 +162,7 @@ export const CommandPanel = ({ command }: { command: Command }) => {
                 </p>
               </Row>
               <Row label="Description">
-                <DescriptionEditor key={command.commandId} command={command} canEdit={editable} />
+                <DescriptionEditor key={command.commandId} command={command} canEdit={editable && canManage} />
               </Row>
               <Row label="Streaming">
                 {command.streaming
@@ -174,6 +205,13 @@ export const CommandPanel = ({ command }: { command: Command }) => {
       >
         <code className="font-mono text-text">{command.template}</code> will stop matching on every server, even where a policy
         allows it. It stays in the library as archived, so past runs still make sense.
+        {policies && (
+          <span className="mt-2 block">
+            {usedBy.length
+              ? `Allowed in ${usedBy.length} ${usedBy.length === 1 ? 'policy' : 'policies'}: ${usedBy.map((p) => p.name).join(', ')}.`
+              : 'No policy allows it right now.'}
+          </span>
+        )}
       </ConfirmDialog>
     </div>
   )

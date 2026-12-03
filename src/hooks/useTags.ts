@@ -82,15 +82,3 @@ export const useDeleteTag = () => {
   const invalidate = useInvalidateTags()
   return useMutation({ mutationFn: (tagId: number) => deleteTag(tagId), onSuccess: invalidate })
 }
-
-/** The top bar's tag filter, as tagged lists (e.g. the Vault's Env and Conf) apply it. */
-export const useTagFilter = () => {
-  const { selectedTag } = useSelectedTag()
-  return {
-    selectedTag,
-    /** Tag column and tile subtitle only make sense under "All tags". */
-    show: !selectedTag,
-    keep: (tagId: number) => !selectedTag || tagId === selectedTag.tagId,
-    note: selectedTag ? `Filtered to tag ${selectedTag.tagName}` : 'All tags',
-  }
-}

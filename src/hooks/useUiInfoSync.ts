@@ -28,7 +28,6 @@ import { sidebarCollapsedAtom } from '@/store/sidebar'
 import { themeAtom, themeUnsyncedAtom, type Theme } from '@/store/theme'
 import { ROUTES } from '@/constants/routes'
 import { selectedTagIdAtom } from '@/store/selectedTag'
-import { explorerViewAtom } from '@/store/vaultExplorerView'
 import { isRestorablePath, parseUiInfo, type UiInfo } from '@/utils/uiInfo'
 import { flushUiInfo, updateUiInfo, useUiInfo, useUpdateUiInfo } from './useAccount'
 
@@ -83,7 +82,6 @@ const useSyncedPreference = <T>(
 
 const sidebarPatch = (v: boolean): Partial<UiInfo> => ({ sidebarCollapsed: v })
 const tagPatch = (v: number | null): Partial<UiInfo> => ({ selectedTagId: v })
-const vaultViewPatch = (v: 'icons' | 'details'): Partial<UiInfo> => ({ vaultView: v })
 
 export const useUiInfoSync = (): void => {
   const { data: raw } = useUiInfo()
@@ -137,7 +135,6 @@ export const useUiInfoSync = (): void => {
   // ── other preferences
   useSyncedPreference(sidebarCollapsedAtom, info?.sidebarCollapsed, loaded, sidebarPatch)
   useSyncedPreference(selectedTagIdAtom, info?.selectedTagId, loaded, tagPatch)
-  useSyncedPreference(explorerViewAtom, info?.vaultView, loaded, vaultViewPatch)
 
   // ── last page: go back to it after signing in, and remember where the user is now
   const { pathname, search } = useLocation()

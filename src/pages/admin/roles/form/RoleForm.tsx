@@ -29,12 +29,13 @@ import { Textarea } from '@/components/form/Textarea'
 import { FormCard, FormFooter } from '@/components/form/FormCard'
 import { FormField } from '@/components/form/FormField'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
-import { ALL_PERMISSIONS } from '@/constants/permissions'
+import { ALL_PERMISSIONS, SERVER_ACCESS_KEYS } from '@/constants/permissions'
 import { useCreateRole, useRoles, useUpdateRole } from '@/hooks/useRoles'
 import { isWithinLimit } from '@/hooks/usePermissions'
 import { currentUserAtom } from '@/store/session'
 import { useTags } from '@/hooks/useTags'
 import { PermissionMatrix } from '@/components/PermissionMatrix'
+import { ServerAccessPermissions } from '@/components/ServerAccessPermissions'
 import { roleSchema, type RoleFormValues } from '@/validation/role'
 import { type Role, type RoleInput } from '@/types/role'
 import { cn } from '@/utils/cn'
@@ -263,6 +264,26 @@ export const RoleForm = ({
           )}
         </FormCard>
       </div>
+
+      <FormCard
+        title="Server access"
+        hint={
+          user && SERVER_ACCESS_KEYS.every((p) => !canGrant(p))
+            ? "Your role has none of these, so you can't give them. The API doesn't hand them out yet: they arrive with the server agent."
+            : "What this role may do on servers. A server's policy must allow it too."
+        }
+        aside={
+          <span className="text-xs text-text-muted">
+            {selected.filter((p) => SERVER_ACCESS_KEYS.includes(p)).length} of {SERVER_ACCESS_KEYS.length}
+          </span>
+        }
+      >
+        <ServerAccessPermissions
+          selected={selected}
+          canGrant={canGrant}
+          onChange={(next) => setValue('permissions', next, { shouldDirty: true, shouldValidate: true })}
+        />
+      </FormCard>
 
       <FormFooter
         state={state}

@@ -24,8 +24,10 @@ import { useTags } from '@/hooks/useTags'
  * visible (e.g. one referenced by the still-mock Vault and API key data).
  */
 export const useTagOptions = () => {
-  const { data } = useTags()
+  const { data, isSuccess } = useTags()
   const options = (data ?? []).map(({ tagId, tagName }) => ({ tagId, tagName }))
   const tagName = (tagId: number) => options.find((t) => t.tagId === tagId)?.tagName ?? `#${tagId}`
-  return { options, tagName }
+  /** Loaded, and the organization has no tags (none the user can see). */
+  const noTags = isSuccess && !options.length
+  return { options, tagName, noTags }
 }

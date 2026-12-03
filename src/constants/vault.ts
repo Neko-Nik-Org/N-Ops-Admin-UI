@@ -14,42 +14,59 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
-/** Vault constants: the three folders inside every project, and the API's size and name limits. */
+/** Vault constants: the sections of a project page, and the API's size and name limits. */
 
-import { FileCog, KeyRound, NotebookPen, type LucideIcon } from 'lucide-react'
+import { Award, FileCog, KeyRound, NotebookPen, type LucideIcon } from 'lucide-react'
 import type { VaultSection } from '@/types/vault'
 
 export interface SectionInfo {
   label: string
-  /** What the folder holds, shown as its "type" and in the preview pane. */
-  purpose: string
+  /** One line under the section's title. */
+  hint: string
+  /** The small print under the section: how it's stored and who can read it. `{project}` is replaced. */
+  footnote: string
   icon: LucideIcon
-  /** What one item is called, e.g. "key". */
+  /** What one item is called, e.g. "variable". */
   noun: string
 }
 
 export const SECTIONS: Readonly<Record<VaultSection, SectionInfo>> = {
   env: {
-    label: 'Env',
-    purpose: 'Deployment credentials and application secrets, as environment variables.',
+    label: 'Environment variables',
+    hint: 'Every change is a new version you can roll back to. Switch environment at the top right.',
+    footnote:
+      "Values are encrypted with {project}'s key. Lists never carry values: revealing or copying loads one value at a time.",
     icon: KeyRound,
-    noun: 'key',
+    noun: 'variable',
   },
-  conf: {
-    label: 'Conf',
-    purpose: 'Deployable configuration files, like nginx.conf or docker-compose.yml.',
+  configs: {
+    label: 'Config files',
+    hint: 'Whole files for this environment, versioned like variables.',
+    footnote: "Config files are encrypted with {project}'s key and read by API keys of the same environment.",
     icon: FileCog,
-    noun: 'file',
+    noun: 'config file',
   },
   notes: {
     label: 'Notes',
-    purpose: 'Human-readable sensitive information: docs, recovery instructions, runbooks. Private unless shared; not tagged.',
+    hint: 'Runbooks and context, shared by every environment. Private to whoever writes them unless shared.',
+    footnote: 'Notes are encrypted like everything else and keep every version.',
     icon: NotebookPen,
     noun: 'note',
   },
+  certs: {
+    label: 'Certificates',
+    hint: 'N-Ops reads each expiry date and warns 30 days before a certificate runs out.',
+    footnote: 'Expiry, names and issuer are stored as plain data so alerts work. Private keys stay encrypted.',
+    icon: Award,
+    noun: 'certificate',
+  },
 }
 
-export const SECTION_ORDER: readonly VaultSection[] = ['env', 'conf', 'notes']
+/** Project names: lowercase letters, numbers and dashes; the name is also the project's path in the API. */
+export const PROJECT_NAME = /^[a-z0-9][a-z0-9-]{1,39}$/
+
+/** Days before expiry when a certificate counts as expiring. */
+export const CERT_WARN_DAYS = 30
 
 /** Largest file the store accepts. */
 export const MAX_CONFIG_BYTES = 256 * 1024

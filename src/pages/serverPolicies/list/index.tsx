@@ -17,8 +17,13 @@
 
 /** Access › Policies (/policies): the server policies, each opening its full view. */
 
+import { Plus } from 'lucide-react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/Badge'
+import { LoadingButton } from '@/components/LoadingButton'
+import { noServerPolicy } from '@/constants/permissions'
+import { useHasPlannedPermissions } from '@/hooks/usePermissions'
 import { PageHeader } from '@/components/PageHeader'
 import { TableSkeleton } from '@/components/loading/Skeleton'
 import { serverPolicyPath } from '@/constants/routes'
@@ -27,13 +32,16 @@ import { useTagOptions } from '@/hooks/useTagOptions'
 import { preloadRoute } from '@/routes/lazyPages'
 import { formatDateTime, formatRelative } from '@/utils/format'
 import { countActions, currentPreset, presetName } from '@/utils/serverPolicy'
+import { NewPolicyDialog } from './NewPolicyDialog'
 
 const COMMANDS = { block: 'Blocked', selected: 'Selected', all: 'All' } as const
 
 export const ServerPoliciesPage = () => {
+  const canCreate = useHasPlannedPermissions('policy:server:create')
   const navigate = useNavigate()
   const { data: policies, isLoading, error } = useServerPolicies()
   const { tagName } = useTagOptions()
+  const [creating, setCreating] = useState(false)
 
   return (
     <div className="flex flex-col gap-6">
@@ -41,6 +49,25 @@ export const ServerPoliciesPage = () => {
         title="Policies"
         mock
         description="What people may do on the servers each policy is attached to. Someone can act only when their role and the policy both allow it."
+        actions={
+          <LoadingButton
+            icon={<Plus size={15} />}
+            onClick={() => setCreating(true)}
+            disabled={!policies || !canCreate}
+            title={canCreate ? undefined : noServerPolicy('create')}
+          >
+            New policy
+          </LoadingButton>
+        }
+      />
+      <NewPolicyDialog
+        open={creating}
+        policies={policies ?? []}
+        onClose={() => setCreating(false)}
+        onCreated={(p) => {
+          setCreating(false)
+          navigate(serverPolicyPath(p.policyId))
+        }}
       />
       <section aria-label="Server policies" className="rounded-xl border border-border bg-surface-raised p-5">
         <h2 className="mb-4 font-semibold text-text">
@@ -51,7 +78,7 @@ export const ServerPoliciesPage = () => {
         ) : error ? (
           <p className="text-sm text-danger">Couldn't load policies: {error.message}</p>
         ) : !policies?.length ? (
-          <p className="py-10 text-center text-sm text-text-muted">No server policies yet.</p>
+          <p className="py-10 text-center text-sm text-text-muted">No server policies yet. Create one with New policy.</p>
         ) : (
           <div className="-mx-5 overflow-x-auto px-5">
             <table className="w-full min-w-[48rem] border-collapse text-left">

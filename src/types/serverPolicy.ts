@@ -63,6 +63,21 @@ export interface ServerPolicy extends ServerPolicySettings {
   updatedBy: string
 }
 
+/** A policy's name and tag, edited apart from its settings. */
+export interface ServerPolicyBasics {
+  name: string
+  tagId: number
+}
+
+/** What the New policy dialog sends. */
+export interface ServerPolicyInput {
+  name: string
+  tagId: number
+  /** The preset the new policy starts from. */
+  preset: 'readonly' | 'standard' | 'full'
+  fileUser: string
+}
+
 /** Module access a role has, for "Preview as a role". */
 export type RoleModuleLevel = 'none' | 'view' | 'manage'
 

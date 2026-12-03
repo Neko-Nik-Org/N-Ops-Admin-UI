@@ -15,19 +15,23 @@
  * <https://www.gnu.org/licenses/>.
  */
 /**
- * Tests for the Vault explorer (src/pages/vault/index.tsx and explorer/*): projects and Env keys on a
- * faked live API, Conf and Notes on the mock backend.
+ * Tests for the Vault (src/pages/vault): the home, a project's page and its sections. Projects and
+ * variables run on a faked live API; config files, notes and the rest on the mock backend.
  */
 
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { CurrentUser } from '@/types/auth'
 import { resetAdminMock } from '@/data/mockAdmin'
 import { resetVaultMock } from '@/data/mockVault'
+import { vaultExtrasDb } from '@/data/mockVaultExtras'
 import { VaultPage } from '@/pages/vault'
+import { VaultFilesPage } from '@/pages/vault/files'
+import { VaultSshPage } from '@/pages/vault/ssh'
+import { selectedTagIdAtom } from '@/store/selectedTag'
+import { ApiError } from '@/utils/apiError'
 import { api, makeUser, RAW_ORG_INFO, RAW_PROJECTS, rawProject, renderWithProviders, serveLiveReads } from '../../testUtils'
 import { serveSecretKeys, type FakeKey } from '../../fakeSecretKeys'
-import { ApiError } from '@/utils/apiError'
 
 const KEY_PERMS = ['vault:keys:view', 'vault:keys:create', 'vault:keys:edit', 'vault:keys:delete']
 const PROJECT_PERMS = [
@@ -39,34 +43,26 @@ const PROJECT_PERMS = [
   ...KEY_PERMS,
 ]
 
-/** Opens the explorer at `route` (/vault, /vault/1 or /vault/1/env). Other URLs show the location probe. */
-const openAt = (route: string, user: CurrentUser = makeUser({ permissions: PROJECT_PERMS })) => {
-  const depth = route.split('/').filter(Boolean).length
+/** Opens the Vault at `route` (/vault, /vault/1, /vault/1/env), with the top bar's tag set to `tagId`. Other URLs show the location probe. */
+const openAt = (route: string, user: CurrentUser = makeUser({ permissions: PROJECT_PERMS }), tagId: number | null = null) => {
+  const depth = route.split('?')[0]!.split('/').filter(Boolean).length
   const path = ['/vault', '/vault', '/vault/:projectId', '/vault/:projectId/:section'][depth]
-  return renderWithProviders(<VaultPage />, { route, path, user })
+  const result = renderWithProviders(<VaultPage />, { route, path, user })
+  if (tagId !== null) act(() => result.store.set(selectedTagIdAtom, tagId))
+  return result
 }
 
 const dialog = () => screen.getByRole('dialog')
-/** Switches to the Details view (a table with columns), like Explorer's View › Details. */
-const showDetails = () => fireEvent.click(screen.getByRole('button', { name: 'Details' }))
-const preview = () => screen.getByRole('complementary', { name: 'Preview' })
-/** True when the preview pane is hidden (nothing selected). */
-const noPreview = () => screen.queryByRole('complementary', { name: 'Preview' }) === null
-/** A list card's heading, e.g. "Keys 11". */
-const heading = (name: string) => screen.getByRole('heading', { name })
-/** A folder's contents: the icon grid (default) or, in Details view, the table. */
-const list = (name: string) =>
-  waitFor(() => {
-    const found = screen.queryByRole('listbox', { name }) ?? screen.queryByRole('grid', { name })
-    if (!found) throw new Error(`No list called ${name}`)
-    return found
-  })
-
-/** An item (tile or table row) by its visible text, e.g. row('DATABASE_URL', 'production'). */
-const row = (...texts: string[]) =>
-  [...screen.queryAllByRole('option'), ...screen.queryAllByRole('row')].find((r) =>
-    texts.every((t) => within(r).queryByText(t)),
-  ) as HTMLElement
+const projectsTable = () => screen.findByRole('region', { name: 'Projects' })
+/** A project row on the home page: a button whose name starts with the project's. */
+const projectRow = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) })
+/** The list card of a section, e.g. "Variables in production". */
+const card = (name: string) => screen.findByRole('region', { name })
+/** A row of a list card: its button (named `name`) and the buttons beside it. */
+const rowOf = (name: string) => screen.getByRole('button', { name }).parentElement as HTMLElement
+/** The panel beside a list, opened on `name`. */
+const panel = (name: string) => screen.findByRole('complementary', { name })
+const sections = () => screen.getByRole('navigation', { name: 'Project sections' })
 
 /** The fake API's secret keys, fresh for each test. */
 let keys: FakeKey[]
@@ -74,119 +70,51 @@ let keys: FakeKey[]
 beforeEach(() => {
   resetAdminMock()
   resetVaultMock()
-  serveLiveReads() // real tags 1–4, matching the mock vault data
+  serveLiveReads() // real tags 1–4: production, staging, development, internal
   keys = serveSecretKeys()
 })
 
-describe('Vault explorer: the root and project folders', () => {
-  it('lists projects as folders, previews the selected one, and opens it on double-click', async () => {
+describe('Vault home', () => {
+  it('lists projects with their description and a certificate warning, and opens one', async () => {
     openAt('/vault')
-    const grid = await list('Projects')
-    expect(within(grid).getAllByRole('option')).toHaveLength(4)
-    expect(noPreview()).toBe(true) // the details pane only appears once something is selected
-    expect(heading('Projects 4')).toBeInTheDocument()
-
-    fireEvent.click(row('payments-api'))
-    expect(row('payments-api')).toHaveAttribute('aria-selected', 'true')
-    expect(await within(preview()).findByText('11 keys, 4 files, 2 notes')).toBeInTheDocument() // Priya's private note isn't counted
-
-    fireEvent.doubleClick(row('payments-api'))
+    await projectsTable()
+    expect(screen.getByText('4 of 4 projects')).toBeInTheDocument()
+    expect(await screen.findByText('Cert expires in 11 days')).toBeInTheDocument()
+    const payments = projectRow('payments-api')
+    expect(within(payments).getByText('Card payments and payouts.')).toBeInTheDocument()
+    expect(within(payments).getByText('Cert expires in 11 days')).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Members' })).not.toBeInTheDocument()
+    fireEvent.click(payments)
     expect(screen.getByTestId('location')).toHaveTextContent('/vault/1')
   })
 
-  it('opens a project with Enter and asks before deleting with the Delete key', async () => {
+  it('narrows the list to the top bar’s tag, without a filter of its own', async () => {
+    serveLiveReads({
+      projects: [
+        { ...rawProject(1, 'payments-api'), details: { description: '', environments: [1, 2] } },
+        { ...rawProject(2, 'web'), details: { description: '', environments: [3] } },
+        rawProject(3, 'billing'), // made before environments: every tag
+      ],
+    })
+    const { store } = openAt('/vault')
+    await projectsTable()
+    expect(screen.queryByLabelText('Filter by environment')).not.toBeInTheDocument()
+    expect(screen.getByText('3 of 3 projects')).toBeInTheDocument()
+    act(() => store.set(selectedTagIdAtom, 3))
+    expect(await screen.findByText('2 of 3 projects in development')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^payments-api/ })).not.toBeInTheDocument()
+  })
+
+  it('finds projects by name', async () => {
     openAt('/vault')
-    await list('Projects')
-    const web = row('web')
-    fireEvent.click(web)
-    fireEvent.keyDown(web, { key: 'Delete' })
-    expect(within(dialog()).getByRole('heading', { name: 'Delete project' })).toBeInTheDocument()
-    fireEvent.click(within(dialog()).getByRole('button', { name: 'Cancel' }))
-    fireEvent.keyDown(row('web'), { key: 'Enter' })
-    expect(screen.getByTestId('location')).toHaveTextContent('/vault/2')
+    await projectsTable()
+    fireEvent.change(screen.getByPlaceholderText('Find a project'), { target: { value: 'bill' } })
+    expect(screen.getByText('1 of 4 projects')).toBeInTheDocument()
+    fireEvent.change(screen.getByPlaceholderText('Find a project'), { target: { value: 'nothing-like-this' } })
+    expect(screen.getByText('No project matches this search.')).toBeInTheDocument()
   })
 
-  it('moves the selection with the arrow keys', async () => {
-    openAt('/vault')
-    await list('Projects')
-    fireEvent.click(row('payments-api'))
-    fireEvent.keyDown(row('payments-api'), { key: 'ArrowRight' })
-    expect(row('web')).toHaveAttribute('aria-selected', 'true')
-    expect(row('web')).toHaveFocus()
-    fireEvent.keyDown(row('web'), { key: 'End' })
-    expect(row('internal-tools')).toHaveAttribute('aria-selected', 'true')
-  })
-
-  it('shows projects as Large icons by default and switches to Details, remembering the choice', async () => {
-    const { unmount } = openAt('/vault')
-    expect(await screen.findByRole('listbox', { name: 'Projects' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Large icons' })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
-    expect(screen.getByRole('grid', { name: 'Projects' })).toBeInTheDocument()
-    unmount()
-
-    openAt('/vault')
-    expect(await screen.findByRole('grid', { name: 'Projects' })).toBeInTheDocument() // still Details
-  })
-
-  it("lists a project's folders as Details only, without the view switch", async () => {
-    openAt('/vault/1/env')
-    const table = await screen.findByRole('grid', { name: 'Contents of Env' })
-    expect(within(table).getByRole('columnheader', { name: 'Version' })).toBeInTheDocument()
-    expect(within(row('DATABASE_URL', 'staging')).getByText('staging')).toBeInTheDocument() // the Tag column
-    expect(screen.queryByRole('button', { name: 'Large icons' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Details' })).not.toBeInTheDocument()
-  })
-
-  it('shows the selected item in the details pane, which can be closed', async () => {
-    openAt('/vault/1/env')
-    await list('Contents of Env')
-    expect(noPreview()).toBe(true)
-
-    fireEvent.click(row('DATABASE_URL', 'staging'))
-    expect(within(preview()).getByRole('heading', { name: 'DATABASE_URL' })).toBeInTheDocument()
-    fireEvent.click(within(preview()).getByRole('button', { name: 'Close details' }))
-    expect(noPreview()).toBe(true)
-    expect(row('DATABASE_URL', 'staging')).toHaveAttribute('aria-selected', 'false')
-  })
-
-  it('shows project descriptions under the names in Details view', async () => {
-    openAt('/vault')
-    await list('Projects')
-    showDetails()
-    expect(within(row('payments-api')).getByText('Card payments and payouts.')).toBeInTheDocument()
-  })
-
-  it('marks Conf and Notes as not saved to the server yet, but not the live Env', async () => {
-    const { unmount } = openAt('/vault/1/conf')
-    await list('Contents of Conf')
-    expect(screen.getByText('Not saved to the server yet')).toBeInTheDocument()
-    expect(screen.queryByText('Mock data')).not.toBeInTheDocument()
-    unmount()
-    openAt('/vault/1/env')
-    await list('Contents of Env')
-    expect(screen.queryByText('Not saved to the server yet')).not.toBeInTheDocument()
-  })
-
-  it('filters the open folder with the search box', async () => {
-    openAt('/vault')
-    await list('Projects')
-    fireEvent.change(screen.getByPlaceholderText('Search projects'), { target: { value: 'bill' } })
-    expect(within(screen.getByRole('listbox', { name: 'Projects' })).getAllByRole('option')).toHaveLength(1)
-    expect(heading('Projects 1')).toBeInTheDocument()
-  })
-
-  it('shows New project and Rename only with the vault:project permissions', async () => {
-    openAt('/vault', makeUser({ permissions: ['vault:project:view'] }))
-    await list('Projects')
-    expect(screen.queryByRole('button', { name: 'New project' })).not.toBeInTheDocument()
-    fireEvent.click(row('web'))
-    expect(within(preview()).getByRole('button', { name: 'Open' })).toBeInTheDocument()
-    expect(within(preview()).queryByRole('button', { name: 'Rename' })).not.toBeInTheDocument()
-  })
-
-  it('creates a project through the API and selects it', async () => {
-    // a small stateful fake: the list includes what was created
+  it('creates a project with its environments through the API and opens it', async () => {
     const projects = [...RAW_PROJECTS]
     serveLiveReads({ projects })
     api.post.mockImplementation(async (url: string, data?: unknown) => {
@@ -195,63 +123,58 @@ describe('Vault explorer: the root and project folders', () => {
       return { data: undefined }
     })
     openAt('/vault')
-    await list('Projects')
+    await projectsTable()
     fireEvent.click(screen.getByRole('button', { name: 'New project' }))
-    fireEvent.change(within(dialog()).getByLabelText('Name'), { target: { value: 'Data Platform' } })
-    fireEvent.click(within(dialog()).getByRole('button', { name: 'Create project' }))
-    expect(await screen.findByText('Created Data Platform.')).toBeInTheDocument()
+    const form = within(dialog())
+    // production, staging and development are ticked; internal isn't an environment name
+    expect(await form.findByRole('checkbox', { name: 'production' })).toBeChecked()
+    expect(form.getByRole('checkbox', { name: 'internal' })).not.toBeChecked()
+    fireEvent.click(form.getByRole('checkbox', { name: 'development' }))
+    fireEvent.change(form.getByLabelText('Name'), { target: { value: 'data-platform' } })
+    fireEvent.click(form.getByRole('button', { name: 'Create project' }))
+    expect(await screen.findByText('Created data-platform.')).toBeInTheDocument()
     expect(api.post).toHaveBeenCalledWith('/vault/project/create', {
-      project_name: 'Data Platform',
-      details: { description: '' },
+      project_name: 'data-platform',
+      details: { description: '', environments: [1, 2] },
     })
-    await waitFor(() => expect(row('Data Platform')).toHaveAttribute('aria-selected', 'true'))
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/vault/5'))
   })
 
-  it('shows a friendly message for a duplicate project name', async () => {
+  it('checks the project name before calling the API', async () => {
+    openAt('/vault')
+    await projectsTable()
+    fireEvent.click(screen.getByRole('button', { name: 'New project' }))
+    const form = within(dialog())
+    await form.findByRole('checkbox', { name: 'production' })
+    fireEvent.change(form.getByLabelText('Name'), { target: { value: 'Data Platform' } })
+    fireEvent.click(form.getByRole('button', { name: 'Create project' }))
+    expect(await form.findByText(/Use 2 to 40 lowercase letters/)).toBeInTheDocument()
+    fireEvent.change(form.getByLabelText('Name'), { target: { value: 'web' } })
+    fireEvent.click(form.getByRole('button', { name: 'Create project' }))
+    expect(await form.findByText('A project called "web" already exists.')).toBeInTheDocument()
+    expect(api.post).not.toHaveBeenCalledWith('/vault/project/create', expect.anything())
+  })
+
+  it('explains a duplicate name the API reports', async () => {
     api.post.mockRejectedValue(new ApiError('SQL Database error', 417))
     openAt('/vault')
-    await list('Projects')
+    await projectsTable()
     fireEvent.click(screen.getByRole('button', { name: 'New project' }))
-    fireEvent.change(within(dialog()).getByLabelText('Name'), { target: { value: 'web' } })
+    await within(dialog()).findByRole('checkbox', { name: 'production' })
+    fireEvent.change(within(dialog()).getByLabelText('Name'), { target: { value: 'web-two' } })
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Create project' }))
-    expect(await within(dialog()).findByText('A project called "web" already exists.')).toBeInTheDocument()
+    expect(await within(dialog()).findByText(/already exists|plan/)).toBeInTheDocument()
   })
 
-  it('renames a project, keeping other details keys', async () => {
-    serveLiveReads({ projects: [{ ...rawProject(2, 'web'), details: { description: 'Site', owner_team: 'frontend' } }] })
-    api.put.mockResolvedValue({ data: undefined })
-    openAt('/vault')
-    await list('Projects')
-    fireEvent.click(row('web'))
-    fireEvent.click(within(preview()).getByRole('button', { name: 'Rename' }))
-    fireEvent.change(within(dialog()).getByLabelText('Name'), { target: { value: 'website' } })
-    fireEvent.click(within(dialog()).getByRole('button', { name: 'Save' }))
-    expect(await screen.findByText('Saved website.')).toBeInTheDocument()
-    expect(api.put).toHaveBeenCalledWith('/vault/project/update/2', {
-      project_name: 'website',
-      details: { description: 'Site', owner_team: 'frontend' },
-    })
-  })
-
-  it('deletes a project through the API after warning that everything goes', async () => {
-    api.delete.mockResolvedValue({ data: undefined })
-    openAt('/vault')
-    await list('Projects')
-    fireEvent.click(row('billing'))
-    fireEvent.click(within(preview()).getByRole('button', { name: 'Delete' }))
-    expect(within(dialog()).getByText(/removed permanently/)).toBeInTheDocument()
-    fireEvent.click(within(dialog()).getByRole('button', { name: 'Delete project' }))
-    expect(await screen.findByText('Deleted billing.')).toBeInTheDocument()
-    expect(api.delete).toHaveBeenCalledWith('/vault/project/delete/3')
-  })
-
-  it('hides Delete without vault:project:delete, and disables New project at the plan quota', async () => {
+  it('hides New project without vault:project:create, and disables it at the plan quota', async () => {
+    const { unmount } = openAt('/vault', makeUser({ permissions: ['vault:project:view'] }))
+    await projectsTable()
+    expect(screen.queryByRole('button', { name: 'New project' })).not.toBeInTheDocument()
+    unmount()
     serveLiveReads({ orgInfo: { ...RAW_ORG_INFO, current_ss_project_count: 10, ss_project_limit: 10 } })
     openAt('/vault', makeUser({ permissions: ['vault:project:view', 'vault:project:create'] }))
-    await list('Projects')
+    await projectsTable()
     await waitFor(() => expect(screen.getByRole('button', { name: 'New project' })).toBeDisabled())
-    fireEvent.click(row('web'))
-    expect(within(preview()).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
   })
 
   it('explains a missing vault:project:view permission', async () => {
@@ -262,174 +185,220 @@ describe('Vault explorer: the root and project folders', () => {
     openAt('/vault', makeUser({ permissions: [] }))
     expect(await screen.findByText(/You need the “View vault projects” permission/)).toBeInTheDocument()
   })
+})
 
-  it('opens a project on its Env tab', async () => {
-    openAt('/vault/1')
+describe('Vault project page', () => {
+  it('opens a project on its variables, and the old Conf folder on its config files', async () => {
+    const { unmount } = openAt('/vault/1')
     expect(await screen.findByTestId('location')).toHaveTextContent('/vault/1/env')
+    unmount()
+    openAt('/vault/1/conf')
+    expect(await card('Config files in production')).toBeInTheDocument()
   })
 
-  it('shows Env, Conf and Notes as tabs with their item counts, under the folder path', async () => {
-    openAt('/vault/1/env')
-    await list('Contents of Env')
-    expect(screen.getByRole('heading', { level: 1, name: 'payments-api' })).toBeInTheDocument()
-    const path = screen.getByRole('navigation', { name: 'Folder path' })
-    expect(within(path).getByRole('link', { name: 'Vault' })).toHaveAttribute('href', '/vault')
-    // no title row: renaming and deleting a project happen in the project list
-    expect(screen.queryByRole('button', { name: 'Rename' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Delete project' })).not.toBeInTheDocument()
-
-    const tabs = screen.getByRole('navigation', { name: 'payments-api folders' })
-    const env = await within(tabs).findByRole('link', { name: 'Env, 11 keys' })
-    expect(env).toHaveAttribute('aria-current', 'page')
-    expect(await within(tabs).findByRole('link', { name: 'Conf, 4 files' })).toHaveAttribute('href', '/vault/1/conf')
-    expect(within(tabs).getByRole('link', { name: 'Notes, 2 notes' })).not.toHaveAttribute('aria-current')
-    // the tab's own buttons sit at the right end of the tab row
-    expect(tabs.parentElement).toContainElement(screen.getByRole('button', { name: 'New key' }))
-    expect(tabs.parentElement).toContainElement(screen.getByRole('button', { name: 'Import .env' }))
-    expect(screen.queryByRole('tree')).not.toBeInTheDocument()
-
-    fireEvent.click(within(tabs).getByRole('link', { name: /Conf/ }))
-    expect(await list('Contents of Conf')).toBeInTheDocument()
-    expect(within(tabs).getByRole('link', { name: /Conf/ })).toHaveAttribute('aria-current', 'page')
-    expect(tabs.parentElement).toContainElement(screen.getByRole('button', { name: 'New file' }))
-    expect(screen.queryByRole('button', { name: 'New key' })).not.toBeInTheDocument()
-  })
-
-  it('goes back to the Vault with Backspace', async () => {
-    openAt('/vault/1/env')
-    await list('Contents of Env')
-    fireEvent.click(row('CONCURRENCY'))
-    fireEvent.keyDown(row('CONCURRENCY'), { key: 'Backspace' })
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/vault$/)
-  })
-
-  it('says when a folder does not exist', async () => {
+  it('says when a project does not exist', async () => {
     openAt('/vault/99/env')
-    expect(await screen.findByText(/This folder doesn't exist/)).toBeInTheDocument()
+    expect(await screen.findByText(/This project doesn't exist/)).toBeInTheDocument()
+  })
+
+  it('shows the path, the header, section tabs with counts and the footnote', async () => {
+    openAt('/vault/1/env')
+    await card('Variables in production')
+    const path = screen.getByRole('navigation', { name: 'Path' })
+    expect(within(path).getByRole('link', { name: 'Projects' })).toHaveAttribute('href', '/vault')
+    expect(screen.getByRole('heading', { level: 1, name: 'payments-api' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit project' })).toBeInTheDocument()
+    const nav = sections()
+    expect(within(nav).queryByRole('link', { name: /Files|SSH keys|API keys|Members/ })).not.toBeInTheDocument()
+    const variables = within(nav).getByRole('link', { name: /Environment variables/ })
+    expect(variables).toHaveAttribute('aria-current', 'page')
+    await waitFor(() => expect(variables).toHaveTextContent('7')) // production's variables
+    expect(within(nav).getByRole('link', { name: /Certificates/ })).toHaveAttribute('href', '/vault/1/certs')
+    expect(screen.getByText(/Values are encrypted with payments-api's key/)).toBeInTheDocument()
+  })
+
+  it('opens on production under "All tags", and switches environment with its own picker', async () => {
+    openAt('/vault/1/env')
+    await card('Variables in production')
+    expect(screen.getByLabelText('Environment')).toHaveValue('1')
+    fireEvent.change(screen.getByLabelText('Environment'), { target: { value: '2' } })
+    expect(await card('Variables in staging')).toBeInTheDocument()
+  })
+
+  it('follows the top bar’s tag in every per-environment section', async () => {
+    const { store } = openAt('/vault/1/env')
+    await card('Variables in production')
+    act(() => store.set(selectedTagIdAtom, 2))
+    expect(await card('Variables in staging')).toBeInTheDocument()
+    expect(screen.getByLabelText('Environment')).toHaveValue('2')
+    fireEvent.click(within(sections()).getByRole('link', { name: /Config files/ }))
+    expect(await card('Config files in staging')).toBeInTheDocument()
+  })
+
+  it('says when the project doesn’t use the top bar’s tag', async () => {
+    serveLiveReads({ projects: [{ ...rawProject(1, 'payments-api'), details: { description: '', environments: [1] } }] })
+    serveSecretKeys()
+    openAt('/vault/1/env', undefined, 3)
+    expect(await screen.findByText(/payments-api doesn't use development/)).toBeInTheDocument()
+  })
+
+  it('edits the project, keeping other details keys', async () => {
+    serveLiveReads({ projects: [{ ...rawProject(2, 'web'), details: { description: 'Site', owner_team: 'frontend' } }] })
+    api.put.mockResolvedValue({ data: undefined })
+    openAt('/vault/2/env')
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit project' }))
+    const form = within(dialog())
+    await form.findByRole('checkbox', { name: 'internal' })
+    fireEvent.click(form.getByRole('checkbox', { name: 'internal' })) // all four were on: turn one off
+    fireEvent.change(form.getByLabelText('Name'), { target: { value: 'website' } })
+    fireEvent.click(form.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Saved website.')).toBeInTheDocument()
+    expect(api.put).toHaveBeenCalledWith('/vault/project/update/2', {
+      project_name: 'website',
+      details: { description: 'Site', owner_team: 'frontend', environments: [1, 2, 3] },
+    })
+  })
+
+  it('deletes a project after warning that everything goes', async () => {
+    api.delete.mockResolvedValue({ data: undefined })
+    openAt('/vault/3/env')
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+    expect(within(dialog()).getByText(/removed permanently/)).toBeInTheDocument()
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Delete project' }))
+    expect(await screen.findByText('Deleted billing.')).toBeInTheDocument()
+    expect(api.delete).toHaveBeenCalledWith('/vault/project/delete/3')
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/vault$/))
+  })
+
+  it('hides Edit and Delete without the vault:project permissions', async () => {
+    openAt('/vault/1/env', makeUser({ permissions: ['vault:project:view', ...KEY_PERMS] }))
+    await card('Variables in production')
+    expect(screen.queryByRole('button', { name: 'Edit project' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
   })
 })
 
-describe('Vault explorer: Env', () => {
-  it('lists keys with tag and version, and reveals a value in the preview pane', async () => {
+describe('Vault: variables', () => {
+  it('lists one environment, masks values and reveals one through the API', async () => {
     openAt('/vault/1/env')
-    await list('Contents of Env')
-    expect(heading('Keys 11')).toBeInTheDocument()
+    const list = await card('Variables in production')
     expect(api.get).toHaveBeenCalledWith('/vault/secret/keys/list', {
       params: { project_id: 1, tag_id: 1, limit: 100, offset: 0 },
     })
-    fireEvent.click(row('JWT_SIGNING_KEY', 'production'))
-    expect(await within(preview()).findByText('rolled back from v2')).toBeInTheDocument()
-
-    fireEvent.click(row('DATABASE_URL', 'production'))
-    expect(within(preview()).getByText('••••••••••••')).toBeInTheDocument()
-    fireEvent.click(within(preview()).getByRole('button', { name: 'Reveal DATABASE_URL' }))
-    expect(await within(preview()).findByText(/sslmode=require/)).toBeInTheDocument()
+    expect(within(list).getByText('DATABASE_URL')).toBeInTheDocument()
+    expect(within(list).queryByText('SESSION_SECRET')).not.toBeInTheDocument() // another project
+    fireEvent.click(within(list).getByRole('button', { name: 'Reveal DATABASE_URL' }))
+    expect(await within(list).findByText(/sslmode=require/)).toBeInTheDocument()
     expect(api.get).toHaveBeenCalledWith('/vault/secret/keys/read/1/3')
   })
 
-  it('shows a hidden key without reveal or copy, and its history per version', async () => {
+  it('shows a write-only variable without reveal or copy', async () => {
     openAt('/vault/1/env')
-    await list('Contents of Env')
-    fireEvent.click(row('STRIPE_SECRET_KEY', 'production'))
-    expect(within(preview()).getByText(/Hidden: it can be used/)).toBeInTheDocument()
-    expect(within(preview()).queryByRole('button', { name: /Reveal/ })).not.toBeInTheDocument()
-
-    fireEvent.click(within(preview()).getByRole('button', { name: 'History' }))
-    await within(dialog()).findByText('v1')
-    expect(within(dialog()).getAllByText('Hidden')).toHaveLength(2) // v3 and v2
-    fireEvent.click(within(dialog()).getByRole('button', { name: 'Reveal v1' }))
-    expect(await within(dialog()).findByText('example_stripe_key_51Hc2f…old1')).toBeInTheDocument()
+    const list = await card('Variables in production')
+    expect(within(rowOf('STRIPE_SECRET_KEY')).getByText('Write-only')).toBeInTheDocument()
+    expect(within(list).queryByRole('button', { name: 'Reveal STRIPE_SECRET_KEY' })).not.toBeInTheDocument()
+    expect(within(list).queryByRole('button', { name: 'Copy STRIPE_SECRET_KEY' })).not.toBeInTheDocument()
   })
 
-  it('opens a key’s history on double-click', async () => {
+  it('adds a variable inline, write-only and needing approval', async () => {
     openAt('/vault/1/env')
-    await list('Contents of Env')
-    fireEvent.doubleClick(row('LOG_LEVEL', 'staging'))
-    expect(within(dialog()).getByRole('heading', { name: 'History of LOG_LEVEL' })).toBeInTheDocument()
-  })
-
-  it('adds a hidden key', async () => {
-    openAt('/vault/1/env')
-    await list('Contents of Env')
-    fireEvent.click(screen.getByRole('button', { name: 'New key' }))
-    fireEvent.change(within(dialog()).getByLabelText('Name'), { target: { value: 'WEBHOOK_SECRET' } })
-    fireEvent.change(within(dialog()).getByLabelText('Tag'), { target: { value: '1' } })
-    fireEvent.change(within(dialog()).getByLabelText('Value'), { target: { value: 'whsec_123' } })
-    fireEvent.click(within(dialog()).getByRole('switch', { name: /Hide value/ }))
-    fireEvent.click(within(dialog()).getByRole('button', { name: 'Add key' }))
-    expect(await screen.findByText('Added WEBHOOK_SECRET.')).toBeInTheDocument()
-    await waitFor(() => expect(row('WEBHOOK_SECRET', 'production')).toBeTruthy())
+    await card('Variables in production')
+    fireEvent.click(screen.getByRole('button', { name: 'Add variable' }))
+    const form = within(screen.getByRole('form', { name: 'New variable in production' }))
+    fireEvent.change(form.getByLabelText('Variable name'), { target: { value: 'webhook secret' } })
+    expect(form.getByLabelText('Variable name')).toHaveValue('WEBHOOK_SECRET')
+    fireEvent.change(form.getByLabelText('Value'), { target: { value: 'whsec_123' } })
+    fireEvent.click(form.getByRole('switch', { name: /Needs approval/ }))
+    fireEvent.click(form.getByRole('switch', { name: /Write-only/ }))
+    fireEvent.click(form.getByRole('button', { name: 'Save variable' }))
+    expect(await screen.findByText('WEBHOOK_SECRET added to production as v1.')).toBeInTheDocument()
     expect(api.post).toHaveBeenCalledWith('/vault/secret/keys/create', {
       project_id: 1,
       tag_id: 1,
       secret_name: 'WEBHOOK_SECRET',
       secret_value: 'whsec_123',
       hide_from_ui: true,
-      details: { note: 'Initial', created_by: 'Priya Rao' },
+      details: { note: 'Created', created_by: 'Priya Rao' },
     })
+    const made = keys.find((k) => k.name === 'WEBHOOK_SECRET')!
+    await waitFor(() => expect(vaultExtrasDb.approvalSecrets).toContain(made.secretId))
   })
 
-  it('refuses a value over 255 bytes before calling the API', async () => {
+  it('checks the name, duplicates and the 255-byte limit before calling the API', async () => {
     openAt('/vault/1/env')
-    await list('Contents of Env')
-    fireEvent.click(screen.getByRole('button', { name: 'New key' }))
-    fireEvent.change(within(dialog()).getByLabelText('Name'), { target: { value: 'BIG' } })
-    fireEvent.change(within(dialog()).getByLabelText('Tag'), { target: { value: '1' } })
-    fireEvent.change(within(dialog()).getByLabelText('Value'), { target: { value: 'x'.repeat(256) } })
-    fireEvent.click(within(dialog()).getByRole('button', { name: 'Add key' }))
-    expect(await within(dialog()).findByText('Values can be at most 255 bytes.')).toBeInTheDocument()
+    await card('Variables in production')
+    fireEvent.click(screen.getByRole('button', { name: 'Add variable' }))
+    const form = within(screen.getByRole('form', { name: 'New variable in production' }))
+    const save = () => fireEvent.click(form.getByRole('button', { name: 'Save variable' }))
+    fireEvent.change(form.getByLabelText('Variable name'), { target: { value: '1ST' } })
+    fireEvent.change(form.getByLabelText('Value'), { target: { value: 'x' } })
+    save()
+    expect(form.getByRole('alert')).toHaveTextContent('not starting with a number')
+    fireEvent.change(form.getByLabelText('Variable name'), { target: { value: 'LOG_LEVEL' } })
+    save()
+    expect(form.getByRole('alert')).toHaveTextContent('LOG_LEVEL already exists in production')
+    fireEvent.change(form.getByLabelText('Variable name'), { target: { value: 'BIG' } })
+    fireEvent.change(form.getByLabelText('Value'), { target: { value: 'x'.repeat(256) } })
+    save()
+    expect(form.getByRole('alert')).toHaveTextContent('Values can be at most 255 bytes.')
     expect(api.post).not.toHaveBeenCalledWith('/vault/secret/keys/create', expect.anything())
   })
 
-  it('deletes a key by project, tag and id', async () => {
+  it('saves a new version from the opened row and rolls back from its versions', async () => {
     openAt('/vault/1/env')
-    await list('Contents of Env')
-    fireEvent.click(row('QUEUE_URL'))
-    fireEvent.click(within(preview()).getByRole('button', { name: 'Delete QUEUE_URL' }))
-    fireEvent.click(within(dialog()).getByRole('button', { name: 'Delete key' }))
-    expect(await screen.findByText('Deleted QUEUE_URL.')).toBeInTheDocument()
+    await card('Variables in production')
+    fireEvent.click(screen.getByRole('button', { name: 'LOG_LEVEL' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'New version' }))
+    fireEvent.change(screen.getByLabelText('New value for LOG_LEVEL'), { target: { value: 'error' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save v2' }))
+    expect(await screen.findByText('LOG_LEVEL saved as v2.')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Roll back to v1' }))
+    expect(await screen.findByText('LOG_LEVEL rolled back to v1.')).toBeInTheDocument()
+    expect(keys.find((k) => k.name === 'LOG_LEVEL' && k.tagId === 1)?.current).toBe(1)
+  })
+
+  it('asks for approval before revealing a variable that needs it, then waits for an approver', async () => {
+    vaultExtrasDb.approvalSecrets = [1] // DATABASE_URL in production
+    openAt('/vault/1/env')
+    const list = await card('Variables in production')
+    await within(rowOf('DATABASE_URL')).findByText('Approval')
+    fireEvent.click(within(list).getByRole('button', { name: 'Reveal DATABASE_URL' }))
+    const form = within(dialog())
+    expect(form.getByRole('heading', { name: 'Request access' })).toBeInTheDocument()
+    fireEvent.change(form.getByLabelText('Why do you need it?'), { target: { value: 'short' } })
+    fireEvent.click(form.getByRole('button', { name: 'Send request' }))
+    expect(await form.findByText(/at least 10 characters/)).toBeInTheDocument()
+    fireEvent.change(form.getByLabelText('Why do you need it?'), { target: { value: 'Debugging a failed payout' } })
+    fireEvent.click(form.getByRole('button', { name: 'Send request' }))
+    expect(await screen.findByText('Request sent. Admins of payments-api see it in Approvals.')).toBeInTheDocument()
+    expect(await within(rowOf('DATABASE_URL')).findByText('Waiting')).toBeInTheDocument()
+    expect(api.get).not.toHaveBeenCalledWith('/vault/secret/keys/read/1/3')
+  })
+
+  it('turns approval on from the opened row', async () => {
+    openAt('/vault/1/env')
+    await card('Variables in production')
+    fireEvent.click(screen.getByRole('button', { name: 'QUEUE_URL' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask for approval' }))
+    expect(await screen.findByText('QUEUE_URL now needs approval to reveal or copy.')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Stop asking for approval' })).toBeInTheDocument()
+  })
+
+  it('deletes a variable by project, tag and id', async () => {
+    openAt('/vault/1/env')
+    await card('Variables in production')
+    fireEvent.click(screen.getByRole('button', { name: 'QUEUE_URL' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete QUEUE_URL' }))
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Delete variable' }))
+    expect(await screen.findByText('Deleted QUEUE_URL from production.')).toBeInTheDocument()
     expect(api.delete).toHaveBeenCalledWith('/vault/secret/keys/delete', { params: { project_id: 1, tag_id: 1, secret_id: 9 } })
-    await waitFor(() => expect(row('QUEUE_URL')).toBeUndefined())
+    await waitFor(() => expect(screen.queryByText('QUEUE_URL')).not.toBeInTheDocument())
   })
 
-  it('only offers what the vault:keys permissions allow', async () => {
-    const { unmount } = openAt(
-      '/vault/1/env',
-      makeUser({ permissions: [...PROJECT_PERMS.filter((p) => !p.startsWith('vault:keys')), 'vault:keys:view'] }),
-    )
-    await list('Contents of Env')
-    expect(screen.queryByRole('button', { name: 'New key' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Import .env' })).not.toBeInTheDocument()
-    fireEvent.click(row('LOG_LEVEL', 'production'))
-    expect(within(preview()).queryByRole('button', { name: 'New version' })).not.toBeInTheDocument()
-    expect(within(preview()).queryByRole('button', { name: 'Delete LOG_LEVEL' })).not.toBeInTheDocument()
-    unmount()
-    openAt('/vault/1/env', makeUser({ permissions: PROJECT_PERMS.filter((p) => !p.startsWith('vault:keys')) }))
-    expect(await screen.findByText(/View secret keys” permission \(vault:keys:view\)/)).toBeInTheDocument()
-  })
-
-  it('saves a new version of the selected key and rolls it back from the history', async () => {
-    openAt('/vault/1/env')
-    await list('Contents of Env')
-    expect(noPreview()).toBe(true) // nothing selected
-    fireEvent.click(row('LOG_LEVEL', 'production'))
-    fireEvent.click(within(preview()).getByRole('button', { name: 'New version' }))
-    fireEvent.change(within(dialog()).getByLabelText('New value'), { target: { value: 'error' } })
-    fireEvent.click(within(dialog()).getByRole('button', { name: 'Save new version' }))
-    expect(await screen.findByText('Saved a new version of LOG_LEVEL.')).toBeInTheDocument()
-    await waitFor(() => expect(within(row('LOG_LEVEL', 'production')).getByText('v2')).toBeInTheDocument())
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-
-    fireEvent.click(within(preview()).getByRole('button', { name: 'History' }))
-    fireEvent.click(await within(dialog()).findByRole('button', { name: 'Use this version' }))
-    expect(await screen.findByText('LOG_LEVEL now uses v1.')).toBeInTheDocument()
-  })
-
-  it('imports a .env file into a tag', async () => {
-    openAt('/vault/1/env')
-    await list('Contents of Env')
+  it('imports a .env file into the open environment', async () => {
+    openAt('/vault/1/env', undefined, 3)
+    await card('Variables in development')
     fireEvent.click(screen.getByRole('button', { name: 'Import .env' }))
-    fireEvent.change(within(dialog()).getByLabelText('Tag'), { target: { value: '3' } })
     fireEvent.change(within(dialog()).getByLabelText('.env contents'), {
       target: { value: 'DATABASE_URL=postgres://dev2\nCACHE_TTL=60' },
     })
@@ -438,108 +407,103 @@ describe('Vault explorer: Env', () => {
     expect(await screen.findByText('CACHE_TTL')).toBeInTheDocument()
     expect(keys.find((k) => k.name === 'DATABASE_URL' && k.tagId === 3)?.current).toBe(2)
   })
+
+  it('only offers what the vault:keys permissions allow', async () => {
+    const { unmount } = openAt(
+      '/vault/1/env',
+      makeUser({ permissions: [...PROJECT_PERMS.filter((p) => !p.startsWith('vault:keys')), 'vault:keys:view'] }),
+    )
+    await card('Variables in production')
+    expect(screen.queryByRole('button', { name: 'Add variable' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Import .env' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'LOG_LEVEL' }))
+    await screen.findByText('Versions')
+    expect(screen.queryByRole('button', { name: 'New version' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete LOG_LEVEL' })).not.toBeInTheDocument()
+    unmount()
+    openAt('/vault/1/env', makeUser({ permissions: PROJECT_PERMS.filter((p) => !p.startsWith('vault:keys')) }))
+    expect(await screen.findByText(/View secret keys” permission \(vault:keys:view\)/)).toBeInTheDocument()
+  })
 })
 
-describe('Vault explorer: Conf', () => {
-  it('opens the selected file in the preview pane, saves an edit and shows the diff', async () => {
-    openAt('/vault/1/conf')
-    await list('Contents of Conf')
-    expect(noPreview()).toBe(true)
-    fireEvent.click(row('app.yaml', 'production'))
-    const editor = await screen.findByLabelText('Contents of app.yaml')
-    expect((editor as HTMLTextAreaElement).value).toContain('replicas: 4')
-
-    fireEvent.change(editor, { target: { value: (editor as HTMLTextAreaElement).value.replace('replicas: 4', 'replicas: 6') } })
-    fireEvent.change(screen.getByLabelText('Reason for the change'), { target: { value: 'Scale up' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save as v3' }))
+describe('Vault: config files', () => {
+  it('lists the environment’s files, opens one, saves an edit and shows the diff', async () => {
+    openAt('/vault/1/configs')
+    await card('Config files in production')
+    fireEvent.click(screen.getByRole('button', { name: 'app.yaml' }))
+    const file = within(await panel('app.yaml'))
+    expect(await file.findByText(/replicas: 4/)).toBeInTheDocument()
+    fireEvent.click(file.getByRole('button', { name: 'Edit' }))
+    const editor = file.getByLabelText('New content') as HTMLTextAreaElement
+    fireEvent.change(editor, { target: { value: editor.value.replace('replicas: 4', 'replicas: 6') } })
+    fireEvent.change(file.getByLabelText('Reason for the change'), { target: { value: 'Scale up' } })
+    fireEvent.click(file.getByRole('button', { name: 'Save v3' }))
     expect(await screen.findByText('Saved app.yaml as v3.')).toBeInTheDocument()
-
-    fireEvent.click(await within(preview()).findByRole('button', { name: 'History' }))
-    fireEvent.click(await screen.findByRole('button', { name: /^v2/ }))
+    expect(await file.findByText(/replicas: 6/)).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Compare versions' }))
+    fireEvent.click(await within(dialog()).findByRole('button', { name: /^v2/ }))
     expect(await screen.findByText('v2 → v3 (in use)')).toBeInTheDocument()
   })
 
-  it('creates a file from the New file dialog and opens it', async () => {
-    openAt('/vault/1/conf')
-    await list('Contents of Conf')
-    fireEvent.click(screen.getByRole('button', { name: 'New file' }))
+  it('adds a config file to the open environment', async () => {
+    openAt('/vault/1/configs')
+    await card('Config files in production')
+    fireEvent.click(screen.getByRole('button', { name: 'Add config file' }))
     const form = within(await screen.findByRole('dialog'))
     fireEvent.change(form.getByLabelText('File name'), { target: { value: 'redis.conf' } })
-    fireEvent.change(await form.findByLabelText('Tag'), { target: { value: '1' } })
+    expect(await form.findByLabelText('Tag')).toHaveValue('1')
     fireEvent.change(form.getByLabelText('Contents'), { target: { value: 'maxmemory 2gb' } })
     fireEvent.click(form.getByRole('button', { name: 'Create file' }))
     expect(await screen.findByText('Created redis.conf.')).toBeInTheDocument()
-    expect(await screen.findByLabelText('Contents of redis.conf')).toHaveValue('maxmemory 2gb')
-  })
-
-  it('rolls a file back to an older version from its history', async () => {
-    openAt('/vault/1/conf')
-    await list('Contents of Conf')
-    fireEvent.click(row('app.yaml', 'production'))
-    fireEvent.click(await within(preview()).findByRole('button', { name: 'History' }))
-    fireEvent.click(await screen.findByRole('button', { name: /^v1/ }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Use v1' }))
-    expect(await screen.findByText('app.yaml now uses v1.')).toBeInTheDocument()
+    expect(await within(await panel('redis.conf')).findByText('maxmemory 2gb')).toBeInTheDocument()
   })
 
   it('deletes a file after confirming', async () => {
-    openAt('/vault/1/conf')
-    await list('Contents of Conf')
-    fireEvent.click(row('worker.toml'))
+    openAt('/vault/1/configs')
+    await card('Config files in production')
+    fireEvent.click(screen.getByRole('button', { name: 'worker.toml' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Delete worker.toml' }))
     fireEvent.click(
-      within(await screen.findByRole('dialog', { name: 'Delete config file' })).getByRole('button', { name: 'Delete file' }),
+      within(screen.getByRole('dialog', { name: 'Delete config file' })).getByRole('button', { name: 'Delete file' }),
     )
     expect(await screen.findByText('Deleted worker.toml.')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByText('worker.toml', { selector: 'span' })).not.toBeInTheDocument())
   })
 })
 
-describe('Vault explorer: Notes', () => {
-  it('lists only notes you own or that are shared with you', async () => {
+describe('Vault: notes', () => {
+  it('lists notes you own or that are shared with you, and opens the newest', async () => {
     openAt('/vault/1/notes')
-    await list('Contents of Notes')
-    expect(row('On-call runbook', 'Shared with you · can edit')).toBeTruthy()
-    expect(row('Break-glass DB access', 'You')).toBeTruthy()
-    expect(screen.queryByText("Priya's interview notes")).not.toBeInTheDocument()
-    expect(screen.getByText("Yours and those shared with you. Notes aren't tagged.")).toBeInTheDocument()
+    const list = await card('Notes')
+    expect(within(list).getByText('On-call runbook')).toBeInTheDocument()
+    expect(within(list).getByText('Break-glass DB access')).toBeInTheDocument()
+    expect(within(list).queryByText("Priya's interview notes")).not.toBeInTheDocument()
   })
 
   it('lets you edit a note shared to edit, but not share or delete it', async () => {
     openAt('/vault/1/notes')
-    await list('Contents of Notes')
-    fireEvent.click(row('On-call runbook'))
-    expect(await within(preview()).findByText(/Post-incident: write it up/)).toBeInTheDocument()
-    expect(within(preview()).getByRole('button', { name: 'Edit' })).toBeInTheDocument()
-    expect(within(preview()).queryByRole('button', { name: 'Share' })).not.toBeInTheDocument()
-    expect(within(preview()).queryByRole('button', { name: 'Delete On-call runbook' })).not.toBeInTheDocument()
+    fireEvent.click(within(await card('Notes')).getByText('On-call runbook'))
+    expect(await screen.findByText(/Post-incident: write it up/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete On-call runbook' })).not.toBeInTheDocument()
   })
 
-  it('shows a read-only shared note without Edit', async () => {
-    openAt('/vault/2/notes')
-    await list('Contents of Notes')
-    fireEvent.click(row('CDN cutover checklist'))
-    expect(await within(preview()).findByText('Lena Fischer shared this with you · read only')).toBeInTheDocument()
-    expect(within(preview()).queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
-  })
-
-  it('creates a private note in the preview pane', async () => {
+  it('creates a note', async () => {
     openAt('/vault/1/notes')
-    await list('Contents of Notes')
+    await card('Notes')
     fireEvent.click(screen.getByRole('button', { name: 'New note' }))
-    expect(within(preview()).getByText(/Private: only you can see it/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Wi-Fi' } })
     fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'guest / hunter2' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create note' }))
     expect(await screen.findByText('Note created. Only you can see it until you share it.')).toBeInTheDocument()
-    await waitFor(() => expect(row('Wi-Fi', 'Private')).toHaveAttribute('aria-selected', 'true'))
+    expect(await within(await card('Notes')).findByText('Wi-Fi')).toBeInTheDocument()
   })
 
   it('shares your own note with someone and makes a public link', async () => {
     openAt('/vault/1/notes')
-    await list('Contents of Notes')
-    fireEvent.click(row('Break-glass DB access'))
-    fireEvent.click(await within(preview()).findByRole('button', { name: 'Share' }))
+    fireEvent.click(within(await card('Notes')).getByText('Break-glass DB access'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Share' }))
     expect(await within(dialog()).findByLabelText('Access for Priya Rao')).toHaveValue('read')
     fireEvent.change(within(dialog()).getByLabelText('Access for Marcus Chen'), { target: { value: 'edit' } })
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Save access' }))
@@ -547,6 +511,140 @@ describe('Vault explorer: Notes', () => {
     fireEvent.change(within(dialog()).getByLabelText('Expires after'), { target: { value: 'never' } })
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Create link' }))
     expect(await screen.findByText('Link created.')).toBeInTheDocument()
-    expect(within(dialog()).getByText('No expiry')).toBeInTheDocument()
+  })
+})
+
+describe('Vault: org files', () => {
+  const openFiles = (user: CurrentUser = makeUser({ permissions: PROJECT_PERMS })) =>
+    renderWithProviders(<VaultFilesPage />, { route: '/vault/files', path: '/vault/files', user })
+
+  it('uploads a file, guessing its type, and asks before downloading one that needs approval', async () => {
+    openFiles()
+    const list = await card('Files')
+    expect(within(list).getByText('GeoLite2-City.mmdb')).toBeInTheDocument()
+    fireEvent.click(within(list).getByRole('button', { name: 'Download GeoLite2-City.mmdb' }))
+    expect(await screen.findByText('Downloading GeoLite2-City.mmdb. Logged in the audit log.')).toBeInTheDocument()
+    expect(within(rowOf('apple-pay-merchant.p12')).getByText('Needs approval')).toBeInTheDocument()
+    fireEvent.click(within(list).getByRole('button', { name: 'apple-pay-merchant.p12' }))
+    expect(within(dialog()).getByRole('heading', { name: 'Request access' })).toBeInTheDocument()
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Cancel' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Upload file' }))
+    const form = within(dialog())
+    fireEvent.click(form.getByRole('button', { name: 'Upload' }))
+    expect(form.getByText('Pick a file.')).toBeInTheDocument()
+    const file = new File(['{"type":"service_account"}'], 'ci-bot.json', { type: 'application/json' })
+    fireEvent.change(form.getByLabelText('File'), { target: { files: [file] } })
+    expect(form.getByLabelText('File name')).toHaveValue('ci-bot.json')
+    expect(form.getByLabelText('Type')).toHaveValue('JSON')
+    fireEvent.click(form.getByRole('button', { name: 'Upload' }))
+    expect(await screen.findByText('ci-bot.json uploaded and encrypted with the org key.')).toBeInTheDocument()
+    expect(await within(list).findByText('ci-bot.json')).toBeInTheDocument()
+  })
+
+  it('turns approval on for a file and deletes one', async () => {
+    openFiles()
+    const list = await card('Files')
+    fireEvent.click(within(list).getByRole('button', { name: 'Ask for approval to download GeoLite2-City.mmdb' }))
+    expect(await screen.findByText('GeoLite2-City.mmdb now needs approval to download.')).toBeInTheDocument()
+    fireEvent.click(within(list).getByRole('button', { name: 'Delete gcp-service-account.json' }))
+    fireEvent.click(within(dialog()).getByRole('button', { name: /^Delete/ }))
+    await waitFor(() => expect(within(list).queryByText('gcp-service-account.json')).not.toBeInTheDocument())
+  })
+
+  it('only lets editors upload, change or delete files', async () => {
+    openFiles(makeUser({ permissions: ['vault:project:view'] }))
+    const list = await card('Files')
+    expect(screen.queryByRole('button', { name: 'Upload file' })).not.toBeInTheDocument()
+    expect(within(list).queryByRole('button', { name: /^Delete / })).not.toBeInTheDocument()
+    expect(within(list).getByRole('button', { name: 'Download GeoLite2-City.mmdb' })).toBeInTheDocument()
+  })
+})
+
+describe('Vault: org SSH keys', () => {
+  const openSsh = () =>
+    renderWithProviders(<VaultSshPage />, {
+      route: '/vault/ssh-keys',
+      path: '/vault/ssh-keys',
+      user: makeUser({ permissions: PROJECT_PERMS }),
+    })
+
+  it('generates a key, refusing a name in use, and opens it', async () => {
+    openSsh()
+    await card('SSH keys')
+    fireEvent.click(screen.getByRole('button', { name: 'Generate key' }))
+    fireEvent.change(within(dialog()).getByLabelText('Key name'), { target: { value: 'deploy-bot' } })
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Generate' }))
+    expect(await within(dialog()).findByText('A key called deploy-bot already exists.')).toBeInTheDocument()
+    fireEvent.change(within(dialog()).getByLabelText('Key name'), { target: { value: 'backups' } })
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Generate' }))
+    expect(await screen.findByText('Key pair generated. The private key is encrypted at once.')).toBeInTheDocument()
+    expect(await panel('backups')).toBeInTheDocument()
+  })
+
+  it('adds an existing public key', async () => {
+    openSsh()
+    await card('SSH keys')
+    fireEvent.click(screen.getByRole('button', { name: 'Add existing key' }))
+    const form = within(dialog())
+    fireEvent.change(form.getByLabelText(/^Key name/), { target: { value: 'partner-sftp' } })
+    fireEvent.change(form.getByLabelText(/^Public key/), {
+      target: { value: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl partner' },
+    })
+    fireEvent.click(form.getByRole('button', { name: 'Add key' }))
+    expect(await screen.findByText('Public key added.')).toBeInTheDocument()
+    const key = within(await panel('partner-sftp'))
+    expect(key.getByText('Not stored. This entry holds only the public key.')).toBeInTheDocument()
+    expect(key.queryByRole('button', { name: 'Regenerate key pair' })).not.toBeInTheDocument()
+  })
+
+  it('asks before showing a private key, regenerates the pair and deletes the key', async () => {
+    openSsh()
+    await card('SSH keys')
+    fireEvent.click(screen.getByRole('button', { name: 'deploy-bot (Private key)' }))
+    const key = within(await panel('deploy-bot'))
+    fireEvent.click(key.getByRole('button', { name: 'Reveal' }))
+    expect(within(dialog()).getByText(/deploy-bot private key/)).toBeInTheDocument()
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Cancel' }))
+
+    fireEvent.click(key.getByRole('button', { name: 'Regenerate key pair' }))
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Regenerate' }))
+    expect(await screen.findByText(/New key pair for deploy-bot/)).toBeInTheDocument()
+
+    fireEvent.click(key.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Delete key' }))
+    expect(await screen.findByText('deploy-bot deleted.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'deploy-bot (Private key)' })).not.toBeInTheDocument())
+  })
+})
+
+describe('Vault: certificates', () => {
+  it('flags a certificate close to expiry and renews it', async () => {
+    openAt('/vault/1/certs')
+    await card('Certificates')
+    expect(screen.getByText('In 11 days')).toBeInTheDocument()
+    expect(screen.getByText('Expiring')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'api-acme-io (Expiring)' }))
+    expect(screen.getByText(/Add the renewed certificate and this one becomes Replaced/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Add renewed certificate' }))
+    const form = within(dialog())
+    expect(form.getByLabelText('Name')).toHaveValue('api-acme-io')
+    fireEvent.change(form.getByLabelText('Expires on'), { target: { value: '2020-01-01' } })
+    fireEvent.change(form.getByLabelText('Certificate and private key (PEM)'), {
+      target: { value: '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----' },
+    })
+    fireEvent.click(form.getByRole('button', { name: 'Add renewed certificate' }))
+    expect(form.getByText(/already expired/)).toBeInTheDocument()
+    expect(form.getByText(/Add its private key too/)).toBeInTheDocument()
+    fireEvent.change(form.getByLabelText('Expires on'), { target: { value: '2099-03-14' } })
+    fireEvent.change(form.getByLabelText('Certificate and private key (PEM)'), {
+      target: {
+        value:
+          '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n-----BEGIN PRIVATE KEY-----\nMIIE\n-----END PRIVATE KEY-----',
+      },
+    })
+    fireEvent.click(form.getByRole('button', { name: 'Add renewed certificate' }))
+    expect(await screen.findByText('Renewed api-acme-io. The old certificate is now Replaced.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Expiring')).not.toBeInTheDocument())
   })
 })

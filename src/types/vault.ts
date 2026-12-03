@@ -30,6 +30,11 @@ export interface VaultProject {
   description: string
   createdAt: string
   updatedAt: string
+  /**
+   * Tag ids of the project's environments (stored in `details.environments`), in display order.
+   * null for a project made before environments were picked: it uses every tag.
+   */
+  environments: number[] | null
   /** The API's free-form `details` (the description lives in it); kept so a rename doesn't drop other keys. */
   details?: Record<string, unknown>
 }
@@ -38,6 +43,8 @@ export interface VaultProject {
 export interface VaultContainerInput {
   name: string
   description: string
+  /** Tag ids of its environments; left as they are when omitted. */
+  environments?: number[]
 }
 
 /** One immutable version of a secret or file. Never edited; a change adds a new one. */
@@ -171,8 +178,101 @@ export interface NoteLinkInput {
   expiresInDays: number | null
 }
 
-/** A folder inside a project. */
-export type VaultSection = 'env' | 'conf' | 'notes'
+/**
+ * A section of a project page. Variables and config files are kept per environment; notes and
+ * certificates belong to the whole project. Files and SSH keys are org-wide and have their own pages.
+ */
+export type VaultSection = 'env' | 'configs' | 'notes' | 'certs'
+
+export const VAULT_SECTIONS: readonly VaultSection[] = ['env', 'configs', 'notes', 'certs']
 
 export const isSection = (value: string | undefined): value is VaultSection =>
-  value === 'env' || value === 'conf' || value === 'notes'
+  (VAULT_SECTIONS as readonly string[]).includes(value ?? '')
+
+/** Whether a section is kept separately for each environment. */
+export const isPerEnvironment = (section: VaultSection) => section === 'env' || section === 'configs'
+
+// ── Mock-only parts of the Vault (no API yet) ───────────────────────────────
+
+/** An org-wide file, not tied to any project or environment. The encrypted bytes live in blob storage. */
+export interface VaultFile {
+  fileId: number
+  name: string
+  type: string
+  sizeBytes: number
+  needsApproval: boolean
+  createdAt: string
+  createdBy: string
+}
+
+export type SshAlgorithm = 'ed25519' | 'ecdsa-p256' | 'rsa-4096'
+
+/** `private`: the full key pair is stored (the private key encrypted); `public`: only the public key. */
+export type SshKeyKind = 'private' | 'public'
+
+/** An org-wide SSH key, not tied to any project. */
+export interface VaultSshKey {
+  keyId: number
+  name: string
+  algorithm: SshAlgorithm
+  kind: SshKeyKind
+  fingerprint: string
+  publicKey: string
+  createdAt: string
+  createdBy: string
+}
+
+/** An existing key being added: its public key, and the private key when there is one. */
+export interface SshKeyImport {
+  name: string
+  publicKey: string
+  privateKey: string
+}
+
+export type CertStatus = 'Active' | 'Replaced'
+
+/** A TLS certificate. Names, issuer and dates are plain data so expiry alerts work; the private key stays encrypted. */
+export interface VaultCertificate {
+  certId: number
+  name: string
+  commonName: string
+  /** Subject alternative names. */
+  sans: string[]
+  issuer: string
+  validFrom: string
+  validTo: string
+  fingerprint: string
+  status: CertStatus
+}
+
+/** What a reveal request is for. */
+export type RevealAction = 'reveal' | 'copy' | 'download'
+
+/** A request to reveal, copy or download an item that needs approval. */
+export interface RevealRequest {
+  requestId: number
+  /** e.g. `secret:12`, `file:3`, `ssh:4`. */
+  itemRef: string
+  itemName: string
+  action: RevealAction
+  reason: string
+  minutes: 10 | 60
+  status: 'pending' | 'approved' | 'denied'
+  requestedBy: string
+  requestedAt: string
+  /** Set once approved: the item is open until then. */
+  openUntil?: string
+}
+
+/** A certificate being added or renewed. */
+export interface CertificateInput {
+  name: string
+  commonName: string
+  /** Extra names, comma or space separated; the common name is always covered. */
+  sans: string
+  /** `YYYY-MM-DD`. Read from the certificate once the API parses it. */
+  validTo: string
+  pem: string
+  /** The certificate this one renews; it becomes Replaced. */
+  replaces?: number
+}

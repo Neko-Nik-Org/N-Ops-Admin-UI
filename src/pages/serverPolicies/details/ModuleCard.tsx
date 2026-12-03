@@ -25,16 +25,26 @@ import { ChevronDown, ShieldCheck, X } from 'lucide-react'
 import { useState } from 'react'
 import { Badge } from '@/components/Badge'
 import { Input } from '@/components/form/Input'
+import { RadioSegments, type RadioSegmentTone } from '@/components/form/RadioSegments'
 import { ACTION_STATES, type PolicyModule } from '@/constants/serverPolicy'
 import type { ActionState, ServerPolicySettings } from '@/types/serverPolicy'
 import { cn } from '@/utils/cn'
-import { actionState, checkAllowedPath, countActions } from '@/utils/serverPolicy'
+import {
+  type AllowedPathCheck,
+  actionState,
+  checkAllowedPath,
+  countActions,
+  fileUserWarning,
+  policyIssues,
+} from '@/utils/serverPolicy'
 
-const COLUMN_TONE: Record<ActionState, string> = {
-  off: 'accent-text-muted',
-  allowed: 'accent-signal',
-  approval: 'accent-accent-secondary',
+const STATE_TONE: Record<ActionState, RadioSegmentTone> = {
+  off: 'neutral',
+  allowed: 'signal',
+  approval: 'accent',
 }
+
+const STATE_OPTIONS = ACTION_STATES.map((s) => ({ ...s, tone: STATE_TONE[s.value] }))
 
 /** A list of allowed paths with remove buttons and an "add" form. */
 const PathList = ({
@@ -44,6 +54,7 @@ const PathList = ({
   buttonLabel,
   example,
   note,
+  issue,
   paths,
   onChange,
 }: {
@@ -53,11 +64,36 @@ const PathList = ({
   buttonLabel: string
   example: string
   note?: string
+  /** A problem with the list as a whole, e.g. it's empty but must not be. */
+  issue?: string
   paths: readonly string[]
   onChange: (paths: string[]) => void
 }) => {
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
+  // a checked path that needs a second click: it has a warning or replaces narrower entries
+  const [pending, setPending] = useState<AllowedPathCheck | null>(null)
+  // entries already in the list that wouldn't be accepted as they are now (e.g. saved before a rule existed)
+  const flagged = new Map(
+    paths.flatMap((p) => {
+      const res = checkAllowedPath(
+        p,
+        paths.filter((x) => x !== p),
+        example,
+      )
+      const msg = res.error || res.warning
+      return msg ? [[p, msg] as const] : []
+    }),
+  )
+  const reset = () => {
+    setError('')
+    setPending(null)
+  }
+  const add = (res: AllowedPathCheck) => {
+    onChange([...paths.filter((p) => !res.replaces.includes(p)), res.path])
+    setValue('')
+    reset()
+  }
   return (
     <div className="flex flex-col gap-2">
       <span className="text-sm font-semibold text-text">{title}</span>
@@ -65,7 +101,11 @@ const PathList = ({
         {paths.map((p) => (
           <li
             key={p}
-            className="flex items-center gap-1 rounded-md border border-border bg-ink py-0.5 pr-1 pl-2 font-mono text-xs text-text"
+            title={flagged.get(p)}
+            className={cn(
+              'flex items-center gap-1 rounded-md border bg-ink py-0.5 pr-1 pl-2 font-mono text-xs text-text',
+              flagged.has(p) ? 'border-warning/60' : 'border-border',
+            )}
           >
             {p}
             <button
@@ -86,9 +126,9 @@ const PathList = ({
           e.preventDefault()
           const res = checkAllowedPath(value, paths, example)
           setError(res.error)
-          if (res.error) return
-          onChange([...paths, res.path])
-          setValue('')
+          if (res.error) return setPending(null)
+          if ((res.warning || res.replaces.length) && pending?.path !== res.path) return setPending(res)
+          add(res)
         }}
       >
         <label htmlFor={id} className="sr-only">
@@ -99,7 +139,7 @@ const PathList = ({
           value={value}
           onChange={(e) => {
             setValue(e.target.value)
-            setError('')
+            reset()
           }}
           placeholder={example}
           spellCheck={false}
@@ -108,13 +148,40 @@ const PathList = ({
           className="max-w-72 py-1.5 font-mono"
         />
         <button type="submit" className="n-btn n-btn--secondary n-btn--sm">
-          <span className="n-btn__label">{buttonLabel}</span>
+          <span className="n-btn__label">{pending ? 'Add anyway' : buttonLabel}</span>
         </button>
+        {pending && (
+          <button type="button" onClick={reset} className="n-btn n-btn--ghost n-btn--sm">
+            <span className="n-btn__label">Cancel</span>
+          </button>
+        )}
       </form>
+      {pending && (
+        <div role="alert" className="flex flex-col gap-0.5 text-xs text-warning">
+          {pending.warning && <span>{pending.warning}</span>}
+          {pending.replaces.length > 0 && (
+            <span>
+              Replaces {pending.replaces.join(', ')}, which {pending.path} already covers.
+            </span>
+          )}
+        </div>
+      )}
       {error && (
         <span role="alert" className="text-xs text-danger">
           {error}
         </span>
+      )}
+      {issue && !error && !pending && (
+        <span role="alert" className="text-xs text-danger">
+          {issue}
+        </span>
+      )}
+      {flagged.size > 0 && !pending && (
+        <ul aria-label={`Check these ${title.toLowerCase()}`} className="flex flex-col gap-0.5 text-xs text-warning">
+          {[...flagged].map(([p, msg]) => (
+            <li key={p}>{msg}</li>
+          ))}
+        </ul>
       )}
       {note && <span className="text-xs text-text-muted">{note}</span>}
     </div>
@@ -149,6 +216,8 @@ export const ModuleCard = ({
   const setChanges = (v: ActionState) =>
     onChange({ actions: { ...draft.actions, ...Object.fromEntries(changeActions.map((a) => [`${m.key}.${a.key}`, v])) } })
   const Icon = m.icon
+  const issues = policyIssues(draft)
+  const issue = (field: string) => issues.find((i) => i.field === field)?.message
   const panelId = `mod-${m.key}-panel`
 
   return (
@@ -165,10 +234,16 @@ export const ModuleCard = ({
             <Icon size={18} />
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="flex flex-wrap items-baseline gap-2">
+            <span className="flex flex-wrap items-center gap-2">
               <span className="font-semibold text-text">{m.name}</span>
-              <span className="text-xs text-text-muted">
-                {counts.allowed} allowed · {counts.approval} approval · {counts.off} off
+              <span className="flex flex-wrap gap-1.5">
+                <Badge tone="signal" className="rounded-full px-2">
+                  {counts.allowed} allowed
+                </Badge>
+                <Badge tone="accent" className="rounded-full px-2">
+                  {counts.approval} need approval
+                </Badge>
+                <Badge className="rounded-full px-2">{counts.off} off</Badge>
               </span>
             </span>
             <span className="text-xs text-text-muted">{m.description}</span>
@@ -210,11 +285,7 @@ export const ModuleCard = ({
             <thead>
               <tr className="text-[11px] tracking-wider text-text-muted uppercase">
                 <th className="pb-2 text-left font-semibold">Action</th>
-                {ACTION_STATES.map((s) => (
-                  <th key={s.value} className="w-24 pb-2 text-center font-semibold">
-                    {s.label}
-                  </th>
-                ))}
+                <th className="pb-2 text-right font-semibold">Access</th>
               </tr>
             </thead>
             <tbody>
@@ -228,18 +299,9 @@ export const ModuleCard = ({
                         <Badge tone={a.view ? 'neutral' : 'warning'}>{a.view ? 'View' : 'Change'}</Badge>
                       </span>
                     </td>
-                    {ACTION_STATES.map((s) => (
-                      <td key={s.value} className="py-2 text-center">
-                        <input
-                          type="radio"
-                          name={`pv-${m.key}.${a.key}`}
-                          checked={st === s.value}
-                          onChange={() => setAction(a.key, s.value)}
-                          aria-label={`${a.label}: ${s.label}`}
-                          className={cn('size-4 cursor-pointer', COLUMN_TONE[s.value])}
-                        />
-                      </td>
-                    ))}
+                    <td className="py-2 text-right">
+                      <RadioSegments label={a.label} value={st} options={STATE_OPTIONS} onChange={(v) => setAction(a.key, v)} />
+                    </td>
                   </tr>
                 )
               })}
@@ -258,11 +320,23 @@ export const ModuleCard = ({
                   onChange={(e) => onChange({ fileUser: e.target.value })}
                   spellCheck={false}
                   autoComplete="off"
+                  hasError={!!issue('fileUser')}
+                  aria-invalid={!!issue('fileUser')}
                   className="max-w-60 py-1.5 font-mono"
                 />
-                <span className="text-xs text-text-muted">
-                  One fixed OS user for every file action. Files it can't open stay blocked.
-                </span>
+                {issue('fileUser') ? (
+                  <span role="alert" className="text-xs text-danger">
+                    {issue('fileUser')}
+                  </span>
+                ) : fileUserWarning(draft.fileUser) ? (
+                  <span role="alert" className="text-xs text-warning">
+                    {fileUserWarning(draft.fileUser)}
+                  </span>
+                ) : (
+                  <span className="text-xs text-text-muted">
+                    One fixed OS user for every file action. Files it can't open stay blocked.
+                  </span>
+                )}
               </div>
               <PathList
                 id="pv-new-folder"
@@ -270,6 +344,7 @@ export const ModuleCard = ({
                 addLabel="Add an allowed folder"
                 buttonLabel="Add folder"
                 example="/opt/app"
+                issue={issue('folders')}
                 paths={draft.folders}
                 onChange={(folders) => onChange({ folders })}
               />
@@ -301,6 +376,7 @@ export const ModuleCard = ({
                 buttonLabel="Add path"
                 example="/var/log/nginx"
                 note="A folder or a single file. journald is always included."
+                issue={issue('logPaths')}
                 paths={draft.logPaths}
                 onChange={(logPaths) => onChange({ logPaths })}
               />

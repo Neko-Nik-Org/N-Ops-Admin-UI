@@ -144,11 +144,25 @@ export const POLICY_ROLE_PROFILES: readonly PolicyRoleProfile[] = [
   },
 ]
 
-interface ServerPolicyState {
-  policies: ServerPolicy[]
+/** Settings a new policy starts with, before its preset is applied: no commands ticked, common folders. */
+export const NEW_POLICY_BASE: ServerPolicySettings = {
+  actions: {},
+  commandMode: 'block',
+  commands: {},
+  ssh: false,
+  sshApproval: false,
+  metrics: true,
+  fileUser: '',
+  folders: ['/var/www', '/srv', '/home', '/var/log'],
+  logPaths: ['/var/log'],
 }
 
-const createState = (): ServerPolicyState => ({ policies: seed() })
+interface ServerPolicyState {
+  policies: ServerPolicy[]
+  nextId: number
+}
+
+const createState = (): ServerPolicyState => ({ policies: seed(), nextId: 100 })
 
 /** The live server policy mock. Mutated by api/serverPolicies.ts. */
 export let serverPolicyDb: ServerPolicyState = createState()

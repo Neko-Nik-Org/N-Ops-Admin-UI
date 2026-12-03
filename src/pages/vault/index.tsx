@@ -15,84 +15,80 @@
  * <https://www.gnu.org/licenses/>.
  */
 /**
- * Vault (/vault, /vault/:projectId, /vault/:projectId/:section): projects are folders, each
- * holding three folders:
- * - Env: deployment credentials and application secrets;
- * - Conf: deployable configuration files;
- * - Notes: human-readable sensitive information, docs, recovery instructions and procedures.
- * The open folder is laid out like the app's other pages.
+ * Vault projects (/vault, /vault/:projectId/:section): the home lists the projects; a project opens
+ * on its variables, with config files, notes and certificates beside them. /vault/:projectId and the
+ * old /vault/:projectId/conf go to the right section; the old project files and SSH keys sections go
+ * to the org-wide Files and SSH keys pages.
  */
 
 import type { ReactNode } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
 import { SkeletonText } from '@/components/loading/Skeleton'
+import { ROUTES, vaultPath } from '@/constants/routes'
 import { useVaultProjects } from '@/hooks/useVault'
 import { isSection } from '@/types/vault'
-import { vaultPath } from '@/constants/routes'
-import { ConfView } from './ConfView'
-import { EnvView } from './EnvView'
-import { NotesView } from './NotesView'
-import { ProjectView } from './ProjectView'
-import { RootView } from './RootView'
 import { errorStatus } from '@/utils/apiError'
+import { VaultHome } from './home/VaultHome'
+import { ProjectPage } from './project/ProjectPage'
 
-/** The open Vault folder. */
+const Message = ({ children }: { children: ReactNode }) => (
+  <div className="flex flex-col gap-6">
+    <PageHeader title="Vault" />
+    {children}
+  </div>
+)
+
 export const VaultPage = () => {
   const params = useParams<{ projectId?: string; section?: string }>()
+  const { search } = useLocation()
   const { data: projects, isLoading, error } = useVaultProjects()
 
   const projectId = params.projectId !== undefined && /^\d+$/.test(params.projectId) ? Number(params.projectId) : null
   const project = projects?.find((p) => p.projectId === projectId) ?? null
+  const oldConf = params.section === 'conf'
+  // files and SSH keys moved out of projects to org-wide pages
+  const movedTo = params.section === 'files' ? ROUTES.vaultFiles : params.section === 'ssh' ? ROUTES.vaultSsh : null
   const section = isSection(params.section) ? params.section : null
   const badPath =
     (params.projectId !== undefined && (projectId === null || (!!projects && !project))) ||
-    (params.section !== undefined && !section)
-  // one view per folder, so its search and dialogs start fresh when you move
-  const key = `${params.projectId ?? ''}/${params.section ?? ''}`
+    (params.section !== undefined && !section && !oldConf && !movedTo)
 
   let content: ReactNode
   if (isLoading)
     content = (
-      <div className="flex flex-col gap-6">
-        <PageHeader title="Vault" />
+      <Message>
         <SkeletonText lines={8} />
-      </div>
+      </Message>
     )
   else if (error)
     content = (
-      <div className="flex flex-col gap-6">
-        <PageHeader title="Vault" />
+      <Message>
         <p className="text-sm text-text-muted">
           {errorStatus(error) === 403
             ? 'You need the “View vault projects” permission (vault:project:view) to open the Vault.'
             : `Couldn't load the Vault: ${error.message}`}
         </p>
-      </div>
+      </Message>
     )
   else if (badPath)
     content = (
-      <div className="flex flex-col gap-6">
-        <PageHeader title="Vault" />
+      <Message>
         <div className="rounded-xl border border-border bg-surface-raised p-10 text-center">
-          <p className="text-sm text-text">This folder doesn't exist. It may have been deleted or renamed.</p>
+          <p className="text-sm text-text">This project doesn't exist. It may have been deleted or renamed.</p>
           <Link to={vaultPath()} className="mt-2 inline-block text-sm text-signal hover:text-signal-strong">
             Go to Vault
           </Link>
         </div>
-      </div>
+      </Message>
     )
-  // a project opens on its first tab
-  else if (project && !section) content = <Navigate to={vaultPath(project.projectId, 'env')} replace />
+  else if (movedTo) content = <Navigate to={movedTo} replace />
+  // a project opens on its variables; the old "conf" folder is now "Config files"
+  else if (project && !section)
+    content = <Navigate to={`${vaultPath(project.projectId, oldConf ? 'configs' : 'env')}${search}`} replace />
   else if (project && section)
-    content = (
-      <ProjectView key={project.projectId} project={project} section={section}>
-        {section === 'env' && <EnvView key={key} project={project} />}
-        {section === 'conf' && <ConfView key={key} project={project} />}
-        {section === 'notes' && <NotesView key={key} project={project} />}
-      </ProjectView>
-    )
-  else content = <RootView key={key} projects={projects ?? []} />
+    content = <ProjectPage key={project.projectId} project={project} projects={projects ?? []} section={section} />
+  else content = <VaultHome projects={projects ?? []} />
 
   return <div className="min-w-0">{content}</div>
 }

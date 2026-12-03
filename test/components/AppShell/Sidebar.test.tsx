@@ -39,7 +39,11 @@ describe('Sidebar', () => {
     // the pages without a working API yet (Servers, Workflows, Approvals…) are hidden for now
     expect(links).toEqual([
       'Home',
-      'Vault',
+      'Approvals',
+      'Projects',
+      'Files',
+      'SSH keys',
+      'My vault',
       'Policies',
       'Command library',
       'Sign-in policies',
@@ -47,22 +51,27 @@ describe('Sidebar', () => {
       'Invitations',
       'Roles',
       'Tags',
-      'Settings',
+      'Organization',
     ])
     expect(
       within(nav())
         .getAllByRole('group')
         .map((g) => g.getAttribute('aria-label')),
-    ).toEqual(['Security', 'Access', 'Organization'])
+    ).toEqual(['Security', 'Vault', 'Access', 'Organization'])
     const org = screen.getByRole('group', { name: 'Organization' })
-    expect(within(org).getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/admin/organization')
+    expect(within(org).getByRole('link', { name: 'Organization' })).toHaveAttribute('href', '/admin/organization')
   })
 
-  it('shows Vault as one link that stays active on every Vault tab', () => {
-    renderSidebar('/vault/notes')
-    const vault = screen.getByRole('link', { name: 'Vault' })
-    expect(vault).toHaveAttribute('href', '/vault')
-    expect(vault).toHaveAttribute('aria-current', 'page')
+  it('keeps Projects active inside a project, but not on the org Files and SSH keys pages', () => {
+    const { unmount } = renderSidebar('/vault/1/notes')
+    const vault = within(screen.getByRole('group', { name: 'Vault' }))
+    expect(vault.getByRole('link', { name: 'Projects' })).toHaveAttribute('href', '/vault')
+    expect(vault.getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'page')
+    unmount()
+    renderSidebar('/vault/ssh-keys')
+    expect(screen.getByRole('link', { name: 'SSH keys' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Projects' })).not.toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Files' })).toHaveAttribute('href', '/vault/files')
   })
 
   it('marks the current page active', () => {
