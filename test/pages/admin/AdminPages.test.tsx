@@ -23,8 +23,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetAdminMock } from '@/data/mockAdmin'
 import { AdminAuditLogsPage } from '@/pages/admin/auditLogs'
-import { AdminOrganizationPage } from '@/pages/admin/organization'
-import { api, makeUser, renderWithProviders, serveLiveReads } from '../../testUtils'
+import { makeUser, renderWithProviders, serveLiveReads } from '../../testUtils'
 
 const render = (ui: React.ReactElement, route: string) =>
   renderWithProviders(ui, { route, user: makeUser({ permissions: ['tag:create', 'user:role:view'] }) })
@@ -35,29 +34,6 @@ const dialog = () => screen.getByRole('dialog')
 beforeEach(() => {
   resetAdminMock()
   serveLiveReads()
-})
-
-describe('AdminOrganizationPage', () => {
-  it('shows the real org-info: profile, usage and limits, read-only', async () => {
-    render(<AdminOrganizationPage />, '/admin/organization')
-    expect(await screen.findByText('Acme')).toBeInTheDocument()
-    expect(api.get).toHaveBeenCalledWith('/user/self/org-info')
-    expect(screen.queryByText('Mock data')).not.toBeInTheDocument()
-    expect(screen.getByText('org-123')).toBeInTheDocument()
-    // free-form organization_info keys, made readable
-    expect(screen.getByText('Support tier')).toBeInTheDocument()
-    expect(screen.getByText('gold')).toBeInTheDocument()
-    expect(screen.getByRole('meter', { name: 'Users' })).toHaveAttribute('aria-valuenow', '40')
-    expect(screen.getByRole('meter', { name: 'Vault projects' })).toHaveAttribute('aria-valuenow', '40')
-    expect(screen.getByText('Secret keys per vault project')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
-  })
-
-  it('explains when org-info fails', async () => {
-    api.get.mockRejectedValue(new Error('SQL Database error'))
-    render(<AdminOrganizationPage />, '/admin/organization')
-    expect(await screen.findByText("Couldn't load the organization: SQL Database error")).toBeInTheDocument()
-  })
 })
 
 describe('AdminAuditLogsPage', () => {

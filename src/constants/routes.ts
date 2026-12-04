@@ -22,7 +22,6 @@
 import type { VaultSection } from '@/types/vault'
 import {
   // Box,
-  Building2,
   // ChartNoAxesColumn,
   FileText,
   House,
@@ -236,7 +235,6 @@ export const APP_NAV: readonly AppNavSection[] = [
       { path: ROUTES.adminRoles, title: 'Roles', icon: KeyRound },
       { path: ROUTES.tags, title: 'Tags', icon: Tag },
       // { path: ROUTES.adminAuditLogs, title: 'Audit log', icon: ScrollText },
-      { path: ROUTES.adminOrganization, title: 'Organization', icon: Building2 },
     ],
   },
 ]

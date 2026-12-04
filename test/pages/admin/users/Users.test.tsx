@@ -333,23 +333,21 @@ describe('Add user page', () => {
     expect(await location()).toHaveTextContent(/^\/admin\/users$/)
   })
 
-  it('adds a user with profile details', async () => {
+  it('adds a user with profile details: work, time zone and other, without contact or engineering', async () => {
     serveWithUsernames()
     api.post.mockResolvedValue({ data: 'User created successfully and a welcome email sent' })
     renderNew()
     await fillNewUser()
+    expect(screen.queryByLabelText('GitHub username')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Phone')).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Job title'), { target: { value: 'SRE' } })
-    fireEvent.change(screen.getByLabelText('GitHub username'), { target: { value: 'not valid!' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add user' }))
-    expect(await screen.findByText('GitHub usernames use letters, digits and single hyphens.')).toBeInTheDocument()
-    expect(api.post).not.toHaveBeenCalled()
-
-    fireEvent.change(screen.getByLabelText('GitHub username'), { target: { value: 'zoepark' } })
+    fireEvent.change(screen.getByLabelText('Time zone'), { target: { value: 'UTC' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add user' }))
     expect(await screen.findByText("Added Zoe Park. They've been sent a welcome email.")).toBeInTheDocument()
     const body = api.post.mock.calls[0][1] as { user_details: Record<string, Record<string, unknown>> }
     expect(body.user_details.work).toEqual({ job_title: 'SRE' })
-    expect(body.user_details.engineering).toMatchObject({ github_username: 'zoepark' })
+    expect(body.user_details.availability).toEqual({ timezone: 'UTC' })
+    expect(body.user_details.engineering).toBeUndefined()
   })
 
   it("won't add a user whose email someone already has", async () => {

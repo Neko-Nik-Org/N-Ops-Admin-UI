@@ -168,7 +168,7 @@ export const UserEditForm = ({ user, onSaved, onCancel }: { user: AdminUser; onS
           </FormCard>
         </div>
 
-        <FormCard title="Profile details" hint="Work, contact, availability and engineering details. Everything is optional.">
+        <FormCard title="Profile details" hint="Work, time zone and other details. Everything is optional.">
           <ProfileDetailsFields
             register={register}
             control={control}

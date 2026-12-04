@@ -470,21 +470,20 @@ describe('AccountPage — profile details', () => {
     expect(await screen.findByText(/^No details yet\./)).toBeInTheDocument()
   })
 
-  it('saves the structured details, keeping values it does not know', async () => {
-    mockGets(200, { Team: 'SRE', shifts: [1, 2] })
+  it('saves the structured details, keeping values it does not know or show', async () => {
+    mockGets(200, {
+      Team: 'SRE',
+      shifts: [1, 2],
+      contact: { phone: '+91 98765 43210' },
+      availability: { working_hours: { start: '09:30', end: '18:00' }, working_days: ['mon', 'wed'] },
+      engineering: { expertise: ['PostgreSQL', 'nginx'], ssh_public_keys: [KEY] },
+    })
     api.post.mockResolvedValue({ data: '' })
     renderWithProviders(<AccountProfilePage />, { route: '/account/profile', user: makeUser() })
     const form = await openEditor()
     expect(form.getByLabelText('Department or team')).toHaveValue('SRE') // moved from the free-form "Team"
     fireEvent.change(form.getByLabelText('Job title'), { target: { value: ' SRE lead ' } })
-    fireEvent.change(form.getAllByLabelText('Phone')[0]!, { target: { value: '+91 98765 43210' } })
     fireEvent.change(form.getByLabelText('Time zone'), { target: { value: 'UTC' } })
-    fireEvent.change(form.getByLabelText('Working hours from'), { target: { value: '09:30' } })
-    fireEvent.change(form.getByLabelText('to'), { target: { value: '18:00' } })
-    fireEvent.click(form.getByLabelText('Wed'))
-    fireEvent.click(form.getByLabelText('Mon'))
-    fireEvent.change(form.getByLabelText('Expertise'), { target: { value: 'PostgreSQL, , nginx' } })
-    fireEvent.change(form.getByLabelText('SSH public keys'), { target: { value: `${KEY}\n` } })
     fireEvent.click(form.getByRole('button', { name: 'Add field' }))
     fireEvent.change(form.getByLabelText('Label 1'), { target: { value: 'Pronouns' } })
     fireEvent.change(form.getByLabelText('Value 1'), { target: { value: 'they/them' } })
@@ -503,22 +502,18 @@ describe('AccountPage — profile details', () => {
     )
   })
 
-  it('checks phones, hours, SSH keys and labels before saving', async () => {
+  it('shows work, time zone and other fields only, and checks labels before saving', async () => {
     mockGets(200, { custom: { Team: 'SRE' } })
     renderWithProviders(<AccountProfilePage />, { route: '/account/profile', user: makeUser() })
     const form = await openEditor()
-    fireEvent.change(form.getAllByLabelText('Phone')[0]!, { target: { value: 'call me' } })
-    fireEvent.change(form.getByLabelText('Working hours from'), { target: { value: '18:00' } })
-    fireEvent.change(form.getByLabelText('to'), { target: { value: '09:00' } })
-    fireEvent.change(form.getByLabelText('SSH public keys'), { target: { value: '-----BEGIN OPENSSH PRIVATE KEY-----' } })
+    for (const gone of ['Phone', 'Chat handle', 'Working hours from', 'GitHub username', 'SSH public keys'])
+      expect(form.queryByLabelText(gone)).not.toBeInTheDocument()
+    expect(form.getByLabelText('Time zone')).toBeInTheDocument()
     fireEvent.click(form.getByRole('button', { name: 'Add field' }))
     fireEvent.change(form.getByLabelText('Label 2'), { target: { value: 'team' } })
     fireEvent.click(form.getByRole('button', { name: 'Save details' }))
 
-    expect(await form.findByText(/Use digits, spaces and/)).toBeInTheDocument()
-    expect(form.getByText('End after the start time.')).toBeInTheDocument()
-    expect(form.getByText(/Each line must be one OpenSSH public key/)).toBeInTheDocument()
-    expect(form.getByText('This label is already used.')).toBeInTheDocument()
+    expect(await form.findByText('This label is already used.')).toBeInTheDocument()
     expect(api.post).not.toHaveBeenCalled()
   })
 })

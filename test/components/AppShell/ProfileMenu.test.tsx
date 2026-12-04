@@ -36,7 +36,7 @@ describe('ProfileMenu', () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((i) => i.textContent),
-    ).toEqual(['Profile', 'Security', 'Devices', 'Sign out'])
+    ).toEqual(['Profile', 'Security', 'Organization', 'Devices', 'Sign out'])
     fireEvent.click(screen.getByRole('menuitem', { name: 'Security' }))
     expect(screen.getByTestId('location')).toHaveTextContent('/account/security')
   })

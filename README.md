@@ -96,8 +96,8 @@ always-pass **test** Turnstile key. For production, get a real site key scoped t
 
 ## Documentation
 
-- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): architecture, project layout, the auth flow, theming,
-  runtime config internals, and CI/CD
+- [N-Ops Docs](https://github.com/Neko-Nik-Org/N-Ops-Docs): architecture, project layout, the auth
+  flow, theming, runtime config internals, and CI/CD
 - [N-Ops Main API](https://github.com/Neko-Nik-Org/N-Ops-Main-API): backend, API, and permissions
   reference
 
