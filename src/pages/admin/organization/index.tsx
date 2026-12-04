@@ -53,7 +53,7 @@ const ProfileCard = ({ org }: { org: OrgInfo }) => {
           <span className="font-mono text-xs break-all">{org.organizationId}</span>
         </Field>
         {extra.map(({ key, label, value }) => (
-          <Field key={key} label={label} wide={key === 'description' || key === 'address'}>
+          <Field key={key} label={label} wide={key === 'description'}>
             <span className="whitespace-pre-line">{value}</span>
           </Field>
         ))}

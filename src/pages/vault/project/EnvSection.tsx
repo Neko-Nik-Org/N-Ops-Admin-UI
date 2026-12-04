@@ -17,9 +17,8 @@
 
 /**
  * Variables of one environment, as a table: key, masked value, version and last change. Reveal and
- * copy are logged, and a variable marked "needs approval" asks the project's Admins first. Opening a
- * row shows it beside the list: its value, a new version, the approval switch, delete, and its
- * versions with roll back.
+ * copy are logged. Opening a row shows it beside the list: its value, a new version, delete, and its
+ * versions with view and roll back.
  */
 
 import { Copy, Download, Eye, EyeOff, Plus, Upload } from 'lucide-react'
@@ -36,20 +35,16 @@ import { useHasPermissions } from '@/hooks/usePermissions'
 import { useTagOptions } from '@/hooks/useTagOptions'
 import {
   useAddSecretVersion,
-  useApprovalSecrets,
   useCreateVariable,
   useDeleteSecret,
   useEnvSecrets,
-  useRevealAccess,
   useRevealSecret,
   useRollbackSecret,
   useSecretVersions,
-  useSetSecretApproval,
 } from '@/hooks/useVault'
 import type { SecretKey } from '@/types/vault'
 import { errorStatus } from '@/utils/apiError'
 import { formatDateTime, formatRelative } from '@/utils/format'
-import { secretRef } from '@/utils/vault'
 import { secretValueError } from '@/validation/vault'
 import { ExportDotenvDialog, ImportDotenvDialog } from '../EnvView/SecretDialogs'
 import {
@@ -62,12 +57,10 @@ import {
   ListCard,
   ListEmpty,
   Pill,
-  RevealRequestDialog,
   ToolbarSelect,
   ValueBox,
   VersionList,
   type ListColumn,
-  type RevealTarget,
 } from '../parts'
 import { copyText, SORT_OPTIONS, type SortKey } from '../listing'
 import type { SectionProps } from './ProjectPage'
@@ -76,9 +69,9 @@ const MASK = '••••••••••••••••'
 
 const COLUMNS: readonly ListColumn[] = [
   { label: 'Key', width: 'minmax(0,1fr)' },
-  { label: 'Value', width: 'minmax(0,1.2fr)' },
-  { label: 'Version', width: '4rem' },
-  { label: 'Updated', width: '8rem' },
+  { label: 'Secret value', width: 'minmax(0,1.2fr)' },
+  { label: 'Current version', width: '7.5rem' },
+  { label: 'Updated at', width: '8rem' },
 ]
 const ACTIONS_WIDTH = '4.5rem'
 
@@ -102,7 +95,6 @@ const AddVariable = ({
 }) => {
   const [name, setName] = useState('')
   const [value, setValue] = useState('')
-  const [approval, setApproval] = useState(false)
   const [hidden, setHidden] = useState(false)
   const [error, setError] = useState('')
   const create = useCreateVariable()
@@ -124,7 +116,6 @@ const AddVariable = ({
       await create.mutateAsync({
         projectId,
         input: { name: key, tagId, value, note: 'Created', isHidden: hidden },
-        needsApproval: approval,
       })
       toast.success(`${key} added to ${env} as v1.`)
       onSaved(key)
@@ -172,9 +163,8 @@ const AddVariable = ({
           className="flex-[2_1_16rem] font-mono"
         />
       </div>
-      <Switch label="Needs approval to reveal or copy" checked={approval} onChange={(e) => setApproval(e.target.checked)} />
       <Switch
-        label="Write-only"
+        label="Hidden"
         description="Servers and API keys can read it, but nobody can reveal, copy or export it here."
         checked={hidden}
         onChange={(e) => setHidden(e.target.checked)}
@@ -202,11 +192,11 @@ const VariablePanel = ({
   secret,
   env,
   value,
-  needsApproval,
   canEdit,
   canDelete,
   onReveal,
   onCopy,
+  onViewVersion,
   onDelete,
   onClose,
 }: {
@@ -214,21 +204,25 @@ const VariablePanel = ({
   env: string
   /** The revealed value, or undefined while it's masked. */
   value: string | undefined
-  needsApproval: boolean
   canEdit: boolean
   canDelete: boolean
   onReveal: () => void
   onCopy: () => void
+  /** An older version's value; undefined when it couldn't be read. */
+  onViewVersion: (version: number) => Promise<string | undefined>
   onDelete: () => void
   onClose: () => void
 }) => {
   const { data: versions } = useSecretVersions(secret)
   const rollback = useRollbackSecret()
   const addVersion = useAddSecretVersion()
-  const setApproval = useSetSecretApproval()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
+  // the new version starts as hidden as the current one
+  const [hidden, setHidden] = useState(secret.isHidden)
   const [error, setError] = useState('')
+  // older versions' values the user chose to view
+  const [viewed, setViewed] = useState<Record<number, string>>({})
   const latest = versions?.[0]?.version ?? secret.currentVersion
   const next = latest + 1
 
@@ -240,11 +234,19 @@ const VariablePanel = ({
       toast.error((err as Error).message)
     }
   }
+  const toggleVersion = async (version: number) => {
+    if (viewed[version] !== undefined) {
+      const { [version]: _, ...rest } = viewed
+      return setViewed(rest)
+    }
+    const value = await onViewVersion(version)
+    if (value !== undefined) setViewed((x) => ({ ...x, [version]: value }))
+  }
   const save = async () => {
     const err = !draft ? 'Paste a new value first.' : secretValueError(draft)
     if (err) return setError(err)
     try {
-      await addVersion.mutateAsync({ secret, value: draft, note: '', isHidden: secret.isHidden })
+      await addVersion.mutateAsync({ secret, value: draft, note: '', isHidden: hidden })
       toast.success(`${secret.name} saved as v${next}.`)
       setEditing(false)
       setDraft('')
@@ -252,17 +254,6 @@ const VariablePanel = ({
       setError((err as Error).message)
     }
   }
-  const toggleApproval = async () => {
-    try {
-      await setApproval.mutateAsync({ secretId: secret.secretId, name: secret.name, on: !needsApproval })
-      toast.success(
-        needsApproval ? `${secret.name} no longer needs approval.` : `${secret.name} now needs approval to reveal or copy.`,
-      )
-    } catch (err) {
-      toast.error((err as Error).message)
-    }
-  }
-
   return (
     <DetailPanel
       kind={`Variable · ${env}`}
@@ -275,14 +266,9 @@ const VariablePanel = ({
       onClose={onClose}
     >
       {secret.isHidden ? (
-        <ValueBox label="Value" value="Write-only: servers and API keys can read it, nobody can show it here." muted />
+        <ValueBox label="Value" value="Hidden: servers and API keys can read it, nobody can show it here." muted />
       ) : (
         <ValueBox label="Value" value={value ?? MASK} masked={value === undefined} onReveal={onReveal} onCopy={onCopy} />
-      )}
-      {needsApproval && (
-        <p className="text-xs text-text-muted">
-          <Pill tone="violet">Needs approval</Pill> Writing a new version never needs approval. Reading it does.
-        </p>
       )}
 
       {editing ? (
@@ -307,6 +293,12 @@ const VariablePanel = ({
               {error}
             </p>
           )}
+          <Switch
+            label="Hidden"
+            description="Servers and API keys can read it, but nobody can reveal, copy or export it here."
+            checked={hidden}
+            onChange={(e) => setHidden(e.target.checked)}
+          />
           <span className="text-xs text-text-muted">Saving creates v{next}. Servers and API keys get it on their next read.</span>
           <div className="flex gap-2">
             <LoadingButton size="sm" loading={addVersion.isPending} onClick={save}>
@@ -320,13 +312,14 @@ const VariablePanel = ({
       ) : (
         <div className="flex flex-wrap gap-2">
           {canEdit && (
-            <LoadingButton size="sm" onClick={() => setEditing(true)}>
+            <LoadingButton
+              size="sm"
+              onClick={() => {
+                setHidden(secret.isHidden)
+                setEditing(true)
+              }}
+            >
               New version
-            </LoadingButton>
-          )}
-          {canEdit && (
-            <LoadingButton size="sm" variant="secondary" loading={setApproval.isPending} onClick={toggleApproval}>
-              {needsApproval ? 'Stop asking for approval' : 'Ask for approval'}
             </LoadingButton>
           )}
           {canDelete && (
@@ -352,6 +345,9 @@ const VariablePanel = ({
             title: formatDateTime(v.createdAt),
             sub: [formatRelative(v.createdAt), v.createdBy, v.note].filter(Boolean).join(' · '),
             onRollback: canEdit && !current ? () => roll(v.version) : undefined,
+            // the current value is shown above; a hidden version is never shown
+            onView: current || v.isHidden ? undefined : () => toggleVersion(v.version),
+            shown: current ? undefined : viewed[v.version],
           }
         })}
       />
@@ -368,8 +364,6 @@ export const EnvSection = ({ project, env, header }: SectionProps) => {
   const canEdit = useHasPermissions('vault:keys:view', 'vault:keys:edit')
   const canDelete = useHasPermissions('vault:keys:view', 'vault:keys:delete')
   const { data: secrets, error, isLoading } = useEnvSecrets(project.projectId, canView ? tag.tagId : null)
-  const approval = useApprovalSecrets()
-  const access = useRevealAccess()
   const reveal = useRevealSecret()
   const remove = useDeleteSecret()
   const { tagName } = useTagOptions()
@@ -381,7 +375,6 @@ export const EnvSection = ({ project, env, header }: SectionProps) => {
   const [importing, setImporting] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [deleting, setDeleting] = useState<SecretKey | null>(null)
-  const [request, setRequest] = useState<RevealTarget | null>(null)
   const denied = !canView || errorStatus(error) === 403
 
   const all = secrets ?? []
@@ -391,21 +384,12 @@ export const EnvSection = ({ project, env, header }: SectionProps) => {
     .sort((a, b) => (sort === 'az' ? a.name.localeCompare(b.name) : b.updatedAt.localeCompare(a.updatedAt)))
   const open = all.find((s) => s.name === selected) ?? null
 
-  /** Whether the value may be read now; otherwise asks for approval (or says it's waiting). */
-  const allowed = (s: SecretKey, action: 'reveal' | 'copy') => {
-    const a = access(secretRef(s.secretId), approval.has(s.secretId))
-    if (a.allowed) return true
-    if (a.pending) toast.info(`Still waiting for an approver on ${s.name}.`)
-    else setRequest({ itemRef: secretRef(s.secretId), itemName: s.name, projectName: project.projectName, action })
-    return false
-  }
   const fetchValue = (s: SecretKey) => reveal.mutateAsync({ secretId: s.secretId, version: s.currentVersion })
   const toggle = async (s: SecretKey) => {
     if (shown[s.secretId] !== undefined) {
       const { [s.secretId]: _, ...rest } = shown
       return setShown(rest)
     }
-    if (!allowed(s, 'reveal')) return
     try {
       const value = await fetchValue(s)
       setShown((x) => ({ ...x, [s.secretId]: value }))
@@ -413,8 +397,15 @@ export const EnvSection = ({ project, env, header }: SectionProps) => {
       toast.error((err as Error).message)
     }
   }
+  const viewVersion = async (s: SecretKey, version: number) => {
+    try {
+      return await reveal.mutateAsync({ secretId: s.secretId, version })
+    } catch (err) {
+      toast.error((err as Error).message)
+      return undefined
+    }
+  }
   const copy = async (s: SecretKey) => {
-    if (!allowed(s, 'copy')) return
     try {
       await copyText(shown[s.secretId] ?? (await fetchValue(s)), s.name)
     } catch (err) {
@@ -492,7 +483,6 @@ export const EnvSection = ({ project, env, header }: SectionProps) => {
           >
             {rows.map((s) => {
               const value = shown[s.secretId]
-              const a = access(secretRef(s.secretId), approval.has(s.secretId))
               return (
                 <DataRow
                   key={s.secretId}
@@ -518,16 +508,13 @@ export const EnvSection = ({ project, env, header }: SectionProps) => {
                     {s.name}
                   </Cell>
                   {s.isHidden ? (
-                    <Pill>Write-only</Pill>
+                    <Pill>Hidden</Pill>
                   ) : value !== undefined ? (
                     <Cell mono>{value}</Cell>
                   ) : (
-                    <span className="flex min-w-0 items-center gap-2">
-                      <Cell mono muted className="tracking-widest">
-                        {MASK}
-                      </Cell>
-                      {a.pending ? <Pill dashed>Waiting</Pill> : !a.allowed ? <Pill tone="violet">Approval</Pill> : null}
-                    </span>
+                    <Cell mono muted className="tracking-widest">
+                      {MASK}
+                    </Cell>
                   )}
                   <Cell mono>v{s.currentVersion}</Cell>
                   <Cell muted>
@@ -543,11 +530,11 @@ export const EnvSection = ({ project, env, header }: SectionProps) => {
               secret={open}
               env={tag.tagName}
               value={shown[open.secretId]}
-              needsApproval={approval.has(open.secretId)}
               canEdit={canEdit}
               canDelete={canDelete}
               onReveal={() => toggle(open)}
               onCopy={() => copy(open)}
+              onViewVersion={(version) => viewVersion(open, version)}
               onDelete={() => setDeleting(open)}
               onClose={() => setSelected(null)}
             />
@@ -569,7 +556,6 @@ export const EnvSection = ({ project, env, header }: SectionProps) => {
         tagName={tagName}
         onClose={() => setExporting(false)}
       />
-      <RevealRequestDialog target={request} onClose={() => setRequest(null)} />
       <ConfirmDialog
         open={!!deleting}
         title="Delete variable"

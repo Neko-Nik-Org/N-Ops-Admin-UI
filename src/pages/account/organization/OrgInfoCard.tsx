@@ -74,7 +74,7 @@ export const OrgInfoCard = () => {
             <dd className="mt-0.5 font-mono text-xs break-all text-text">{org.organizationId}</dd>
           </div>
           {describeOrgProfile(org.organizationInfo).map(({ key, label, value }) => (
-            <Field key={key} label={label} wide={key === 'description' || key === 'address'}>
+            <Field key={key} label={label} wide={key === 'description'}>
               {value}
             </Field>
           ))}

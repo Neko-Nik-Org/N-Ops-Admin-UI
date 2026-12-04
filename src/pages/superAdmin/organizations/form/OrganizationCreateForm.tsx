@@ -88,36 +88,41 @@ export const OrganizationCreateForm = ({
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <FormCard title="Organization" hint="The API also creates its encryption key.">
-          <FormField id="orgName" required label="Name" error={errors.organizationName?.message}>
-            <Input
-              id="orgName"
-              autoComplete="off"
-              autoFocus
-              maxLength={NAME_MAX}
-              hasError={!!errors.organizationName}
-              {...register('organizationName')}
-            />
-          </FormField>
-          <Switch label="Active" description="People in a disabled organization can't sign in." {...register('isActive')} />
-        </FormCard>
-        <FormCard title="Plan limits">
-          <LimitInputs register={register} errors={errors.limits ?? {}} prefix="limits." />
-        </FormCard>
-        <div className="xl:col-span-2">
-          <FormCard title="Profile" hint="Optional. Shown to the organization's own admins.">
-            <OrgProfileFields register={register} errors={errors.profile} prefix="profile." />
+        {/* Organization and Billing share the left column, so it's about as tall as Plan limits */}
+        <div className="flex flex-col gap-4">
+          <FormCard title="Organization" hint="The API also creates its encryption key.">
+            <FormField id="orgName" required label="Name" error={errors.organizationName?.message}>
+              <Input
+                id="orgName"
+                autoComplete="off"
+                autoFocus
+                maxLength={NAME_MAX}
+                hasError={!!errors.organizationName}
+                {...register('organizationName')}
+              />
+            </FormField>
+            <Switch label="Active" description="People in a disabled organization can't sign in." {...register('isActive')} />
+          </FormCard>
+          <div className="flex flex-1 flex-col [&>fieldset]:flex-1">
+            <FormCard title="Billing" hint="Only super admins see these.">
+              <DetailRows
+                control={control}
+                register={register}
+                errors={errors.billing}
+                name="billing"
+                placeholder="GST number, plan, SLA… as a label and value."
+              />
+            </FormCard>
+          </div>
+        </div>
+        <div className="[&>fieldset]:h-full">
+          <FormCard title="Plan limits">
+            <LimitInputs register={register} errors={errors.limits ?? {}} prefix="limits." />
           </FormCard>
         </div>
         <div className="xl:col-span-2">
-          <FormCard title="Billing" hint="Only super admins see these.">
-            <DetailRows
-              control={control}
-              register={register}
-              errors={errors.billing}
-              name="billing"
-              placeholder="GST number, plan, SLA… as a label and value."
-            />
+          <FormCard title="Profile" hint="Optional. Shown to the organization's own admins.">
+            <OrgProfileFields register={register} errors={errors.profile} prefix="profile." />
           </FormCard>
         </div>
       </div>

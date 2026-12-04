@@ -602,9 +602,13 @@ export interface VersionItem {
   sub: string
   title?: string
   onRollback?: () => void
+  /** Shows or hides this version's value; leave out where it can't be shown. */
+  onView?: () => void
+  /** The value being shown under the row (View toggles it). */
+  shown?: ReactNode
 }
 
-/** The versions of a variable or a file, newest first, with Roll back on the older ones. */
+/** The versions of a variable or a file, newest first, with View and Roll back on the older ones. */
 export const VersionList = ({ items, label = 'Versions' }: { items?: readonly VersionItem[]; label?: string }) => (
   <div className="flex flex-col">
     <span className="pb-1.5">
@@ -615,24 +619,42 @@ export const VersionList = ({ items, label = 'Versions' }: { items?: readonly Ve
     ) : (
       <ol className="max-h-64 overflow-y-auto">
         {items.map((v) => (
-          <li key={v.version} className="flex items-center gap-2.5 border-t border-border/70 py-2">
-            <span
-              aria-hidden="true"
-              className={cn('size-2 shrink-0 rounded-full', v.current ? 'bg-signal' : 'bg-border-strong')}
-            />
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="flex items-center gap-2 font-mono text-[13px] font-semibold text-text">
-                v{v.version}
-                {v.current && <Pill tone="ok">current</Pill>}
+          <li key={v.version} className="flex flex-col gap-2 border-t border-border/70 py-2">
+            <span className="flex items-center gap-2.5">
+              <span
+                aria-hidden="true"
+                className={cn('size-2 shrink-0 rounded-full', v.current ? 'bg-signal' : 'bg-border-strong')}
+              />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="flex items-center gap-2 font-mono text-[13px] font-semibold text-text">
+                  v{v.version}
+                  {v.current && <Pill tone="ok">current</Pill>}
+                </span>
+                <span className="truncate text-xs text-text-muted" title={v.title}>
+                  {v.sub}
+                </span>
               </span>
-              <span className="truncate text-xs text-text-muted" title={v.title}>
-                {v.sub}
-              </span>
+              {v.onView && (
+                <LoadingButton
+                  size="sm"
+                  variant="ghost"
+                  icon={v.shown === undefined ? <Eye size={14} /> : <EyeOff size={14} />}
+                  onClick={v.onView}
+                  aria-label={`${v.shown === undefined ? 'View' : 'Hide'} v${v.version}`}
+                >
+                  {v.shown === undefined ? 'View' : 'Hide'}
+                </LoadingButton>
+              )}
+              {v.onRollback && (
+                <LoadingButton size="sm" variant="secondary" onClick={v.onRollback} aria-label={`Roll back to v${v.version}`}>
+                  Roll back
+                </LoadingButton>
+              )}
             </span>
-            {v.onRollback && (
-              <LoadingButton size="sm" variant="secondary" onClick={v.onRollback} aria-label={`Roll back to v${v.version}`}>
-                Roll back
-              </LoadingButton>
+            {v.shown !== undefined && (
+              <span className="ml-4.5 rounded-md border border-border bg-ink px-2.5 py-1.5 font-mono text-xs break-all whitespace-pre-wrap text-text">
+                {v.shown}
+              </span>
             )}
           </li>
         ))}

@@ -73,7 +73,7 @@ export interface SecretKey {
 
 /** A secret version's metadata (`vault_secret_key_versions`), without its value. */
 export interface SecretVersionMeta extends VaultVersionMeta {
-  /** `is_hidden`: a write-only value, never shown in the UI or logs. */
+  /** `is_hidden`: a hidden value, used by servers and API keys but never shown in the UI or logs. */
   isHidden: boolean
 }
 
@@ -88,7 +88,7 @@ export interface SecretInput {
   tagId: number
   value: string
   note: string
-  /** Store it write-only: it can be used but never shown again. */
+  /** `is_hidden`: store it hidden, so it can be used but never shown again. */
   isHidden: boolean
 }
 

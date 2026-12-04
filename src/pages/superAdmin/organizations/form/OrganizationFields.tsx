@@ -219,7 +219,7 @@ export const OrgProfileFields = ({
         return (
           <Input
             type={f.kind === 'url' ? 'url' : f.kind}
-            inputMode={f.kind === 'url' ? 'url' : f.kind === 'email' ? 'email' : f.kind === 'tel' ? 'tel' : undefined}
+            inputMode={f.kind === 'url' ? 'url' : f.kind === 'email' ? 'email' : undefined}
             autoComplete="off"
             maxLength={f.max}
             placeholder={f.placeholder}

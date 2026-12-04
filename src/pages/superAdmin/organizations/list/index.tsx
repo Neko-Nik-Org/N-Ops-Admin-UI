@@ -36,23 +36,12 @@ import { DeleteOrganizationDialog, InviteAdminDialog } from '@/pages/superAdmin/
 
 type RowAction = 'invite' | 'delete'
 
-/** "used / total" with a thin bar; warning color past 85 %. */
-const Usage = ({ used, total, format = formatNumber }: { used: number; total: number; format?: (n: number) => string }) => {
-  const percent = total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0
-  return (
-    <div className="flex min-w-28 flex-col gap-1">
-      <span className="text-xs text-text">
-        {format(used)} <span className="text-text-muted">/ {format(total)}</span>
-      </span>
-      <span className="h-1 overflow-hidden rounded-full bg-ink" aria-hidden="true">
-        <span
-          className={`block h-full rounded-full ${percent > 85 ? 'bg-warning' : 'bg-signal'}`}
-          style={{ width: `${percent}%` }}
-        />
-      </span>
-    </div>
-  )
-}
+/** "used / total" as plain text. */
+const Usage = ({ used, total, format = formatNumber }: { used: number; total: number; format?: (n: number) => string }) => (
+  <span className="whitespace-nowrap text-xs text-text">
+    {format(used)} <span className="text-text-muted">/ {format(total)}</span>
+  </span>
+)
 
 export const OrganizationsPage = () => {
   const { data: orgs, isLoading, error } = useOrganizations()
@@ -77,7 +66,15 @@ export const OrganizationsPage = () => {
     <>
       <PageHeader
         title="Organizations"
-        badge={orgs && <span className="text-sm text-text-muted">{formatNumber(orgs.length)}</span>}
+        badge={
+          orgs && (
+            <span className="text-sm text-text-muted">
+              {visible.length === orgs.length
+                ? `${formatNumber(orgs.length)} ${orgs.length === 1 ? 'organization' : 'organizations'}`
+                : `Showing ${formatNumber(visible.length)} of ${formatNumber(orgs.length)}`}
+            </span>
+          )
+        }
         actions={
           <LoadingButton icon={<Plus size={15} />} onClick={() => navigate(ROUTES.superAdminOrganizationNew)}>
             New organization
