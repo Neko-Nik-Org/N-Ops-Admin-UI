@@ -188,8 +188,6 @@ const profileFieldRule = (f: OrgProfileField) => {
         message: 'Enter a full address, like https://example.com.',
         excludeEmptyString: true,
       })
-    case 'tel':
-      return base.matches(/^\+?[\d\s().-]{5,}$/, { message: 'Use digits, spaces and + ( ) - only.', excludeEmptyString: true })
     case 'country':
       return base.test('country', 'Pick a country from the list.', (v) => !v || isCountryCode(v))
     default:

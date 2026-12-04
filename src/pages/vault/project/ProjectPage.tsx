@@ -16,10 +16,10 @@
  */
 
 /**
- * A vault project (/vault/:projectId/:section): its name and environments, the environment picker,
- * a row of tabs (variables and config files per environment; notes and certificates for the whole
- * project), and the open section. The environment starts as the top bar's tag (under "All tags",
- * production or the project's last environment) and can be switched here.
+ * A vault project (/vault/:projectId/:section): its name and environments, a row of tabs (variables
+ * and config files per environment; notes and certificates for the whole project), and the open
+ * section. The environment is the top bar's tag (under "All tags", production or the project's last
+ * environment).
  */
 
 import { Lock, Pencil, Trash2 } from 'lucide-react'
@@ -35,8 +35,6 @@ import { useSelectedTag } from '@/hooks/useTags'
 import { useCertificates, useConfigs, useEnvSecrets, useNotes, useProjectEnvironments } from '@/hooks/useVault'
 import type { Tag } from '@/types/tag'
 import { isPerEnvironment, VAULT_SECTIONS, type VaultProject, type VaultSection } from '@/types/vault'
-import { cn } from '@/utils/cn'
-import { envTone } from '@/utils/vault'
 import { DeleteProjectDialog, ProjectFormDialog } from '../home/ProjectDialogs'
 import { ProjectTile, SectionHead, Tabs } from '../parts'
 import { CertsSection } from './CertsSection'
@@ -77,29 +75,6 @@ const SECTION_VIEW: Record<VaultSection, (p: SectionProps) => ReactNode> = {
   certs: (p) => <CertsSection {...p} />,
 }
 
-/** The environment picker: a bordered select with the environment's dot. */
-const EnvPicker = ({ envs, env, onPick }: { envs: readonly Tag[]; env: Tag | null; onPick: (tagId: number) => void }) => (
-  <label
-    title="Everything per environment in this project follows this environment"
-    className="flex h-9 items-center gap-2 rounded-lg border border-border bg-surface-raised pr-1 pl-3"
-  >
-    <span aria-hidden="true" className={cn('size-2 rounded-full', env ? envTone(env.tagName) : 'bg-border-strong')} />
-    <select
-      value={env?.tagId ?? ''}
-      onChange={(e) => onPick(Number(e.target.value))}
-      aria-label="Environment"
-      className="h-8 bg-transparent font-mono text-sm font-semibold text-text outline-none"
-    >
-      {!env && <option value="">No environment</option>}
-      {envs.map((t) => (
-        <option key={t.tagId} value={t.tagId}>
-          {t.tagName}
-        </option>
-      ))}
-    </select>
-  </label>
-)
-
 export const ProjectPage = ({
   project,
   projects,
@@ -112,13 +87,10 @@ export const ProjectPage = ({
   const navigate = useNavigate()
   const envs = useProjectEnvironments(project)
   const { selectedTag } = useSelectedTag()
-  // picked here, for the top bar's tag at the time; changing that tag starts over from it
-  const [picked, setPicked] = useState<{ forTag: number | null; tagId: number } | null>(null)
-  const topTag = selectedTag?.tagId ?? null
-  const fromTop = selectedTag
+  // the environment is the top bar's tag; under "All tags", production or the project's last one
+  const env = selectedTag
     ? (envs?.find((t) => t.tagId === selectedTag.tagId) ?? null)
     : (envs?.find((t) => /^prod/i.test(t.tagName)) ?? envs?.[envs.length - 1] ?? null)
-  const env = (picked?.forTag === topTag && envs?.find((t) => t.tagId === picked.tagId)) || fromTop
   const counts = useSectionCounts(project, env)
   const canEdit = useHasPermissions('vault:project:view', 'vault:project:edit')
   const canDelete = useHasPermissions('vault:project:view', 'vault:project:delete')
@@ -129,7 +101,7 @@ export const ProjectPage = ({
   return (
     <div className="flex flex-col gap-5">
       <PageToolbar
-        crumbs={[{ label: 'Vault' }, { label: 'Projects', to: ROUTES.vault }, { label: project.projectName }]}
+        crumbs={[]}
         back={ROUTES.vault}
         actions={
           <>
@@ -159,7 +131,6 @@ export const ProjectPage = ({
           <h1 className="font-mono text-2xl font-semibold tracking-tight text-text">{project.projectName}</h1>
           <span className="text-sm text-text-muted">{project.description || 'No description yet'}</span>
         </div>
-        {envs && envs.length > 0 && <EnvPicker envs={envs} env={env} onPick={(tagId) => setPicked({ forTag: topTag, tagId })} />}
       </section>
 
       <Tabs
@@ -184,7 +155,7 @@ export const ProjectPage = ({
                 <SectionHead title={info.label} hint={info.hint} />
                 <p className="rounded-xl border border-border bg-surface-raised px-4 py-7 text-sm text-text-muted">
                   {selectedTag
-                    ? `${project.projectName} doesn't use ${selectedTag.tagName}. Pick another environment above${canEdit ? ', or add it with Edit project' : ''}.`
+                    ? `${project.projectName} doesn't use ${selectedTag.tagName}. Pick another tag in the top bar${canEdit ? ', or add it with Edit project' : ''}.`
                     : `This project has no environment you can see.${canEdit ? ' Pick its environments with Edit project.' : ''}`}
                 </p>
               </>

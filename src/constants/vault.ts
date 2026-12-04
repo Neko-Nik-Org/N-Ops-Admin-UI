@@ -33,7 +33,7 @@ export interface SectionInfo {
 export const SECTIONS: Readonly<Record<VaultSection, SectionInfo>> = {
   env: {
     label: 'Environment variables',
-    hint: 'Every change is a new version you can roll back to. Switch environment at the top right.',
+    hint: 'Every change is a new version you can roll back to. Switch environment with the tag in the top bar.',
     footnote:
       "Values are encrypted with {project}'s key. Lists never carry values: revealing or copying loads one value at a time.",
     icon: KeyRound,

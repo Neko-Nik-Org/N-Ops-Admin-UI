@@ -24,12 +24,12 @@ import { useEffect } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
 import { PageToolbar } from '@/components/PageToolbar'
-import { SkeletonText } from '@/components/loading/Skeleton'
 import { ROUTES, superAdminOrganizationPath } from '@/constants/routes'
 import { useGoBack } from '@/hooks/useGoBack'
 import { useOrganization } from '@/hooks/useOrganizations'
 import { OrganizationCreateForm } from './OrganizationCreateForm'
 import { OrganizationEditForm } from './OrganizationEditForm'
+import { OrganizationFormSkeleton } from './OrganizationFormSkeleton'
 import { errorStatus } from '@/utils/apiError'
 
 /** Scrolls to the section named in the URL's #hash once the form is there. */
@@ -65,7 +65,13 @@ export const OrganizationFormPage = () => {
     </div>
   )
 
-  if (editing && isLoading) return <SkeletonText lines={8} />
+  if (editing && isLoading)
+    return (
+      <div className="flex flex-col gap-6">
+        {header}
+        <OrganizationFormSkeleton />
+      </div>
+    )
   if (editing && (error || !org))
     return (
       <div className="flex flex-col gap-6">

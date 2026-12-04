@@ -21,8 +21,8 @@
  * object still reads well:
  *
  *   { "legal_name", "description", "website", "industry", "company_size",
- *     "primary_contact_name", "primary_contact_email", "support_email", "security_email", "phone",
- *     "country", "timezone", "address" }
+ *     "primary_contact_name", "primary_contact_email", "support_email", "security_email",
+ *     "country", "timezone" }
  *
  * Other keys are kept: text ones are shown and editable as extra fields, anything else is saved back
  * untouched.
@@ -40,10 +40,8 @@ export type OrgProfileKey =
   | 'primary_contact_email'
   | 'support_email'
   | 'security_email'
-  | 'phone'
   | 'country'
   | 'timezone'
-  | 'address'
 
 export type OrgProfileGroup = 'Company' | 'Contacts' | 'Location'
 
@@ -51,7 +49,7 @@ export interface OrgProfileField {
   key: OrgProfileKey
   label: string
   group: OrgProfileGroup
-  kind: 'text' | 'email' | 'url' | 'tel' | 'textarea' | 'industry' | 'size' | 'country' | 'timezone'
+  kind: 'text' | 'email' | 'url' | 'textarea' | 'industry' | 'size' | 'country' | 'timezone'
   placeholder?: string
   hint?: string
   max: number
@@ -60,6 +58,7 @@ export interface OrgProfileField {
 /** Every profile field, in display order. */
 export const ORG_PROFILE_FIELDS: readonly OrgProfileField[] = [
   { key: 'legal_name', label: 'Legal name', group: 'Company', kind: 'text', placeholder: 'Neko Nik Pvt. Ltd.', max: 250 },
+  { key: 'website', label: 'Website', group: 'Company', kind: 'url', placeholder: 'https://example.com', max: 250 },
   {
     key: 'description',
     label: 'Description',
@@ -68,7 +67,6 @@ export const ORG_PROFILE_FIELDS: readonly OrgProfileField[] = [
     placeholder: 'What the organization does',
     max: 1000,
   },
-  { key: 'website', label: 'Website', group: 'Company', kind: 'url', placeholder: 'https://example.com', max: 250 },
   { key: 'industry', label: 'Industry', group: 'Company', kind: 'industry', max: 100 },
   { key: 'company_size', label: 'Company size', group: 'Company', kind: 'size', max: 50 },
   { key: 'primary_contact_name', label: 'Primary contact', group: 'Contacts', kind: 'text', placeholder: 'Priya Rao', max: 100 },
@@ -98,7 +96,6 @@ export const ORG_PROFILE_FIELDS: readonly OrgProfileField[] = [
     hint: 'For security incidents and suspicious sign-ins.',
     max: 254,
   },
-  { key: 'phone', label: 'Phone', group: 'Contacts', kind: 'tel', placeholder: '+91 98765 43210', max: 40 },
   { key: 'country', label: 'Country', group: 'Location', kind: 'country', max: 2 },
   {
     key: 'timezone',
@@ -107,14 +104,6 @@ export const ORG_PROFILE_FIELDS: readonly OrgProfileField[] = [
     kind: 'timezone',
     hint: 'The working time zone, e.g. for maintenance windows.',
     max: 64,
-  },
-  {
-    key: 'address',
-    label: 'Address',
-    group: 'Location',
-    kind: 'textarea',
-    placeholder: 'Registered or office address',
-    max: 500,
   },
 ]
 

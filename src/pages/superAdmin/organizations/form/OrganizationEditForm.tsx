@@ -124,21 +124,36 @@ export const OrganizationEditForm = ({
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <div id="name" className="scroll-mt-4">
-          <FormCard title="Organization" hint="Enable or disable it from its own page.">
-            <FormField id="orgName" required label="Name" error={errors.organizationName?.message}>
-              <Input
-                id="orgName"
-                autoComplete="off"
-                maxLength={NAME_MAX}
-                hasError={!!errors.organizationName}
-                {...register('organizationName')}
+        {/* Organization and Billing share the left column, so it's about as tall as Plan limits */}
+        <div className="flex flex-col gap-4">
+          <div id="name" className="scroll-mt-4">
+            <FormCard title="Organization" hint="Enable or disable it from its own page.">
+              <FormField id="orgName" required label="Name" error={errors.organizationName?.message}>
+                <Input
+                  id="orgName"
+                  autoComplete="off"
+                  maxLength={NAME_MAX}
+                  hasError={!!errors.organizationName}
+                  {...register('organizationName')}
+                />
+              </FormField>
+              <p className="font-mono text-xs text-text-muted">{org.organizationId}</p>
+            </FormCard>
+          </div>
+          <div id="billing" className="flex flex-1 scroll-mt-4 flex-col [&>fieldset]:flex-1">
+            <FormCard title="Billing" hint="Only super admins see these.">
+              <DetailRows
+                control={control}
+                register={register}
+                errors={errors.billing}
+                name="billing"
+                placeholder="No billing details yet."
               />
-            </FormField>
-            <p className="font-mono text-xs text-text-muted">{org.organizationId}</p>
-          </FormCard>
+              <KeptNote count={Object.keys(billing.kept).length} />
+            </FormCard>
+          </div>
         </div>
-        <div id="limits" className="scroll-mt-4">
+        <div id="limits" className="scroll-mt-4 [&>fieldset]:h-full">
           <FormCard title="Plan limits">
             <LimitInputs
               register={register}
@@ -169,18 +184,6 @@ export const OrganizationEditForm = ({
               />
             </fieldset>
             <KeptNote count={Object.keys(profile.kept).length} />
-          </FormCard>
-        </div>
-        <div id="billing" className="scroll-mt-4 xl:col-span-2">
-          <FormCard title="Billing" hint="Only super admins see these.">
-            <DetailRows
-              control={control}
-              register={register}
-              errors={errors.billing}
-              name="billing"
-              placeholder="No billing details yet."
-            />
-            <KeptNote count={Object.keys(billing.kept).length} />
           </FormCard>
         </div>
       </div>

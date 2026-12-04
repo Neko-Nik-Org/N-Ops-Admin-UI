@@ -21,8 +21,8 @@
  * copy; a private key is only shown or copied after an Admin approves a request.
  */
 
-import { Copy, Plus, Upload } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { Check, Copy, Plus, Upload, WandSparkles } from 'lucide-react'
+import { useRef, useState, type FormEvent } from 'react'
 import { toast } from 'react-toastify'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dialog } from '@/components/Dialog'
@@ -43,6 +43,7 @@ import {
 } from '@/hooks/useVault'
 import type { SshAlgorithm, SshKeyKind, VaultSshKey } from '@/types/vault'
 import { formatDate, formatDateTime } from '@/utils/format'
+import { publicKeyCore, publicKeyFromPrivate } from '@/utils/sshKey'
 import { sshRef } from '@/utils/vault'
 import { itemNameError } from '@/validation/vault'
 import {
@@ -139,31 +140,107 @@ const GenerateForm = ({ onClose, onDone }: { onClose: () => void; onDone: (key: 
   )
 }
 
+/** What the form knows about the public key that goes with the pasted private key. */
+type Derived = { state: 'none' } | { state: 'reading' } | { state: 'ok'; publicKey: string } | { state: 'failed'; reason: string }
+
+/**
+ * Private key first; the public key is worked out from it in the browser and filled in. A public key
+ * pasted on its own (no private key) is stored by itself.
+ */
 const ImportForm = ({ onClose, onDone }: { onClose: () => void; onDone: (key: VaultSshKey) => void }) => {
-  const [input, setInput] = useState({ name: '', publicKey: '', privateKey: '' })
+  const [name, setName] = useState('')
+  const [privateKey, setPrivateKey] = useState('')
+  // `auto`: the field holds what was worked out, not something typed, so a new private key replaces it
+  const [pub, setPub] = useState({ value: '', auto: false })
+  const publicKey = pub.value
+  const [derived, setDerived] = useState<Derived>({ state: 'none' })
   const [errors, setErrors] = useState<{ name?: string; publicKey?: string }>({})
   const add = useImportSshKey()
-  const set = (field: keyof typeof input) => (value: string) => {
-    setInput((x) => ({ ...x, [field]: value }))
-    setErrors({})
+  // only the newest private key's result counts
+  const latest = useRef(0)
+
+  /** Fills in (or clears) the public key, unless it's one the user typed. */
+  const fillPublic = (value: string) => setPub((p) => (p.auto || !p.value.trim() ? { value, auto: !!value } : p))
+
+  /** Works out the public key now and puts it in the field, replacing whatever is there. */
+  const generatePublic = async () => {
+    const id = ++latest.current
+    setDerived({ state: 'reading' })
+    const r = await publicKeyFromPrivate(privateKey)
+    if (id !== latest.current) return
+    setDerived(r.ok ? { state: 'ok', publicKey: r.publicKey } : { state: 'failed', reason: r.reason })
+    if (r.ok) {
+      setPub({ value: r.publicKey, auto: true })
+      setErrors((x) => ({ ...x, publicKey: undefined }))
+    } else setErrors((x) => ({ ...x, publicKey: r.reason }))
   }
+
+  const onPrivateChange = (value: string) => {
+    setPrivateKey(value)
+    setErrors((x) => ({ ...x, publicKey: undefined }))
+    const id = ++latest.current
+    if (!value.trim()) {
+      setDerived({ state: 'none' })
+      fillPublic('')
+      return
+    }
+    setDerived({ state: 'reading' })
+    void publicKeyFromPrivate(value).then((r) => {
+      if (id !== latest.current) return
+      setDerived(r.ok ? { state: 'ok', publicKey: r.publicKey } : { state: 'failed', reason: r.reason })
+      fillPublic(r.ok ? r.publicKey : '')
+    })
+  }
+
+  const mismatch = derived.state === 'ok' && !!publicKey.trim() && publicKeyCore(publicKey) !== publicKeyCore(derived.publicKey)
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const next = {
-      name: itemNameError(input.name) || undefined,
-      publicKey: input.publicKey.trim() ? undefined : 'Paste the public key.',
+      name: itemNameError(name) || undefined,
+      publicKey: !publicKey.trim()
+        ? privateKey.trim()
+          ? "Paste the public key: it couldn't be worked out from this private key."
+          : 'Paste a private key, or a public key to store on its own.'
+        : mismatch
+          ? "This public key doesn't belong to the private key above."
+          : undefined,
     }
     setErrors(next)
-    if (next.name || next.publicKey) return
+    if (next.name || next.publicKey || derived.state === 'reading') return
     try {
-      const key = await add.mutateAsync(input)
+      const key = await add.mutateAsync({ name, publicKey, privateKey })
       toast.success(key.kind === 'private' ? 'Private key added and encrypted.' : 'Public key added.')
       onDone(key)
     } catch (err) {
       setErrors({ publicKey: (err as Error).message })
     }
   }
+
+  const publicHint = (() => {
+    if (errors.publicKey) return null
+    if (mismatch) return <p className="text-xs text-warning">This public key doesn&apos;t belong to the private key above.</p>
+    switch (derived.state) {
+      case 'reading':
+        return <p className="text-xs text-text-muted">Reading the private key…</p>
+      case 'ok':
+        return pub.auto ? (
+          <p className="flex items-center gap-1.5 text-xs text-signal">
+            <Check size={13} aria-hidden="true" /> Worked out from the private key, in your browser.
+          </p>
+        ) : (
+          <p className="text-xs text-text-muted">Matches the private key above.</p>
+        )
+      case 'failed':
+        return <p className="text-xs text-warning">{derived.reason}</p>
+      default:
+        return (
+          <p className="text-xs text-text-muted">
+            Filled in from the private key, or paste your own. With no private key, the public key is stored on its own.
+          </p>
+        )
+    }
+  })()
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
@@ -173,8 +250,11 @@ const ImportForm = ({ onClose, onDone }: { onClose: () => void; onDone: (key: Va
       <FormField id="ssh-add-name" label="Key name" required error={errors.name}>
         <Input
           id="ssh-add-name"
-          value={input.name}
-          onChange={(e) => set('name')(e.target.value)}
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value)
+            setErrors((x) => ({ ...x, name: undefined }))
+          }}
           placeholder="vendor-support"
           autoComplete="off"
           spellCheck={false}
@@ -184,34 +264,56 @@ const ImportForm = ({ onClose, onDone }: { onClose: () => void; onDone: (key: Va
           className="font-mono"
         />
       </FormField>
-      <FormField id="ssh-add-pub" label="Public key" required error={errors.publicKey}>
+      <FormField id="ssh-add-priv" label="Private key">
+        <Textarea
+          id="ssh-add-priv"
+          value={privateKey}
+          onChange={(e) => onPrivateChange(e.target.value)}
+          rows={5}
+          spellCheck={false}
+          autoComplete="off"
+          placeholder={'-----BEGIN OPENSSH PRIVATE KEY-----\n…\n-----END OPENSSH PRIVATE KEY-----'}
+          className="font-mono text-xs"
+        />
+      </FormField>
+      <FormField
+        id="ssh-add-pub"
+        label="Public key"
+        required
+        error={errors.publicKey}
+        labelExtra={
+          <button
+            type="button"
+            onClick={() => void generatePublic()}
+            disabled={!privateKey.trim() || derived.state === 'reading'}
+            title={privateKey.trim() ? undefined : 'Paste the private key first'}
+            className="flex items-center gap-1.5 text-xs font-semibold text-signal hover:text-signal-strong disabled:cursor-not-allowed disabled:text-text-muted/60"
+          >
+            <WandSparkles size={13} aria-hidden="true" />
+            Generate from private key
+          </button>
+        }
+      >
         <Textarea
           id="ssh-add-pub"
-          value={input.publicKey}
-          onChange={(e) => set('publicKey')(e.target.value)}
+          value={publicKey}
+          onChange={(e) => {
+            setPub({ value: e.target.value, auto: false })
+            setErrors((x) => ({ ...x, publicKey: undefined }))
+          }}
           rows={3}
           spellCheck={false}
           placeholder="ssh-ed25519 AAAA…"
           hasError={!!errors.publicKey}
           className="font-mono text-xs"
         />
-      </FormField>
-      <FormField id="ssh-add-priv" label="Private key (leave empty to store only the public key)">
-        <Textarea
-          id="ssh-add-priv"
-          value={input.privateKey}
-          onChange={(e) => set('privateKey')(e.target.value)}
-          rows={5}
-          spellCheck={false}
-          placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
-          className="font-mono text-xs"
-        />
+        {publicHint}
       </FormField>
       <div className="flex justify-end gap-2">
         <LoadingButton variant="ghost" onClick={onClose}>
           Cancel
         </LoadingButton>
-        <LoadingButton type="submit" loading={add.isPending}>
+        <LoadingButton type="submit" loading={add.isPending} disabled={derived.state === 'reading'}>
           Add key
         </LoadingButton>
       </div>
@@ -263,11 +365,11 @@ export const VaultSshPage = () => {
         actions={
           canEdit && (
             <>
-              <LoadingButton variant="secondary" icon={<Upload size={16} />} onClick={() => setDialog('import')}>
-                Add existing key
-              </LoadingButton>
-              <LoadingButton icon={<Plus size={16} />} onClick={() => setDialog('generate')}>
+              <LoadingButton variant="secondary" icon={<Plus size={16} />} onClick={() => setDialog('generate')}>
                 Generate key
+              </LoadingButton>
+              <LoadingButton icon={<Upload size={16} />} onClick={() => setDialog('import')}>
+                Add existing key
               </LoadingButton>
             </>
           )

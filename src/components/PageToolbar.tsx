@@ -59,6 +59,7 @@ export const PageToolbar = ({
   actions,
   back,
 }: {
+  /** The path; leave it empty for none, and the buttons stay on the right. */
   crumbs: readonly Crumb[]
   /** The page's buttons (use size="sm"), shown before Back. */
   actions?: ReactNode
@@ -66,27 +67,29 @@ export const PageToolbar = ({
   back?: string
 }) => (
   <div className="flex flex-wrap items-center justify-between gap-3">
-    <nav aria-label="Path" className="flex min-w-0 flex-wrap items-center gap-1 text-sm text-text-muted">
-      {crumbs.map((c, i) => {
-        const last = i === crumbs.length - 1
-        return (
-          <span key={`${i}-${c.label}`} className="flex min-w-0 items-center gap-1">
-            {last || !c.to ? (
-              <span aria-current={last ? 'page' : undefined} className={last ? 'truncate text-text' : 'truncate'}>
-                {c.label}
-              </span>
-            ) : (
-              <Link to={c.to} className="truncate hover:text-text">
-                {c.label}
-              </Link>
-            )}
-            {!last && <ChevronRight size={14} aria-hidden="true" className="shrink-0" />}
-          </span>
-        )
-      })}
-    </nav>
+    {crumbs.length > 0 && (
+      <nav aria-label="Path" className="flex min-w-0 flex-wrap items-center gap-1 text-sm text-text-muted">
+        {crumbs.map((c, i) => {
+          const last = i === crumbs.length - 1
+          return (
+            <span key={`${i}-${c.label}`} className="flex min-w-0 items-center gap-1">
+              {last || !c.to ? (
+                <span aria-current={last ? 'page' : undefined} className={last ? 'truncate text-text' : 'truncate'}>
+                  {c.label}
+                </span>
+              ) : (
+                <Link to={c.to} className="truncate hover:text-text">
+                  {c.label}
+                </Link>
+              )}
+              {!last && <ChevronRight size={14} aria-hidden="true" className="shrink-0" />}
+            </span>
+          )
+        })}
+      </nav>
+    )}
     {(actions || back) && (
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="ml-auto flex flex-wrap items-center gap-2">
         {actions}
         {back && <BackLink to={back} />}
       </div>

@@ -48,7 +48,6 @@ import {
   deleteSshKey,
   generateSshKey,
   importSshKey,
-  listApprovalSecrets,
   listCertificates,
   listFiles,
   listMyRequests,
@@ -56,7 +55,6 @@ import {
   regenerateSshKey,
   requestReveal,
   setFileApproval,
-  setSecretApproval,
   uploadFile,
 } from '@/api/vaultExtras'
 import {
@@ -308,16 +306,6 @@ export const useCertificates = (projectId: number) =>
 export const useAddCertificate = () =>
   useVaultMutation(({ projectId, input }: { projectId: number; input: CertificateInput }) => addCertificate(projectId, input))
 
-/** Variables that need approval to reveal or copy. */
-export const useApprovalSecrets = () => {
-  const { data } = useQuery({ queryKey: ['vault', 'approval-secrets'], queryFn: listApprovalSecrets })
-  return new Set(data ?? [])
-}
-export const useSetSecretApproval = () =>
-  useVaultMutation(({ secretId, name, on }: { secretId: number; name: string; on: boolean }) =>
-    setSecretApproval(secretId, name, on),
-  )
-
 /** The signed-in user's open reveal requests, by item ref. */
 export const useMyRequests = () => {
   const { data } = useQuery({ queryKey: ['vault', 'requests'], queryFn: listMyRequests })
@@ -351,15 +339,8 @@ export const useExpiringCert = (projectId: number) => {
     .sort((a, b) => a - b)[0]
 }
 
-/** Adds a variable at v1 and, when asked, marks it as needing approval to reveal. */
+/** Adds a variable at v1. */
 export const useCreateVariable = () => {
   const by = useMyName()
-  return useVaultMutation(
-    async ({ projectId, input, needsApproval }: { projectId: number; input: SecretInput; needsApproval: boolean }) => {
-      await createSecret(projectId, input, by)
-      if (!needsApproval) return
-      const made = (await listTagSecrets(projectId, input.tagId)).find((s) => s.name === input.name)
-      if (made) await setSecretApproval(made.secretId, made.name, true)
-    },
-  )
+  return useVaultMutation(({ projectId, input }: { projectId: number; input: SecretInput }) => createSecret(projectId, input, by))
 }
