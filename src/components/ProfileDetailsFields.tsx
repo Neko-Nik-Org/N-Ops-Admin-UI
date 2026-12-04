@@ -15,9 +15,11 @@
  * <https://www.gnu.org/licenses/>.
  */
 /**
- * The profile details inputs (work, contact, availability, engineering and other fields), in the
- * structure from utils/profileDetails.ts. Used by the details editor and the add-user
- * form; `prefix` is where the details sit in the host form's values (e.g. "details.").
+ * The profile details inputs (work, time zone and other fields), in the structure from
+ * utils/profileDetails.ts. Used by the details editor and the user forms; `prefix` is where the
+ * details sit in the host form's values (e.g. "details."). Contact is only shown when asked for (the
+ * invite's last step). Saved values these inputs don't show (contact, working hours, engineering)
+ * stay in the form's values, so saving keeps them.
  */
 
 import { Plus, Trash2 } from 'lucide-react'
@@ -32,10 +34,9 @@ import {
 } from 'react-hook-form'
 import { Input } from '@/components/form/Input'
 import { Select } from '@/components/form/Select'
-import { Textarea } from '@/components/form/Textarea'
 import { FormField } from '@/components/form/FormField'
 import { LoadingButton } from '@/components/LoadingButton'
-import { browserTimeZone, timeZones, WEEKDAY_LABELS, WEEKDAYS } from '@/utils/profileDetails'
+import { browserTimeZone, timeZones } from '@/utils/profileDetails'
 import { DETAIL_FIELDS_MAX, type ProfileDetailsFormValues } from '@/validation/profileDetails'
 
 const Group = ({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) => (
@@ -49,8 +50,9 @@ const Group = ({ title, hint, children }: { title: string; hint?: string; childr
 )
 
 /** The field groups, in display order. */
-export type ProfileDetailsGroup = 'work' | 'contact' | 'availability' | 'engineering' | 'other'
-const ALL_GROUPS: readonly ProfileDetailsGroup[] = ['work', 'contact', 'availability', 'engineering', 'other']
+export type ProfileDetailsGroup = 'work' | 'contact' | 'availability' | 'other'
+/** What the editors show by default; contact is left to the invite's own step. */
+const DEFAULT_GROUPS: readonly ProfileDetailsGroup[] = ['work', 'availability', 'other']
 
 const Grid = ({ children }: { children: ReactNode }) => <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{children}</div>
 
@@ -61,7 +63,7 @@ export const ProfileDetailsFields = <T extends FieldValues>({
   prefix = '',
   timezone,
   preservedCount = 0,
-  groups = ALL_GROUPS,
+  groups = DEFAULT_GROUPS,
 }: {
   register: UseFormRegister<T>
   control: Control<T>
@@ -72,7 +74,7 @@ export const ProfileDetailsFields = <T extends FieldValues>({
   timezone?: string
   /** How many saved values the editor doesn't show (they're saved back unchanged). */
   preservedCount?: number
-  /** Only these groups (e.g. one per step of a stepper). Default: all of them. */
+  /** Only these groups (e.g. one per step of a stepper). Default: work, time zone and other. */
   groups?: readonly ProfileDetailsGroup[]
 }) => {
   // the fields' paths depend on `prefix`, so they're registered by string rather than typed path
@@ -134,50 +136,6 @@ export const ProfileDetailsFields = <T extends FieldValues>({
                 </option>
               ))}
             </Select>
-          </FormField>
-          <Grid>
-            {field('availability.workStart', 'Working hours from', e.availability?.workStart, { type: 'time' })}
-            {field('availability.workEnd', 'to', e.availability?.workEnd, { type: 'time' })}
-          </Grid>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm text-text-muted">Working days</span>
-            <div className="flex flex-wrap gap-2">
-              {WEEKDAYS.map((day) => (
-                <label
-                  key={day}
-                  className="cursor-pointer rounded-full border border-border px-3 py-1 text-xs text-text-muted has-checked:border-signal has-checked:bg-signal/10 has-checked:text-signal has-[:focus-visible]:border-signal"
-                >
-                  <input type="checkbox" value={day} className="sr-only" {...register(`${prefix}availability.workDays`)} />
-                  {WEEKDAY_LABELS[day]}
-                </label>
-              ))}
-            </div>
-          </div>
-        </Group>
-      )}
-
-      {show('engineering') && (
-        <Group title="Engineering">
-          <Grid>
-            {field('engineering.githubUsername', 'GitHub username', e.engineering?.githubUsername, { spellCheck: false })}
-            {field('engineering.gitlabUsername', 'GitLab username', e.engineering?.gitlabUsername, { spellCheck: false })}
-          </Grid>
-          {field('engineering.expertise', 'Expertise', e.engineering?.expertise, {
-            placeholder: 'PostgreSQL, Kubernetes, nginx',
-          })}
-          <FormField id={`${idPrefix}ssh`} label="SSH public keys" error={e.engineering?.sshPublicKeys?.message}>
-            <Textarea
-              id={`${idPrefix}ssh`}
-              rows={3}
-              spellCheck={false}
-              placeholder="ssh-ed25519 AAAAC3Nza… you@laptop"
-              className="font-mono text-xs"
-              hasError={!!e.engineering?.sshPublicKeys}
-              {...register(`${prefix}engineering.sshPublicKeys`)}
-            />
-            {!e.engineering?.sshPublicKeys && (
-              <p className="text-xs text-text-muted">One public key per line. Never paste a private key.</p>
-            )}
           </FormField>
         </Group>
       )}

@@ -28,7 +28,7 @@ npm run dev             # http://localhost:5173
 
 1. Fork the repository and branch from `main`, e.g. `fix/otp-paste` or `feat/user-invites`.
 2. Put files where [frontend-folder-structure-guidelines.md](frontend-folder-structure-guidelines.md) says
-   (section 1 answers most questions), and follow the conventions in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md):
+   (section 1 answers most questions), and follow the conventions in [N-Ops Docs](https://github.com/Neko-Nik-Org/N-Ops-Docs):
    - components live next to what uses them; hooks, helpers, validation, constants and types go in their
      global folder, one file per area;
    - tests go in `test/`, mirroring `src/`;

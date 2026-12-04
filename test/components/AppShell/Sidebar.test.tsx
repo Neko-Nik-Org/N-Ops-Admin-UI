@@ -51,15 +51,15 @@ describe('Sidebar', () => {
       'Invitations',
       'Roles',
       'Tags',
-      'Organization',
     ])
     expect(
       within(nav())
         .getAllByRole('group')
         .map((g) => g.getAttribute('aria-label')),
     ).toEqual(['Security', 'Vault', 'Access', 'Organization'])
+    // the organization's own page moved to the profile menu
     const org = screen.getByRole('group', { name: 'Organization' })
-    expect(within(org).getByRole('link', { name: 'Organization' })).toHaveAttribute('href', '/admin/organization')
+    expect(within(org).queryByRole('link', { name: 'Organization' })).not.toBeInTheDocument()
   })
 
   it('keeps Projects active inside a project, but not on the org Files and SSH keys pages', () => {

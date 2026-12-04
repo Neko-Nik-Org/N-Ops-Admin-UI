@@ -39,7 +39,6 @@ import {
   AdminApiKeysPage,
   AdminAuditLogsPage,
   AdminInvitationsPage,
-  AdminOrganizationPage,
   AdminRolesPage,
   RoleDetailPage,
   UserDetailPage,
@@ -81,7 +80,6 @@ import { AuthPageSkeleton } from '@/pages/auth/AuthShell/AuthPageSkeleton'
 const BUILT_PAGES: Partial<Record<string, ReactNode>> = {
   [ROUTES.overview]: <OverviewPage />,
   [ROUTES.tags]: <TagsPage />,
-  [ROUTES.adminOrganization]: <AdminOrganizationPage />,
   [ROUTES.adminUsers]: <AdminUsersPage />,
   [ROUTES.adminInvitations]: <AdminInvitationsPage />,
   [ROUTES.adminApiKeys]: <AdminApiKeysPage />,
@@ -199,9 +197,10 @@ export const AppRouter = () => {
             {VAULT_REDIRECTS.map((from) => (
               <Route key={from} path={from} element={<Navigate to={ROUTES.vault} replace />} />
             ))}
-            {/* /admin on its own (old links) opens the organization settings */}
-            <Route path={ROUTES.admin} element={<Navigate to={ROUTES.adminOrganization} replace />} />
-            {/* Account: profile, security and organization, each its own page (from the profile menu) */}
+            {/* /admin on its own and the old Admin › Organization page (old links) open the organization from the profile menu */}
+            <Route path={ROUTES.admin} element={<Navigate to={ROUTES.accountOrganization} replace />} />
+            <Route path={ROUTES.adminOrganization} element={<Navigate to={ROUTES.accountOrganization} replace />} />
+            {/* Account: profile, security, organization and devices, each its own page (from the profile menu) */}
             <Route path={ROUTES.account} element={<Navigate to={ROUTES.accountProfile} replace />} />
             <Route path={ROUTES.accountProfile} element={<AccountProfilePage />} />
             <Route path={ROUTES.accountSecurity} element={<AccountSecurityPage />} />

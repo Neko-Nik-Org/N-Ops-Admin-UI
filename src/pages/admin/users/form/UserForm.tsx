@@ -205,7 +205,7 @@ export const UserForm = ({ onSaved, onCancel }: { onSaved: () => void; onCancel:
 
         <FormCard
           title="Profile details"
-          hint="Optional: job title, contact, working hours, GitHub and SSH keys. They can fill these in later too."
+          hint="Optional: job title, team, time zone and other details. They can fill these in later too."
         >
           <ProfileDetailsFields register={register} control={control} errors={errors.details} prefix="details." />
         </FormCard>

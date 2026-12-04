@@ -38,13 +38,6 @@ import type { Command } from '@/types/command'
 import { cn } from '@/utils/cn'
 import { CommandPanel } from './CommandPanel'
 import { NewCommandForm } from './NewCommandForm'
-import { SourceBadge } from './SourceBadge'
-
-const Stat = ({ value, label }: { value: number; label: string }) => (
-  <span className="rounded-full border border-border bg-ink px-2.5 py-1 text-xs text-text-muted">
-    <strong className="font-mono text-text">{value}</strong> {label}
-  </span>
-)
 
 export const CommandLibraryPage = () => {
   const { data: commands, isLoading, error } = useCommands()
@@ -80,36 +73,6 @@ export const CommandLibraryPage = () => {
     <div className="flex flex-col gap-5">
       <PageHeader title="Command library" mock />
 
-      <section
-        aria-label="About the command library"
-        className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-border bg-surface-raised bg-[radial-gradient(var(--color-border)_1px,transparent_1px)] [background-size:18px_18px] px-6 py-6"
-      >
-        <div className="flex max-w-3xl flex-col gap-2.5">
-          <span className="font-mono text-[11px] font-semibold tracking-wider text-signal uppercase">Access · org-wide</span>
-          <h2 className="text-3xl leading-tight font-bold text-text">Command library</h2>
-          <p className="text-sm text-text-muted">
-            Every command a policy can allow. N-Ops ships the defaults and your org adds its own. Nothing here runs through a
-            shell: each value goes in as one argument, so it can't chain a second command.
-          </p>
-          {commands && (
-            <div className="flex flex-wrap gap-2 pt-1">
-              <Stat value={all.filter((c) => !c.archived).length} label="active" />
-              <Stat value={all.filter((c) => c.source === 'nops').length} label="N-Ops defaults" />
-              <Stat value={all.filter((c) => c.source === 'custom' && !c.archived).length} label="custom" />
-              <Stat value={all.filter((c) => c.archived).length} label="archived" />
-            </div>
-          )}
-        </div>
-        <LoadingButton
-          icon={<Plus size={16} aria-hidden="true" />}
-          onClick={() => setCreating(true)}
-          disabled={!commands || !canManage}
-          title={canManage ? undefined : NO_COMMAND_MANAGE}
-        >
-          New command
-        </LoadingButton>
-      </section>
-
       <div className="flex flex-wrap items-center gap-2.5">
         <SearchInput
           value={search}
@@ -118,6 +81,17 @@ export const CommandLibraryPage = () => {
           label="Filter commands"
           className="w-full sm:w-96"
         />
+        {/* .n-btn resets its margin, so the wrapper takes ml-auto */}
+        <div className="ml-auto">
+          <LoadingButton
+            icon={<Plus size={16} aria-hidden="true" />}
+            onClick={() => setCreating(true)}
+            disabled={!commands || !canManage}
+            title={canManage ? undefined : NO_COMMAND_MANAGE}
+          >
+            New command
+          </LoadingButton>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-start gap-4">
@@ -127,7 +101,7 @@ export const CommandLibraryPage = () => {
         >
           <div className="flex gap-4 bg-ink px-4 py-2.5 text-[11px] font-semibold tracking-wider text-text-muted uppercase">
             <span className="flex-1">Command</span>
-            <span className="w-28">Source</span>
+            <span className="w-28">Streaming</span>
           </div>
           {isLoading ? (
             <div className="p-4">
@@ -159,8 +133,12 @@ export const CommandLibraryPage = () => {
                         <span className="text-sm text-text-muted">{c.description}</span>
                       </span>
                       <span className="flex w-28 flex-col items-start gap-1">
-                        <SourceBadge source={c.source} />
-                        {c.streaming && <Badge>streaming</Badge>}
+                        {/* the command table's `streaming` column */}
+                        {c.streaming ? (
+                          <Badge tone="accent">Streaming</Badge>
+                        ) : (
+                          <span className="text-sm text-text-muted">No</span>
+                        )}
                         {c.archived && <Badge tone="danger">archived</Badge>}
                       </span>
                     </button>

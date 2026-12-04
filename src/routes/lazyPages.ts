@@ -41,7 +41,6 @@ const loaders = {
   AdminInvitationsPage: () => import('@/pages/admin/invitations/list'),
   InvitationDetailPage: () => import('@/pages/admin/invitations/details'),
   InvitationFormPage: () => import('@/pages/admin/invitations/form'),
-  AdminOrganizationPage: () => import('@/pages/admin/organization'),
   AdminRolesPage: () => import('@/pages/admin/roles/list'),
   RoleDetailPage: () => import('@/pages/admin/roles/details'),
   RoleFormPage: () => import('@/pages/admin/roles/form'),
@@ -91,7 +90,6 @@ export const AdminAuditLogsPage = page(loaders.AdminAuditLogsPage, 'AdminAuditLo
 export const AdminInvitationsPage = page(loaders.AdminInvitationsPage, 'AdminInvitationsPage')
 export const InvitationDetailPage = page(loaders.InvitationDetailPage, 'InvitationDetailPage')
 export const InvitationFormPage = page(loaders.InvitationFormPage, 'InvitationFormPage')
-export const AdminOrganizationPage = page(loaders.AdminOrganizationPage, 'AdminOrganizationPage')
 export const AdminRolesPage = page(loaders.AdminRolesPage, 'AdminRolesPage')
 export const RoleDetailPage = page(loaders.RoleDetailPage, 'RoleDetailPage')
 export const RoleFormPage = page(loaders.RoleFormPage, 'RoleFormPage')
@@ -130,7 +128,6 @@ const ROUTE_LOADERS: Array<[pattern: string, load: () => Promise<unknown>]> = [
   [ROUTES.invite, loaders.InvitePage],
   [ROUTES.overview, loaders.OverviewPage],
   [ROUTES.tags, loaders.TagsPage],
-  [ROUTES.adminOrganization, loaders.AdminOrganizationPage],
   [ROUTES.adminUsers, loaders.AdminUsersPage],
   [ROUTES.adminUserNew, loaders.UserFormPage],
   [ROUTES.adminUserEdit, loaders.UserFormPage],
