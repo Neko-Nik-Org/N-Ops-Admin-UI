@@ -1,38 +1,12 @@
 # N-Ops Admin UI
 
-**Web admin console for [N-Ops](https://nops.app), the open-source infrastructure control plane by Neko Nik, in partnership with YSPL.**
+Web admin console for [N-Ops](https://nops.app), the open-source infrastructure control plane by Neko Nik, in partnership with YSPL.
 
-> One platform. Complete infrastructure control.
+**Documentation: [docs.nops.app](https://docs.nops.app)** · [Project status](https://docs.nops.app/get-started/status) · [Guides](https://docs.nops.app/guides) · [Self-hosting](https://docs.nops.app/self-hosting) · [API reference](https://docs.nops.app/api)
 
-- Admin UI repository: https://github.com/Neko-Nik-Org/N-Ops-Admin-UI
-- Backend (Main API): https://github.com/Neko-Nik-Org/N-Ops-Main-API
-- Project: N-Ops
-- Component: Admin UI / web frontend
-
-## Project status
-
-N-Ops is an evolving project, and this UI changes along with the
-[Main API](https://github.com/Neko-Nik-Org/N-Ops-Main-API). Some screens are fully wired to the
-backend, and others are placeholders for planned features. Each one says so in the UI and never
-shows invented data. Check the table below and the source for what works today.
-
-| Area                                                                                                              | Status                                                                   |
-| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Sign in (username + password, Cloudflare Turnstile, remember me)                                                  | ✅ Live (`/auth/login`, `/auth/verify`, `/auth/refresh`, `/auth/logout`) |
-| Two-factor sign-in (TOTP / email code)                                                                            | 🚧 UI ready, backend endpoints not released yet                          |
-| Tags (list, create, edit, delete, permission-aware)                                                               | ✅ Live (`/tag/*`)                                                       |
-| Account (profile, profile details, organization quotas, email verification, change username/password, deactivate) | ✅ Live (`/user/self/*`)                                                 |
-| Invite acceptance                                                                                                 | 🚧 UI ready, backend not built yet                                       |
-| Overview dashboard (fleet, approvals, alerts)                                                                     | 🚧 Layout ready, waiting on backend                                      |
-| Servers, Vault, Tools, Approvals, Metrics, Workflows, Service management/logs                                     | 📋 Planned ("Coming soon" pages)                                         |
-
-## Features
-
-- Light, dark, and system themes
-- Responsive layout (on mobile the sidebar becomes a drawer)
-- Permission-aware UI that mirrors the Main API's RBAC and tag scoping
-- Runtime configuration: one Docker image runs against any backend, no rebuild needed
-- Session tokens sent in the `x-nops-token` header, with no cookies used for API auth
+N-Ops is in early development. Some screens are connected to the
+[Main API](https://github.com/Neko-Nik-Org/N-Ops-Main-API), some are previews on sample data and others
+are planned; [Project status](https://docs.nops.app/get-started/status) lists which is which.
 
 ## Tech stack
 
@@ -94,13 +68,6 @@ The container reads its settings **when it starts**; none are baked into the bui
 The container won't start if a required value is missing. `.env.example` uses Cloudflare's
 always-pass **test** Turnstile key. For production, get a real site key scoped to your admin domain.
 
-## Documentation
-
-- [N-Ops Docs](https://github.com/Neko-Nik-Org/N-Ops-Docs): architecture, project layout, the auth
-  flow, theming, runtime config internals, and CI/CD
-- [N-Ops Main API](https://github.com/Neko-Nik-Org/N-Ops-Main-API): backend, API, and permissions
-  reference
-
 ## Security
 
 This UI is the front door to infrastructure credentials and privileged operations. Until a security
@@ -117,10 +84,18 @@ Contributions, bug reports, feature proposals, and documentation improvements ar
 [CONTRIBUTING.md](CONTRIBUTING.md) to get started, and please follow the
 [Code of Conduct](CODE_OF_CONDUCT.md). Notable changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
-## Community
+## Links
 
-- Website: https://nops.app
-- Organization: https://github.com/Neko-Nik-Org
+| | |
+| --- | --- |
+| **Documentation** | [Home](https://docs.nops.app) · [Get started](https://docs.nops.app/get-started) · [Quickstart](https://docs.nops.app/get-started/quickstart) · [Project status](https://docs.nops.app/get-started/status) · [Architecture](https://docs.nops.app/get-started/concepts/architecture) · [Guides](https://docs.nops.app/guides) · [Self-hosting](https://docs.nops.app/self-hosting) · [Agent](https://docs.nops.app/agent) · [API](https://docs.nops.app/api) · [Mobile](https://docs.nops.app/mobile) · [Security](https://docs.nops.app/security) · [Contributing](https://docs.nops.app/contributing) · [Changelog](https://docs.nops.app/changelog) |
+| **Repositories** | [Main API](https://github.com/Neko-Nik-Org/N-Ops-Main-API) · [Admin UI](https://github.com/Neko-Nik-Org/N-Ops-Admin-UI) · [Mobile App](https://github.com/Neko-Nik-Org/N-Ops-Mobile-App) · [Agent](https://github.com/Neko-Nik-Org/N-Ops-Agent) · [Docs](https://github.com/Neko-Nik-Org/N-Ops-Docs) · [Website](https://github.com/Neko-Nik-Org/N-Ops-WebSite) · [PLD Cron](https://github.com/Neko-Nik-Org/N-Ops-PLD-Cron) · [Organization](https://github.com/Neko-Nik-Org) |
+| **Docker images** | [Main API](https://hub.docker.com/r/neko7nik/n-ops-main-api) · [Admin UI](https://hub.docker.com/r/neko7nik/n-ops-admin-ui) · [PLD Cron](https://hub.docker.com/r/neko7nik/n-ops-pld-cron) |
+| **Website** | [nops.app](https://nops.app) · [Pricing](https://nops.app/pricing) · [Roadmap](https://nops.app/roadmap) · [FAQ](https://nops.app/faq) · [Waitlist](https://nops.app/waitlist) · [Press](https://nops.app/press) · [YouTube](https://www.youtube.com/watch?v=ljCA4-unSYY) |
+| **Help** | [Contact](https://nops.app/contact) · [Feedback](https://nops.app/feedback) · [Issues](https://github.com/Neko-Nik-Org/N-Ops-Main-API/issues) · [Releases](https://github.com/Neko-Nik-Org/N-Ops-Main-API/releases) · [Report a vulnerability](https://nops.app/security) |
+| **Support the project** | [GitHub Sponsors](https://github.com/sponsors/Neko-Nik) · [Buy Me a Coffee](https://buymeacoffee.com/nekonik) · [PayPal](https://paypal.me/tnr777) |
+| **Legal** | [Privacy](https://nops.app/privacy) · [Terms](https://nops.app/terms) · [GPL v3.0](https://nops.app/gpl) |
+| **Company** | [Neko Nik](https://nekonik.org) · [YSPL](https://www.yukthi.com) |
 
 ## License
 
