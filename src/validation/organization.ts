@@ -32,17 +32,19 @@ export const NAME_MAX = 250
 
 // ── plan limits ──────────────────────────────────────────
 
-const whole = (label: string, max = INT_MAX) =>
+/** A whole-number limit. The API takes 0 (none allowed) for every limit except users. */
+const whole = (label: string, max = INT_MAX, min = 0) =>
   yup
     .number()
     .typeError(`Enter a number for ${label}.`)
     .required(`Enter a number for ${label}.`)
     .integer('Use a whole number.')
-    .min(1, 'At least 1.')
+    .min(min, min ? `At least ${min}.` : "Can't be negative.")
     .max(max, `At most ${formatNumber(max)}.`)
 
 const limitsShape = {
-  userLimit: whole('users'),
+  // an organization always has its owner
+  userLimit: whole('users', INT_MAX, 1),
   serverLimit: whole('servers'),
   workflowLimit: whole('workflows'),
   vaultProjectLimit: whole('vault projects'),

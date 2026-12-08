@@ -18,7 +18,6 @@
 /** Tests for src/utils/commandTemplate.ts: parsing, value checks, the typed-line matcher and the save checks. */
 
 import { describe, expect, it } from 'vitest'
-import { commandDb, resetCommandMock } from '@/data/mockCommands'
 import {
   checkValue,
   exampleLines,
@@ -29,6 +28,7 @@ import {
   tokenizeLine,
 } from '@/utils/commandTemplate'
 import type { TemplatePart } from '@/types/command'
+import { sampleCommands } from '../fakeCommands'
 
 const ph = (template: string, index: number) => parseTemplate(template)[index] as Extract<TemplatePart, { placeholder: true }>
 
@@ -112,11 +112,9 @@ describe('tokenizeLine / matchLine', () => {
 })
 
 describe('templateRules', () => {
-  const state = (template: string) =>
-    Object.fromEntries(templateRules(template, commandDb.commands).map((r) => [r.code, r.state]))
+  const state = (template: string) => Object.fromEntries(templateRules(template, sampleCommands()).map((r) => [r.code, r.state]))
 
   it('is idle while empty and passes a clean template', () => {
-    resetCommandMock()
     expect(new Set(Object.values(state('')))).toEqual(new Set(['idle']))
     expect(new Set(Object.values(state('journalctl -u {unit:string} -n {lines:int} --no-pager')))).toEqual(new Set(['pass']))
   })
@@ -143,13 +141,11 @@ describe('templateRules', () => {
       expect(state(t).V2, t).toBe('fail')
   })
 
-  it('treats renamed values and archived commands as duplicates', () => {
+  it('treats renamed values as duplicates', () => {
     expect(state('tail -n {n:int} {file:path}').V9).toBe('fail')
     expect(state('systemctl {verb:restart|start|stop} {svc:string}').V9).toBe('fail')
     expect(state('tail -n {n:int}').V9).toBe('pass')
-    commandDb.commands.find((c) => c.commandId === 11)!.archived = true
     expect(state('postsuper -d {id:string}').V9).toBe('fail')
-    resetCommandMock()
   })
 
   it('needs plain, unique value names', () => {

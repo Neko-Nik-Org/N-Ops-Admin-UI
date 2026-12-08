@@ -54,11 +54,6 @@ export const CommandTester = ({ command }: { command: Command }) => {
 
   return (
     <div className="flex flex-col gap-4">
-      {command.archived && (
-        <p className="rounded-lg bg-danger/10 px-3 py-2.5 text-sm text-danger">
-          Archived: this command no longer matches anything on any server. The tester still shows how it used to behave.
-        </p>
-      )}
       <SegmentedControl
         label="How to test"
         value={mode}

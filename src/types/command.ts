@@ -16,26 +16,19 @@
  */
 
 /**
- * Command library: the commands a server policy can allow (the `command` table in
+ * Command library: the commands a server policy can allow (the `command_template` table in
  * N-Ops-Main-API/docs/Schema/PGSQL.sql). A template is a normal command line with `{name:type}`
  * placeholders, e.g. `journalctl -u {unit:string} -n {lines:int}`. Nothing runs through a shell:
  * each value goes in as one argument.
  */
 
-/** Where a command comes from: shipped by N-Ops (read-only) or added by the organization. */
-export type CommandSource = 'nops' | 'custom'
-
-/** One command in the library. */
+/** One command in the library (`command_template` in the Main API). */
 export interface Command {
   commandId: number
   template: string
   description: string
-  source: CommandSource
   /** Streams output until stopped (like `tail -f`). */
   streaming: boolean
-  archived: boolean
-  /** Who added a custom command. */
-  createdBy?: string
 }
 
 /** What the New command form sends. */

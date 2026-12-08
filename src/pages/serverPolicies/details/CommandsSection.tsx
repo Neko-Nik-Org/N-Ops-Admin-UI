@@ -139,10 +139,7 @@ export const CommandsSection = ({
                       />
                       <span className="flex min-w-0 flex-col gap-1">
                         <CommandTemplate template={c.template} muted={!ok} />
-                        <span className="text-xs text-text-muted">
-                          {c.description}
-                          {c.source === 'custom' && ' · custom'}
-                        </span>
+                        <span className="text-xs text-text-muted">{c.description}</span>
                       </span>
                     </label>
                     <Switch

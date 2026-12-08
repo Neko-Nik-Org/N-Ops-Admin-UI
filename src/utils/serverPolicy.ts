@@ -72,7 +72,7 @@ export const countActions = (s: ServerPolicySettings, modules: readonly PolicyMo
 
 /** Whether a library command may run under the policy. */
 export const commandAllowed = (s: ServerPolicySettings, c: Command) =>
-  !c.archived && (s.commandMode === 'all' || (s.commandMode === 'selected' && !!s.commands[c.commandId]?.allow))
+  s.commandMode === 'all' || (s.commandMode === 'selected' && !!s.commands[c.commandId]?.allow)
 
 /** Whether an allowed command needs approval first. */
 export const commandNeedsApproval = (s: ServerPolicySettings, c: Command) =>
@@ -105,8 +105,7 @@ export const rolePreview = (
     ]
   const level = (k: string) => role.levels[k] ?? 'none'
   const lines: PreviewLine[] = []
-  const active = commands.filter((c) => !c.archived)
-  const ok = active.filter((c) => commandAllowed(s, c))
+  const ok = commands.filter((c) => commandAllowed(s, c))
   const appr = ok.filter((c) => commandNeedsApproval(s, c))
   if (level('commands') === 'none') lines.push({ name: 'Commands', none: 'No access for this role' })
   else if (s.commandMode === 'block') lines.push({ name: 'Commands', none: 'Blocked by this policy' })

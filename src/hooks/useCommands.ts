@@ -15,11 +15,11 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/** React Query hooks for the Command library. Every change refreshes the library and the admin audit log. */
+/** React Query hooks for the Command library. Every change refreshes the library. */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { archiveCommand, createCommand, listCommands, updateCommandDescription } from '@/api/commands'
-import type { CommandInput } from '@/types/command'
+import { createCommand, deleteCommand, listCommands, updateCommandDescription } from '@/api/commands'
+import type { Command, CommandInput } from '@/types/command'
 
 const KEYS = { all: ['commands'] as const }
 
@@ -27,11 +27,7 @@ const useCommandMutation = <V, R>(fn: (vars: V) => Promise<R>) => {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: fn,
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: KEYS.all }),
-        queryClient.invalidateQueries({ queryKey: ['admin'] }),
-      ]),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: KEYS.all }),
   })
 }
 
@@ -40,8 +36,8 @@ export const useCommands = () => useQuery({ queryKey: KEYS.all, queryFn: listCom
 export const useCreateCommand = () => useCommandMutation((input: CommandInput) => createCommand(input))
 
 export const useUpdateCommandDescription = () =>
-  useCommandMutation(({ commandId, description }: { commandId: number; description: string }) =>
-    updateCommandDescription(commandId, description),
+  useCommandMutation(({ command, description }: { command: Command; description: string }) =>
+    updateCommandDescription(command, description),
   )
 
-export const useArchiveCommand = () => useCommandMutation((commandId: number) => archiveCommand(commandId))
+export const useDeleteCommand = () => useCommandMutation((commandId: number) => deleteCommand(commandId))

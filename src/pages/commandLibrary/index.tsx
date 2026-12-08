@@ -16,9 +16,8 @@
  */
 
 /**
- * Access › Command library (/command-library): every command a server policy can allow. N-Ops ships
- * the defaults and the organization adds its own. The list sits beside a panel that tests the
- * selected command or adds a new one.
+ * Access › Command library (/command-library): every command a server policy can allow, from
+ * `/command-template/*`. The list sits beside a panel that tests the selected command or adds a new one.
  */
 
 import { Plus } from 'lucide-react'
@@ -33,7 +32,7 @@ import { TableSkeleton } from '@/components/loading/Skeleton'
 import { useOrgInfo } from '@/hooks/useAccount'
 import { useCommands } from '@/hooks/useCommands'
 import { useHasPlannedPermissions } from '@/hooks/usePermissions'
-import { NO_COMMAND_MANAGE } from '@/constants/permissions'
+import { noCommandPermission } from '@/constants/permissions'
 import type { Command } from '@/types/command'
 import { cn } from '@/utils/cn'
 import { CommandPanel } from './CommandPanel'
@@ -45,8 +44,11 @@ export const CommandLibraryPage = () => {
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [creating, setCreating] = useState(false)
-  // only org admins add or archive commands (rules L2)
-  const canManage = useHasPlannedPermissions('command:manage')
+  // The API checks command_template:* but doesn't hand those out yet, so an org owner (holding every
+  // permission it does hand out) may still try; the API's 403 is then explained.
+  const canCreate = useHasPlannedPermissions('command_template:create')
+  const canEdit = useHasPlannedPermissions('command_template:edit')
+  const canDelete = useHasPlannedPermissions('command_template:delete')
   const [formDirty, setFormDirty] = useState(false)
   // what to do once the user agrees to throw away a half-written new command
   const [discard, setDiscard] = useState<(() => void) | null>(null)
@@ -59,7 +61,7 @@ export const CommandLibraryPage = () => {
 
   const all = commands ?? []
   const q = search.trim().toLowerCase()
-  const visible = all.filter((c) => !c.archived && (!q || `${c.template} ${c.description}`.toLowerCase().includes(q)))
+  const visible = all.filter((c) => !q || `${c.template} ${c.description}`.toLowerCase().includes(q))
   // the first visible command is selected until the user picks one
   const selected = all.find((c) => c.commandId === selectedId) ?? visible[0] ?? all[0]
 
@@ -71,7 +73,7 @@ export const CommandLibraryPage = () => {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Command library" mock />
+      <PageHeader title="Command library" />
 
       <div className="flex flex-wrap items-center gap-2.5">
         <SearchInput
@@ -86,8 +88,8 @@ export const CommandLibraryPage = () => {
           <LoadingButton
             icon={<Plus size={16} aria-hidden="true" />}
             onClick={() => setCreating(true)}
-            disabled={!commands || !canManage}
-            title={canManage ? undefined : NO_COMMAND_MANAGE}
+            disabled={!commands || !canCreate}
+            title={canCreate ? undefined : noCommandPermission('create')}
           >
             New command
           </LoadingButton>
@@ -110,7 +112,9 @@ export const CommandLibraryPage = () => {
           ) : error ? (
             <p className="border-t border-border px-4 py-6 text-sm text-danger">Couldn't load commands: {error.message}</p>
           ) : !visible.length ? (
-            <p className="border-t border-border px-4 py-7 text-sm text-text-muted">No commands match this filter.</p>
+            <p className="border-t border-border px-4 py-7 text-sm text-text-muted">
+              {all.length ? 'No commands match this filter.' : 'The library is empty. Add the first command.'}
+            </p>
           ) : (
             <ul>
               {visible.map((c) => {
@@ -125,7 +129,6 @@ export const CommandLibraryPage = () => {
                       className={cn(
                         'flex w-full items-center gap-4 border-t border-border px-4 py-3 text-left transition-colors',
                         on ? 'bg-ink shadow-[inset_0_0_0_1px] shadow-signal/30' : 'hover:bg-ink/60',
-                        c.archived && 'opacity-55',
                       )}
                     >
                       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -139,7 +142,6 @@ export const CommandLibraryPage = () => {
                         ) : (
                           <span className="text-sm text-text-muted">No</span>
                         )}
-                        {c.archived && <Badge tone="danger">archived</Badge>}
                       </span>
                     </button>
                   </li>
@@ -166,9 +168,17 @@ export const CommandLibraryPage = () => {
               }}
             />
           ) : selected ? (
-            <CommandPanel canManage={canManage} key={selected.commandId} command={selected} />
+            <CommandPanel
+              canEdit={canEdit}
+              canDelete={canDelete}
+              key={selected.commandId}
+              command={selected}
+              onDeleted={() => setSelectedId(null)}
+            />
           ) : (
-            <p className="px-5 py-8 text-sm text-text-muted">{isLoading ? 'Loading…' : 'Pick a command to test it.'}</p>
+            <p className="px-5 py-8 text-sm text-text-muted">
+              {isLoading ? 'Loading…' : all.length ? 'Pick a command to test it.' : 'No commands yet.'}
+            </p>
           )}
         </section>
       </div>

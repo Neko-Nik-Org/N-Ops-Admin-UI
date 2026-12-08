@@ -81,7 +81,7 @@ const PolicyEditor = ({ policy }: { policy: ServerPolicy }) => {
   const navigate = useNavigate()
   const { data: library } = useCommands()
   const save = useSaveServerPolicy()
-  const commands = (library ?? []).filter((c) => !c.archived)
+  const commands = library ?? []
   const dirty = !same(draft, saved)
   useUnsavedChangesWarning(dirty)
   const preset = currentPreset(draft)

@@ -9,6 +9,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Command library: now reads and writes the Main API's `/command-template/*` instead of sample data.
+  Commands can be added, have their description edited and be deleted (archiving is gone, since the
+  API deletes). The role editor offers the API's `command_template:create`, `:edit` and `:delete`
+  permissions in place of the planned `command:manage`.
+- Super admin › organization limits: every limit except users can be set to 0 (none allowed), as
+  the API now accepts.
 - Forgot password: after the emailed code is sent, enter it, then choose a new password, to reset your
   password without an admin. A wrong or expired code sends you back to ask for a new one (email
   kept). If a code was already sent in the last 5 minutes, the page asks for that code.

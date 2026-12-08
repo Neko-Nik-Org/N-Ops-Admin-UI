@@ -482,11 +482,9 @@ export const templateRules = (template: string, library: readonly Command[]): Te
     ? pass
     : [
         'fail',
-        dup.archived
-          ? `Same as the archived command "${dup.template}". Archived templates can't be added again.`
-          : dup.template === normaliseTemplate(template)
-            ? 'This exact template is already in the library.'
-            : `Same command as "${dup.template}", only the value names differ.`,
+        dup.template === normaliseTemplate(template)
+          ? 'This exact template is already in the library.'
+          : `Same command as "${dup.template}", only the value names differ.`,
       ]
 
   const named = parts.flatMap((p) => {

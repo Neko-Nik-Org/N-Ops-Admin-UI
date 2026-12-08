@@ -15,7 +15,7 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/** The selected command: its badges, template and description, with "Test it" and "Details" tabs. */
+/** The selected command: its template and description, with "Test it" and "Details" tabs and Delete. */
 
 import { useState, type ReactNode } from 'react'
 import { toast } from 'react-toastify'
@@ -23,15 +23,14 @@ import { Badge } from '@/components/Badge'
 import { CommandTemplate } from '@/components/CommandTemplate'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LoadingButton } from '@/components/LoadingButton'
-import { NO_COMMAND_MANAGE } from '@/constants/permissions'
+import { noCommandPermission } from '@/constants/permissions'
 import { Input } from '@/components/form/Input'
-import { useArchiveCommand, useUpdateCommandDescription } from '@/hooks/useCommands'
+import { useDeleteCommand, useUpdateCommandDescription } from '@/hooks/useCommands'
 import { useServerPolicies } from '@/hooks/useServerPolicies'
 import type { Command } from '@/types/command'
 import { DESCRIPTION_MAX_LENGTH, PLACEHOLDER_HINTS, parseTemplate, typeLabel } from '@/utils/commandTemplate'
 import { cn } from '@/utils/cn'
 import { CommandTester } from './CommandTester'
-import { SourceBadge } from './SourceBadge'
 
 type Tab = 'test' | 'details'
 
@@ -52,7 +51,7 @@ const DescriptionEditor = ({ command, canEdit }: { command: Command; canEdit: bo
   const save = async () => {
     if (error) return
     try {
-      await mutateAsync({ commandId: command.commandId, description: value })
+      await mutateAsync({ command, description: value })
       toast.success('Description saved.')
     } catch (err) {
       toast.error((err as Error).message)
@@ -85,41 +84,44 @@ const DescriptionEditor = ({ command, canEdit }: { command: Command; canEdit: bo
   )
 }
 
-export const CommandPanel = ({ command, canManage = true }: { command: Command; canManage?: boolean }) => {
+export const CommandPanel = ({
+  command,
+  canEdit = true,
+  canDelete = true,
+  onDeleted,
+}: {
+  command: Command
+  canEdit?: boolean
+  canDelete?: boolean
+  /** Called once the command is gone, so the page can select another. */
+  onDeleted?: () => void
+}) => {
   const [tab, setTab] = useState<Tab>('test')
-  const [confirmArchive, setConfirmArchive] = useState(false)
-  const archive = useArchiveCommand()
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const remove = useDeleteCommand()
   const { data: policies } = useServerPolicies()
   // policies where this command can run now: ticked under "Selected", or every command under "All"
   const usedBy = (policies ?? []).filter(
     (p) => p.commandMode === 'all' || (p.commandMode === 'selected' && !!p.commands[command.commandId]?.allow),
   )
-  const custom = command.source === 'custom'
-  const editable = custom && !command.archived
   const placeholders = parseTemplate(command.template).flatMap((p) => (p.placeholder ? [p] : []))
 
   return (
     <div className="flex flex-col">
       <div className="flex flex-col gap-3 border-b border-border px-5 pt-5 pb-4">
         <div className="flex flex-wrap items-center gap-1.5">
-          <SourceBadge source={command.source} />
           {command.streaming && <Badge>streaming</Badge>}
-          {command.archived && <Badge tone="danger">archived</Badge>}
           <span className="flex-1" />
-          {editable ? (
-            <LoadingButton
-              size="sm"
-              variant="ghost"
-              className="text-danger"
-              onClick={() => setConfirmArchive(true)}
-              disabled={!canManage}
-              title={canManage ? undefined : NO_COMMAND_MANAGE}
-            >
-              Archive
-            </LoadingButton>
-          ) : (
-            <span className="text-xs text-text-muted">Read-only</span>
-          )}
+          <LoadingButton
+            size="sm"
+            variant="ghost"
+            className="text-danger"
+            onClick={() => setConfirmDelete(true)}
+            disabled={!canDelete}
+            title={canDelete ? undefined : noCommandPermission('delete')}
+          >
+            Delete
+          </LoadingButton>
         </div>
         <h2 className="sr-only">{command.template}</h2>
         <CommandTemplate template={command.template} size="lg" />
@@ -158,21 +160,16 @@ export const CommandPanel = ({ command, canManage = true }: { command: Command; 
               <Row label="Template">
                 <code className="font-mono break-all">{command.template}</code>
                 <p className="mt-1 text-xs text-text-muted">
-                  Locked after creation. To change it, archive this one and add a new one.
+                  Locked after creation, since policies allow it by its id. To change it, delete this one and add a new one.
                 </p>
               </Row>
               <Row label="Description">
-                <DescriptionEditor key={command.commandId} command={command} canEdit={editable && canManage} />
+                <DescriptionEditor key={command.commandId} command={command} canEdit={canEdit} />
               </Row>
               <Row label="Streaming">
                 {command.streaming
                   ? 'Yes. Streams output until Stop, 10 minutes at most.'
                   : 'No. Returns when the program exits.'}
-              </Row>
-              <Row label="Source">
-                {custom
-                  ? `Custom, added by ${command.createdBy ?? 'an admin'}.`
-                  : 'N-Ops default. Every org has it and nobody can change it.'}
               </Row>
             </dl>
             <div className="flex flex-col gap-2">
@@ -196,15 +193,18 @@ export const CommandPanel = ({ command, canManage = true }: { command: Command; 
       </div>
 
       <ConfirmDialog
-        open={confirmArchive}
-        title="Archive this command?"
-        confirmLabel="Archive"
-        successMessage="Command archived."
-        onConfirm={() => archive.mutateAsync(command.commandId)}
-        onClose={() => setConfirmArchive(false)}
+        open={confirmDelete}
+        title="Delete this command?"
+        confirmLabel="Delete"
+        successMessage="Command deleted."
+        onConfirm={async () => {
+          await remove.mutateAsync(command.commandId)
+          onDeleted?.()
+        }}
+        onClose={() => setConfirmDelete(false)}
       >
-        <code className="font-mono text-text">{command.template}</code> will stop matching on every server, even where a policy
-        allows it. It stays in the library as archived, so past runs still make sense.
+        <code className="font-mono text-text">{command.template}</code> is removed from the library, and every server policy stops
+        allowing it. This can't be undone.
         {policies && (
           <span className="mt-2 block">
             {usedBy.length

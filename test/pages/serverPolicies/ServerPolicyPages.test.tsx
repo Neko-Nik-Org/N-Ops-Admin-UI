@@ -20,18 +20,18 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { resetAdminMock } from '@/data/mockAdmin'
-import { resetCommandMock } from '@/data/mockCommands'
 import { resetServerPolicyMock, serverPolicyDb } from '@/data/mockServerPolicies'
 import { ServerPolicyDetailPage } from '@/pages/serverPolicies/details'
 import { ServerPoliciesPage } from '@/pages/serverPolicies/list'
 import { currentPreset } from '@/utils/serverPolicy'
+import { serveCommands } from '../../fakeCommands'
 import { makeUser, renderWithProviders, serveLiveReads } from '../../testUtils'
 
 beforeEach(() => {
   resetAdminMock()
-  resetCommandMock()
   resetServerPolicyMock()
   serveLiveReads()
+  serveCommands()
 })
 
 const openPolicy = async (id = 1) => {

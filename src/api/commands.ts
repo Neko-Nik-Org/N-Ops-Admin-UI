@@ -14,72 +14,105 @@
  * version 3 along with this program. If not, see
  * <https://www.gnu.org/licenses/>.
  */
-
-/** MOCK: no backend endpoint yet */
 /**
- * Command library: list, add, describe and archive commands. Mock until `/command/*` exists in the
- * API; every function here is what the UI will call, so swapping in real requests later doesn't
- * touch pages.
+ * Command library (`/command-template/*`): the commands a server policy can allow. Every command
+ * belongs to the organization; listing needs no permission, while adding, editing and deleting need
+ * `command_template:create`, `:edit` and `:delete`. Templates are unique per organization.
  */
 
-import { db as adminDb, recordAudit } from '@/data/mockAdmin'
-import { clone, mockDelay, notFound } from '@/data/mockBackend'
-import { commandDb } from '@/data/mockCommands'
+import { apiClient } from '@/api/client'
+import { fetchAllPages, PAGE_SIZE } from '@/api/paging'
 import type { Command, CommandInput } from '@/types/command'
-import { DESCRIPTION_MAX_LENGTH, normaliseTemplate, templateRules } from '@/utils/commandTemplate'
+import { ApiError, errorCode, errorStatus } from '@/utils/apiError'
+import { DESCRIPTION_MAX_LENGTH, normaliseTemplate } from '@/utils/commandTemplate'
 
-const findCommand = (commandId: number) => commandDb.commands.find((c) => c.commandId === commandId) ?? notFound('command')
+const BASE = '/command-template'
 
-/** Future: `GET /command/list`. N-Ops defaults first, then custom ones, each in the order added. */
-export const listCommands = async (): Promise<Command[]> => {
-  await mockDelay()
-  return clone(commandDb.commands)
+/** A command as the API sends it (`CommandTemplate`). */
+interface RawCommand {
+  command_id: number
+  template: string
+  description: string | null
+  is_streaming: boolean
 }
 
-/**
- * Future: `POST /command/create`. The server repeats the template checks; failing ones are refused
- * (warnings are the admin's call, confirmed in the form).
- */
-export const createCommand = async (input: CommandInput): Promise<Command> => {
-  await mockDelay()
-  const failing = templateRules(input.template, commandDb.commands).find((r) => r.state === 'fail')
-  if (failing) throw new Error(failing.message)
-  if (!input.description.trim()) throw new Error('Add a short description.')
-  if (input.description.trim().length > DESCRIPTION_MAX_LENGTH)
-    throw new Error(`The description is too long: ${DESCRIPTION_MAX_LENGTH} characters at most.`)
-  const command: Command = {
-    commandId: commandDb.nextId++,
-    template: normaliseTemplate(input.template),
-    description: input.description.trim(),
-    source: 'custom',
-    streaming: input.streaming,
-    archived: false,
-    createdBy: adminDb.users[0]!.displayName,
-  }
-  commandDb.commands.push(command)
-  recordAudit('command.create', 'command', command.template)
-  return clone(command)
+const toCommand = (c: RawCommand): Command => ({
+  commandId: c.command_id,
+  template: c.template,
+  description: c.description ?? '',
+  streaming: c.is_streaming === true,
+})
+
+/** What the create and update endpoints take (`CmdTemplateDto`): always the whole command. */
+const toBody = (input: CommandInput) => ({
+  template: normaliseTemplate(input.template),
+  description: input.description.trim(),
+  is_streaming: input.streaming,
+})
+
+/** Words a 403 or a bare database error (E112) for people. */
+const explain = (error: unknown, action: 'add' | 'edit' | 'delete'): never => {
+  if (errorStatus(error) === 403)
+    throw new ApiError(
+      `Your role can't ${action} commands. It needs the command_template:${action === 'add' ? 'create' : action} permission.`,
+      403,
+      errorCode(error),
+    )
+  if (errorCode(error) === 'E112')
+    throw new ApiError('This template is already in the library. (E112)', errorStatus(error), 'E112')
+  throw error
 }
 
-/** Future: `PATCH /command/{id}`. Only a custom, active command's description can change; the template is locked. */
-export const updateCommandDescription = async (commandId: number, description: string): Promise<Command> => {
-  await mockDelay()
-  const c = findCommand(commandId)
-  if (c.source !== 'custom' || c.archived) throw new Error("This command can't be changed.")
-  if (!description.trim()) throw new Error('The description is required.')
+/** Checks the description the way the form does, so a request never fails on it. */
+const checkDescription = (description: string) => {
+  if (!description.trim()) throw new Error('Add a short description.')
   if (description.trim().length > DESCRIPTION_MAX_LENGTH)
     throw new Error(`The description is too long: ${DESCRIPTION_MAX_LENGTH} characters at most.`)
-  c.description = description.trim()
-  recordAudit('command.update', 'command', c.template, 'Description changed')
-  return clone(c)
 }
 
-/** Future: `POST /command/{id}/archive`. It stops matching on every server; policies keep the row. */
-export const archiveCommand = async (commandId: number): Promise<Command> => {
-  await mockDelay()
-  const c = findCommand(commandId)
-  if (c.source !== 'custom') throw new Error("N-Ops defaults can't be archived.")
-  c.archived = true
-  recordAudit('command.archive', 'command', c.template)
-  return clone(c)
+/** `GET /command-template/list` — every command, sorted by template. */
+export const listCommands = async (): Promise<Command[]> => {
+  const rows = await fetchAllPages(async (offset) => {
+    const { data } = await apiClient.get<RawCommand[]>(`${BASE}/list`, {
+      params: { sort_ascending: true, limit: PAGE_SIZE, offset },
+    })
+    return Array.isArray(data) ? data : []
+  })
+  return rows.map(toCommand)
+}
+
+/**
+ * `POST /command-template/create` — answers 201 with no body, so the new command is read back from
+ * the list by its template (unique per organization).
+ */
+export const createCommand = async (input: CommandInput): Promise<Command> => {
+  checkDescription(input.description)
+  const body = toBody(input)
+  try {
+    await apiClient.post(`${BASE}/create`, body)
+  } catch (error) {
+    explain(error, 'add')
+  }
+  const created = (await listCommands()).find((c) => c.template === body.template)
+  if (!created) throw new Error('The command was added, but the list did not return it. Refresh to see it.')
+  return created
+}
+
+/** `PUT /command-template/update/{id}` — replaces the whole command; the library only changes the description. */
+export const updateCommandDescription = async (command: Command, description: string): Promise<void> => {
+  checkDescription(description)
+  try {
+    await apiClient.put(`${BASE}/update/${command.commandId}`, toBody({ ...command, description }))
+  } catch (error) {
+    explain(error, 'edit')
+  }
+}
+
+/** `DELETE /command-template/delete/{id}` — removes it, and with it every server policy's rule for it. */
+export const deleteCommand = async (commandId: number): Promise<void> => {
+  try {
+    await apiClient.delete(`${BASE}/delete/${commandId}`)
+  } catch (error) {
+    explain(error, 'delete')
+  }
 }

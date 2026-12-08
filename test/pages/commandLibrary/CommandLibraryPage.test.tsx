@@ -15,22 +15,26 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/** Tests for Access › Command library (list, tester, details, new command, archive), on the mock API. */
+/** Tests for Access › Command library (list, tester, details, new command, delete), on a fake `/command-template` API. */
 
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { resetAdminMock } from '@/data/mockAdmin'
-import { commandDb, resetCommandMock } from '@/data/mockCommands'
 import { resetServerPolicyMock } from '@/data/mockServerPolicies'
 import { CommandLibraryPage } from '@/pages/commandLibrary'
 import { API_PERMISSIONS } from '@/constants/permissions'
-import { makeUser, renderWithProviders, serveLiveReads } from '../../testUtils'
+import { ApiError } from '@/utils/apiError'
+import type { Command } from '@/types/command'
+import { serveCommands } from '../../fakeCommands'
+import { api, makeUser, renderWithProviders, serveLiveReads } from '../../testUtils'
+
+let commandDb: Command[] = []
 
 beforeEach(() => {
   resetAdminMock()
-  resetCommandMock()
   resetServerPolicyMock()
   serveLiveReads()
+  commandDb = serveCommands()
 })
 
 const open = async () => {
@@ -41,9 +45,11 @@ const panel = () => within(screen.getByRole('region', { name: 'Selected command'
 const verdict = () => panel().getByRole('status')
 
 describe('Command library', () => {
-  it('lists the active commands and filters by text', async () => {
+  it('lists the commands from the API and filters by text', async () => {
     const list = await open()
     expect(await list.findAllByRole('button')).toHaveLength(13)
+    expect(api.get).toHaveBeenCalledWith('/command-template/list', { params: { sort_ascending: true, limit: 100, offset: 0 } })
+    expect(screen.queryByText('Mock data')).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Filter commands'), { target: { value: 'redis' } })
     expect(list.getAllByRole('button')).toHaveLength(1)
     fireEvent.change(screen.getByLabelText('Filter commands'), { target: { value: 'nothing-like-this' } })
@@ -67,19 +73,23 @@ describe('Command library', () => {
     expect(within(panel().getByRole('list', { name: 'Arguments' })).getAllByRole('listitem')).toHaveLength(4)
   })
 
-  it('shows N-Ops defaults read-only and edits a custom description', async () => {
+  it('edits a description, sending the whole command back', async () => {
     const list = await open()
-    fireEvent.click(await list.findByRole('button', { name: 'df -h' }))
-    expect(panel().getByText('Read-only')).toBeInTheDocument()
-
-    fireEvent.click(list.getByRole('button', { name: 'redis-cli SET {key:string} {value:text}' }))
+    fireEvent.click(await list.findByRole('button', { name: 'redis-cli SET {key:string} {value:text}' }))
     fireEvent.click(panel().getByRole('tab', { name: 'Details' }))
     fireEvent.change(panel().getByLabelText('Description'), { target: { value: '   ' } })
     expect(panel().getByRole('alert')).toHaveTextContent('The description is required.')
     expect(panel().getByRole('button', { name: 'Save' })).toBeDisabled()
     fireEvent.change(panel().getByLabelText('Description'), { target: { value: 'Set one Redis key' } })
     fireEvent.click(panel().getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(commandDb.commands.find((c) => c.commandId === 13)!.description).toBe('Set one Redis key'))
+    await waitFor(() =>
+      expect(api.put).toHaveBeenCalledWith('/command-template/update/13', {
+        template: 'redis-cli SET {key:string} {value:text}',
+        description: 'Set one Redis key',
+        is_streaming: false,
+      }),
+    )
+    expect(commandDb.find((c) => c.commandId === 13)!.description).toBe('Set one Redis key')
   })
 
   it('runs the save checks and adds a new command', async () => {
@@ -101,7 +111,12 @@ describe('Command library', () => {
     fireEvent.click(add)
 
     expect(await screen.findByRole('region', { name: 'Selected command' })).toHaveTextContent('Check a site responds')
-    expect(commandDb.commands.at(-1)).toMatchObject({ template: 'curl -sI {host:string}', source: 'custom' })
+    expect(api.post).toHaveBeenCalledWith('/command-template/create', {
+      template: 'curl -sI {host:string}',
+      description: 'Check a site responds',
+      is_streaming: false,
+    })
+    expect(commandDb.at(-1)).toMatchObject({ template: 'curl -sI {host:string}' })
   })
 
   it('asks before throwing away a half-written new command', async () => {
@@ -124,28 +139,43 @@ describe('Command library', () => {
     expect(screen.queryByRole('region', { name: 'New command' })).not.toBeInTheDocument()
   })
 
-  it('archives a custom command after confirming', async () => {
+  it('deletes a command after confirming', async () => {
     const list = await open()
     fireEvent.click(await list.findByRole('button', { name: 'postsuper -d {queue_id:string}' }))
-    fireEvent.click(panel().getByRole('button', { name: 'Archive' }))
+    fireEvent.click(panel().getByRole('button', { name: 'Delete' }))
     const dialog = within(await screen.findByRole('dialog'))
     expect(await dialog.findByText('Allowed in 2 policies: prod-strict, staging-open.')).toBeInTheDocument()
-    fireEvent.click(dialog.getByRole('button', { name: 'Archive' }))
-    await waitFor(() => expect(commandDb.commands.find((c) => c.commandId === 11)!.archived).toBe(true))
-    expect(await screen.findByText(/no longer matches anything on any server/)).toBeInTheDocument()
+    fireEvent.click(dialog.getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/command-template/delete/11'))
+    await waitFor(() => expect(list.queryByRole('button', { name: 'postsuper -d {queue_id:string}' })).not.toBeInTheDocument())
   })
 
-  describe('who may add and archive (org admins only)', () => {
+  it("explains a 403 from the API, which doesn't hand out command permissions yet", async () => {
+    const list = await open()
+    api.delete.mockRejectedValueOnce(new ApiError('Insufficient permissions', 403, 'E221'))
+    fireEvent.click(await list.findByRole('button', { name: 'df -h' }))
+    fireEvent.click(panel().getByRole('button', { name: 'Delete' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText(/needs the command_template:delete permission/)).toBeInTheDocument()
+  })
+
+  it('says when the library is empty', async () => {
+    commandDb.splice(0)
+    await open()
+    expect(await screen.findByText('The library is empty. Add the first command.')).toBeInTheDocument()
+  })
+
+  describe('who may add, edit and delete', () => {
     const openAs = async (permissions: string[]) => {
       renderWithProviders(<CommandLibraryPage />, { route: '/command-library', user: makeUser({ permissions }) })
       const list = within(await screen.findByRole('region', { name: 'Commands' }))
       fireEvent.click(await list.findByRole('button', { name: 'redis-cli SET {key:string} {value:text}' }))
     }
 
-    it('greys out New command, Archive and the description for anyone else', async () => {
+    it('greys out New command, Delete and the description for anyone else', async () => {
       await openAs(['tag:create'])
       expect(screen.getByRole('button', { name: 'New command' })).toBeDisabled()
-      expect(panel().getByRole('button', { name: 'Archive' })).toBeDisabled()
+      expect(panel().getByRole('button', { name: 'Delete' })).toBeDisabled()
       fireEvent.click(panel().getByRole('tab', { name: 'Details' }))
       expect(panel().queryByLabelText('Description')).not.toBeInTheDocument()
       // testing still works
@@ -153,10 +183,16 @@ describe('Command library', () => {
       expect(verdict()).toBeInTheDocument()
     })
 
-    it('allows them with command:manage, or for an org admin holding every API permission', async () => {
-      await openAs(['command:manage'])
+    it('follows each command_template permission, and lets an org admin holding every API permission try', async () => {
+      await openAs(['command_template:create'])
       expect(screen.getByRole('button', { name: 'New command' })).toBeEnabled()
-      expect(panel().getByRole('button', { name: 'Archive' })).toBeEnabled()
+      expect(panel().getByRole('button', { name: 'Delete' })).toBeDisabled()
+      cleanup()
+      await openAs(['command_template:edit', 'command_template:delete'])
+      expect(screen.getByRole('button', { name: 'New command' })).toBeDisabled()
+      expect(panel().getByRole('button', { name: 'Delete' })).toBeEnabled()
+      fireEvent.click(panel().getByRole('tab', { name: 'Details' }))
+      expect(panel().getByLabelText('Description')).toBeInTheDocument()
       cleanup()
       await openAs([...API_PERMISSIONS])
       expect(screen.getByRole('button', { name: 'New command' })).toBeEnabled()

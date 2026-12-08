@@ -182,7 +182,9 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
       { key: 'policy:server:create', label: 'Create server policies' },
       { key: 'policy:server:edit', label: 'Edit server policies' },
       { key: 'policy:server:delete', label: 'Delete server policies' },
-      { key: 'command:manage', label: 'Add and archive library commands' },
+      { key: 'command_template:create', label: 'Add library commands' },
+      { key: 'command_template:edit', label: 'Edit library commands' },
+      { key: 'command_template:delete', label: 'Delete library commands' },
     ],
   },
   {
@@ -277,7 +279,11 @@ export const PERMISSION_MATRIX: readonly PermissionSection[] = [
         label: 'Server policies',
         actions: { create: 'policy:server:create', edit: 'policy:server:edit', delete: 'policy:server:delete' },
       },
-      { label: 'Command library', actions: {}, more: [{ key: 'command:manage', label: 'Add and archive' }] },
+      // listing needs no permission, so there is no view
+      {
+        label: 'Command library',
+        actions: { create: 'command_template:create', edit: 'command_template:edit', delete: 'command_template:delete' },
+      },
     ],
   },
   {
@@ -404,9 +410,9 @@ export const OUT_OF_SCOPE = 'This role has permissions or tags your own role lac
 /** Shown on a disabled Edit button. */
 export const NO_ROLE_EDIT = 'Editing roles needs the “Edit roles” permission (user:role:edit), which your role doesn’t have.'
 
-/** Shown on the command library's disabled add / archive controls. */
-export const NO_COMMAND_MANAGE =
-  'Only org admins can add or archive commands. It needs the “Add and archive library commands” permission (command:manage).'
+/** Shown on the command library's disabled add / edit / delete controls. */
+export const noCommandPermission = (action: 'create' | 'edit' | 'delete') =>
+  `Your role can’t ${action === 'create' ? 'add' : action} library commands. It needs the command_template:${action} permission.`
 
 /** Shown on a server policy's disabled create / edit / delete controls. */
 export const noServerPolicy = (action: 'create' | 'edit' | 'delete') =>
