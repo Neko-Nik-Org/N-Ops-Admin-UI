@@ -15,37 +15,38 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/** The policy page's own dialogs: edit its name and tag, and delete it. */
+/** The policy page's own dialogs: edit its name and description, and delete it. */
 
 import { useState, type FormEvent } from 'react'
 import { toast } from 'react-toastify'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dialog } from '@/components/Dialog'
 import { LoadingButton } from '@/components/LoadingButton'
-import { useDeleteServerPolicy, useServerPolicies, useUpdateServerPolicyBasics } from '@/hooks/useServerPolicies'
+import { useDeleteServerPolicy, useServerPolicies, useUpdateServerPolicyInfo } from '@/hooks/useServerPolicies'
 import type { ServerPolicy } from '@/types/serverPolicy'
-import { checkPolicyName } from '@/utils/serverPolicy'
+import { checkPolicyDescription, checkPolicyName } from '@/utils/serverPolicy'
 import { PolicyBasicsFields } from '../PolicyBasicsFields'
 
-const BasicsForm = ({ policy, onClose }: { policy: ServerPolicy; onClose: () => void }) => {
+const InfoForm = ({ policy, onClose }: { policy: ServerPolicy; onClose: () => void }) => {
   const { data: policies } = useServerPolicies()
   const [name, setName] = useState(policy.name)
-  const [tagId, setTagId] = useState(String(policy.tagId))
-  const [errors, setErrors] = useState<{ name?: string; tag?: string }>({})
-  const { mutateAsync, isPending } = useUpdateServerPolicyBasics()
-  const changed = name.trim() !== policy.name || Number(tagId) !== policy.tagId
+  const [description, setDescription] = useState(policy.description)
+  const [errors, setErrors] = useState<{ name?: string; description?: string }>({})
+  const { mutateAsync, isPending } = useUpdateServerPolicyInfo()
+  const others = policies ?? []
+  const changed = name.trim() !== policy.name || description.trim() !== policy.description
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const next = {
-      name: checkPolicyName(name, policies ?? [policy], policy.policyId) || undefined,
-      tag: tagId ? undefined : 'Pick a tag.',
+      name: checkPolicyName(name, others, policy.policyId) || undefined,
+      description: checkPolicyDescription(description) || undefined,
     }
     setErrors(next)
-    if (next.name || next.tag) return
+    if (next.name || next.description) return
     try {
-      const saved = await mutateAsync({ policyId: policy.policyId, basics: { name, tagId: Number(tagId) } })
-      toast.success(`Saved ${saved.name}.`)
+      await mutateAsync({ policyId: policy.policyId, info: { name, description }, others })
+      toast.success(`Saved ${name.trim()}.`)
       onClose()
     } catch (err) {
       setErrors({ name: (err as Error).message })
@@ -57,28 +58,24 @@ const BasicsForm = ({ policy, onClose }: { policy: ServerPolicy; onClose: () => 
       <PolicyBasicsFields
         idPrefix="edit-policy"
         name={name}
-        tagId={tagId}
+        description={description}
         errors={errors}
+        autoFocus
         onName={(v) => {
           setName(v)
           setErrors((x) => ({ ...x, name: undefined }))
         }}
-        onTag={(v) => {
-          setTagId(v)
-          setErrors((x) => ({ ...x, tag: undefined }))
+        onDescription={(v) => {
+          setDescription(v)
+          setErrors((x) => ({ ...x, description: undefined }))
         }}
       />
-      {Number(tagId) !== policy.tagId && policy.servers.length > 0 && (
-        <p role="alert" className="text-xs text-warning">
-          Its {policy.servers.length} server{policy.servers.length === 1 ? '' : 's'} ({policy.servers.join(', ')}) keep this
-          policy. Check they belong under the new tag.
-        </p>
-      )}
       <div className="flex justify-end gap-2">
         <LoadingButton variant="ghost" onClick={onClose}>
           Cancel
         </LoadingButton>
-        <LoadingButton type="submit" loading={isPending} disabled={!changed}>
+        {/* the name is checked against every policy, so wait for the list */}
+        <LoadingButton type="submit" loading={isPending} disabled={!changed || !policies}>
           Save
         </LoadingButton>
       </div>
@@ -86,22 +83,14 @@ const BasicsForm = ({ policy, onClose }: { policy: ServerPolicy; onClose: () => 
   )
 }
 
-/** Rename the policy or move it to another tag. Its settings aren't touched. */
-export const EditPolicyBasicsDialog = ({
-  policy,
-  open,
-  onClose,
-}: {
-  policy: ServerPolicy
-  open: boolean
-  onClose: () => void
-}) => (
-  <Dialog open={open} title="Edit name and tag" onClose={onClose}>
-    {open && <BasicsForm policy={policy} onClose={onClose} />}
+/** Rename the policy or change its description. Its settings aren't touched. */
+export const EditPolicyInfoDialog = ({ policy, open, onClose }: { policy: ServerPolicy; open: boolean; onClose: () => void }) => (
+  <Dialog open={open} title="Edit name and description" onClose={onClose}>
+    {open && <InfoForm policy={policy} onClose={onClose} />}
   </Dialog>
 )
 
-/** Delete the policy; refused while servers use it, since they'd be deleted with it. */
+/** Delete the policy. The API refuses while servers use it, since every server needs a policy. */
 export const DeletePolicyDialog = ({
   policy,
   open,
@@ -114,21 +103,6 @@ export const DeletePolicyDialog = ({
   onDeleted: () => void
 }) => {
   const { mutateAsync } = useDeleteServerPolicy()
-  const count = policy.servers.length
-  if (count)
-    return (
-      <Dialog open={open} title="Can't delete this policy yet" onClose={onClose}>
-        <p className="text-sm text-text-muted">
-          <span className="font-medium text-text">{policy.name}</span> is used by {count} server{count === 1 ? '' : 's'} (
-          {policy.servers.join(', ')}). Every server needs a policy, so move them to another one first.
-        </p>
-        <div className="flex justify-end">
-          <LoadingButton variant="secondary" onClick={onClose}>
-            OK
-          </LoadingButton>
-        </div>
-      </Dialog>
-    )
   return (
     <ConfirmDialog
       open={open}
@@ -138,8 +112,8 @@ export const DeletePolicyDialog = ({
       onConfirm={() => mutateAsync(policy.policyId).then(onDeleted)}
       onClose={onClose}
     >
-      <span className="font-medium text-text">{policy.name}</span> and its settings are removed permanently. No server uses it.
-      This can't be undone.
+      <span className="font-medium text-text">{policy.name}</span> and its settings are removed permanently. This can't be undone.
+      A policy that servers still use can't be deleted: move them to another policy first.
     </ConfirmDialog>
   )
 }

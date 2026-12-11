@@ -15,10 +15,11 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/** Layout for every signed-in page: sidebar, top bar and the routed page content. */
+/** Layout for every signed-in page: sidebar, top bar, the routed page content and the Calls layer. */
 
 import { Suspense, useState } from 'react'
 import { Outlet } from 'react-router-dom'
+import { CallLayer } from '@/components/calls/CallLayer'
 import { Sidebar } from '@/components/AppShell/Sidebar'
 import { Topbar } from '@/components/AppShell/Topbar'
 import { useUiInfoSync } from '@/hooks/useUiInfoSync'
@@ -63,6 +64,9 @@ export const AppShell = () => {
           </main>
         </div>
       </div>
+
+      {/* Calls: the panel, ringing cards, the call window, panic calls and broadcasts, over every page */}
+      <CallLayer />
     </div>
   )
 }

@@ -39,6 +39,7 @@ describe('Sidebar', () => {
     // the pages without a working API yet (Servers, Workflows, Approvals…) are hidden for now
     expect(links).toEqual([
       'Home',
+      'Calls',
       'Approvals',
       'Projects',
       'Files',

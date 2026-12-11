@@ -15,11 +15,11 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/** Server policy helpers: presets, counts, and what a role ends up with under a policy. */
+/** Server policy helpers: presets, counts and the checks a policy passes before it's saved. */
 
 import { POLICY_MODULES, POLICY_PRESETS, type PolicyModule, type PresetKey } from '@/constants/serverPolicy'
 import type { Command } from '@/types/command'
-import type { ActionState, PolicyRoleProfile, ServerPolicy, ServerPolicySettings } from '@/types/serverPolicy'
+import type { ActionState, ServerPolicyModules, ServerPolicySettings, ServerPolicySummary } from '@/types/serverPolicy'
 
 /** Module actions for a preset: view actions allowed, change actions as the preset says. */
 export const presetActions = (key: PresetKey): Record<string, ActionState> => {
@@ -29,30 +29,37 @@ export const presetActions = (key: PresetKey): Record<string, ActionState> => {
   )
 }
 
-/** Applies a preset; keeps the ticked commands, but "Full" drops every command approval. */
-export const applyPreset = (s: ServerPolicySettings, key: PresetKey): ServerPolicySettings => {
+/**
+ * Applies a preset. With `commands` (a new policy) it also sets the command mode, keeping the
+ * ticked commands but dropping every command approval for "Full"; without, commands are untouched.
+ */
+export const applyPreset = <T extends ServerPolicyModules & Partial<ServerPolicySettings>>(
+  s: T,
+  key: PresetKey,
+  { commands = true }: { commands?: boolean } = {},
+): T => {
   const p = POLICY_PRESETS.find((x) => x.key === key)!
-  const commands =
-    key === 'full' ? Object.fromEntries(Object.entries(s.commands).map(([id, r]) => [id, { ...r, approval: false }])) : s.commands
+  const modules = { ...s, actions: presetActions(key), ssh: p.ssh, sshApproval: p.sshApproval, metrics: true }
+  if (!commands || !s.commands) return modules
   return {
-    ...s,
-    actions: presetActions(key),
+    ...modules,
     commandMode: p.commandMode,
-    ssh: p.ssh,
-    sshApproval: p.sshApproval,
-    metrics: true,
-    commands,
+    commands:
+      key === 'full'
+        ? Object.fromEntries(Object.entries(s.commands).map(([id, r]) => [id, { ...r, approval: false }]))
+        : s.commands,
   }
 }
 
-/** The preset the settings match exactly, or null for a custom mix. */
-export const currentPreset = (s: ServerPolicySettings): PresetKey | null => {
+/** The preset the settings match exactly, or null for a custom mix. Without `commandMode`, commands aren't compared. */
+export const currentPreset = (s: ServerPolicyModules & Partial<ServerPolicySettings>): PresetKey | null => {
   for (const p of POLICY_PRESETS) {
     const acts = presetActions(p.key)
     const sameActs = Object.keys(acts).every((k) => (s.actions[k] ?? 'off') === acts[k])
     const sameSsh = s.ssh === p.ssh && (!s.ssh || s.sshApproval === p.sshApproval)
-    const cmdApprovals = Object.values(s.commands).some((r) => r.allow && r.approval)
-    if (sameActs && sameSsh && s.metrics && s.commandMode === p.commandMode && !(p.key === 'full' && cmdApprovals)) return p.key
+    const cmdApprovals = Object.values(s.commands ?? {}).some((r) => r.allow && r.approval)
+    const sameCommands = !s.commandMode || (s.commandMode === p.commandMode && !(p.key === 'full' && cmdApprovals))
+    if (sameActs && sameSsh && s.metrics && sameCommands) return p.key
   }
   return null
 }
@@ -60,100 +67,41 @@ export const currentPreset = (s: ServerPolicySettings): PresetKey | null => {
 export const presetName = (key: PresetKey | null) => POLICY_PRESETS.find((p) => p.key === key)?.name ?? 'Custom'
 
 /** State of one action; unknown keys are off. */
-export const actionState = (s: ServerPolicySettings, m: PolicyModule, actionKey: string): ActionState =>
+export const actionState = (s: Pick<ServerPolicyModules, 'actions'>, m: PolicyModule, actionKey: string): ActionState =>
   s.actions[`${m.key}.${actionKey}`] ?? 'off'
 
 /** How many actions are allowed / need approval / are off, in one module or all of them. */
-export const countActions = (s: ServerPolicySettings, modules: readonly PolicyModule[] = POLICY_MODULES) => {
+export const countActions = (s: Pick<ServerPolicyModules, 'actions'>, modules: readonly PolicyModule[] = POLICY_MODULES) => {
   const counts = { allowed: 0, approval: 0, off: 0 }
   for (const m of modules) for (const a of m.actions) counts[actionState(s, m, a.key)]++
   return counts
 }
 
 /** Whether a library command may run under the policy. */
-export const commandAllowed = (s: ServerPolicySettings, c: Command) =>
+export const commandAllowed = (s: Pick<ServerPolicySettings, 'commandMode' | 'commands'>, c: Command) =>
   s.commandMode === 'all' || (s.commandMode === 'selected' && !!s.commands[c.commandId]?.allow)
 
-/** Whether an allowed command needs approval first. */
-export const commandNeedsApproval = (s: ServerPolicySettings, c: Command) =>
-  commandAllowed(s, c) && !!s.commands[c.commandId]?.approval
+/** Whether an allowed command needs approval first. Only "Selected" keeps per-command rules, as in the API. */
+export const commandNeedsApproval = (s: Pick<ServerPolicySettings, 'commandMode' | 'commands'>, c: Command) =>
+  s.commandMode === 'selected' && commandAllowed(s, c) && !!s.commands[c.commandId]?.approval
 
-/** One line of "Preview as a role". */
-export interface PreviewLine {
-  name: string
-  can?: string
-  approval?: string
-  none?: string
-}
+/**
+ * The per-command rules the API stores (`server_access_policy_commands`): the ticked commands under
+ * "Selected", sorted by id; none otherwise, since the API drops them for the other modes.
+ */
+export const commandRules = (s: Pick<ServerPolicySettings, 'commandMode' | 'commands'>) =>
+  s.commandMode !== 'selected'
+    ? []
+    : Object.entries(s.commands)
+        .filter(([, r]) => r.allow)
+        .map(([id, r]) => ({ commandId: Number(id), approval: r.approval }))
+        .sort((a, b) => a.commandId - b.commandId)
 
-const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1)
+type CommandSettings = Pick<ServerPolicySettings, 'commandMode' | 'commands'>
 
-/** What someone with `role` gets on the policy's servers, area by area. */
-export const rolePreview = (
-  s: ServerPolicySettings,
-  role: PolicyRoleProfile,
-  commands: readonly Command[],
-  policyTagId: number,
-  tagName: (id: number) => string,
-): PreviewLine[] => {
-  if (role.tagIds.length && !role.tagIds.includes(policyTagId))
-    return [
-      {
-        name: 'Every module',
-        none: `No access. ${role.name} only covers ${role.tagIds.map(tagName).join(', ')}, and this policy is on ${tagName(policyTagId)}.`,
-      },
-    ]
-  const level = (k: string) => role.levels[k] ?? 'none'
-  const lines: PreviewLine[] = []
-  const ok = commands.filter((c) => commandAllowed(s, c))
-  const appr = ok.filter((c) => commandNeedsApproval(s, c))
-  if (level('commands') === 'none') lines.push({ name: 'Commands', none: 'No access for this role' })
-  else if (s.commandMode === 'block') lines.push({ name: 'Commands', none: 'Blocked by this policy' })
-  else if (!ok.length) lines.push({ name: 'Commands', none: 'No commands ticked' })
-  else
-    lines.push({
-      name: 'Commands',
-      can: ok.length > appr.length ? `${ok.length - appr.length} commands` : undefined,
-      approval: appr.length ? `${appr.length} commands` : undefined,
-    })
-
-  const session = `a session as ${role.linuxUsers.join(' or ')}`
-  if (level('ssh') === 'none') lines.push({ name: 'SSH', none: 'No access for this role' })
-  else if (!s.ssh) lines.push({ name: 'SSH', none: 'Off in this policy' })
-  else lines.push(s.sshApproval ? { name: 'SSH', approval: session } : { name: 'SSH', can: session })
-
-  if (!s.metrics) lines.push({ name: 'Metrics', none: 'Off in this policy' })
-  else if (level('metrics') === 'none') lines.push({ name: 'Metrics', none: 'No access for this role' })
-  else lines.push({ name: 'Metrics', can: 'All metrics' })
-
-  for (const m of POLICY_MODULES) {
-    const lvl = level(m.key)
-    const can: string[] = []
-    const needs: string[] = []
-    for (const a of m.actions) {
-      const st = actionState(s, m, a.key)
-      if (st === 'off' || !(a.view ? lvl !== 'none' : lvl === 'manage')) continue
-      let label = lower(a.label)
-      if (m.key === 'containers' && (a.key === 'exec' || a.key === 'copy') && (level('ssh') === 'none' || !s.ssh))
-        label += ' (not privileged ones)'
-      ;(st === 'allowed' ? can : needs).push(label)
-    }
-    const line: PreviewLine = { name: m.name }
-    if (!can.length && !needs.length) line.none = lvl === 'none' ? 'No access for this role' : 'Nothing allowed'
-    else if (m.key === 'files' && !role.linuxUsers.includes(s.fileUser))
-      line.none = `Blocked: file actions run as ${s.fileUser || '(not set)'}, which this role can't use`
-    else if (m.key === 'logs') {
-      const t = `Read, tail and search in journald and ${s.logPaths.join(', ') || 'nothing else'}`
-      if (can.length) line.can = t
-      else line.approval = t
-    } else {
-      if (can.length) line.can = can.join(', ')
-      if (needs.length) line.approval = needs.join(', ')
-    }
-    lines.push(line)
-  }
-  return lines
-}
+/** Whether two command settings store the same in the API (mode and rules). */
+export const sameCommands = (a: CommandSettings, b: CommandSettings) =>
+  a.commandMode === b.commandMode && JSON.stringify(commandRules(a)) === JSON.stringify(commandRules(b))
 
 /** Longest allowed path, and most entries in one allowed list. */
 export const ALLOWED_PATH_MAX_LENGTH = 4096
@@ -215,9 +163,15 @@ export const checkAllowedPath = (raw: string, existing: readonly string[], examp
 
 /** Longest policy name. */
 export const POLICY_NAME_MAX_LENGTH = 64
+/** Longest policy description. */
+export const POLICY_DESCRIPTION_MAX_LENGTH = 1000
 
 /** Why `raw` can't be a policy name, or '' when it can. `others` are the other policies. */
-export const checkPolicyName = (raw: string, others: readonly Pick<ServerPolicy, 'policyId' | 'name'>[], selfId?: number) => {
+export const checkPolicyName = (
+  raw: string,
+  others: readonly Pick<ServerPolicySummary, 'policyId' | 'name'>[],
+  selfId?: number,
+) => {
   const name = raw.trim()
   if (!name) return 'Enter a name.'
   if (name.length > POLICY_NAME_MAX_LENGTH) return `Too long: ${POLICY_NAME_MAX_LENGTH} characters at most.`
@@ -228,32 +182,19 @@ export const checkPolicyName = (raw: string, others: readonly Pick<ServerPolicy,
   return ''
 }
 
-/** Why `raw` can't be the OS user file actions run as, or '' when it can (Linux user name rules). */
-export const checkFileUser = (raw: string) => {
-  const user = raw.trim()
-  if (!user) return 'Set the OS user file actions run as.'
-  if (!/^[a-z_][a-z0-9_-]{0,31}$/.test(user))
-    return 'Use a Linux user name: lowercase letters, numbers, _ and -, starting with a letter or _ (up to 32).'
-  return ''
-}
-
-/** A caution about the OS user file actions run as (allowed, but risky), or ''. */
-export const fileUserWarning = (raw: string) =>
-  raw.trim() === 'root'
-    ? 'File actions will run as root: they can read and change every file in the allowed folders, keys included. Prefer a service user.'
-    : ''
+/** Why `raw` can't be a policy description, or '' when it can. It's optional. */
+export const checkPolicyDescription = (raw: string) =>
+  raw.trim().length > POLICY_DESCRIPTION_MAX_LENGTH ? `Too long: ${POLICY_DESCRIPTION_MAX_LENGTH} characters at most.` : ''
 
 /** A problem that blocks saving a policy, and the field it belongs to. */
 export interface PolicyIssue {
-  field: 'fileUser' | 'folders' | 'logPaths'
+  field: 'folders' | 'logPaths'
   message: string
 }
 
 /** Everything that blocks saving these settings; empty when they can be saved. */
-export const policyIssues = (s: ServerPolicySettings): PolicyIssue[] => {
+export const policyIssues = (s: ServerPolicyModules): PolicyIssue[] => {
   const issues: PolicyIssue[] = []
-  const userError = checkFileUser(s.fileUser)
-  if (userError) issues.push({ field: 'fileUser', message: userError })
   const files = POLICY_MODULES.find((m) => m.key === 'files')
   const filesOn = !!files && files.actions.some((a) => actionState(s, files, a.key) !== 'off')
   if (filesOn && !s.folders.length)

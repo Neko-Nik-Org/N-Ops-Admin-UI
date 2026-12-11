@@ -15,25 +15,34 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/** React Query hooks for server policies. Saving refreshes the policies and the admin audit log. */
+/** React Query hooks for server access policies. Every change refreshes the policies. */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createServerPolicy,
   deleteServerPolicy,
-  updateServerPolicyBasics,
   getServerPolicy,
-  listPolicyRoleProfiles,
+  getServerPolicyCommands,
   listServerPolicies,
   saveServerPolicy,
+  updateServerPolicyInfo,
 } from '@/api/serverPolicies'
-import type { ServerPolicyBasics, ServerPolicyInput, ServerPolicySettings } from '@/types/serverPolicy'
+import type {
+  ServerPolicyInfo,
+  ServerPolicyInput,
+  ServerPolicyModules,
+  ServerPolicySettings,
+  ServerPolicySummary,
+} from '@/types/serverPolicy'
+
+/** A policy's settings; without `commandMode` and `commands` when those couldn't be read. */
+type Settings = ServerPolicyModules & Partial<ServerPolicySettings>
 
 const KEYS = {
   all: ['serverPolicies'] as const,
   list: ['serverPolicies', 'list'] as const,
   detail: (id: number) => ['serverPolicies', 'detail', id] as const,
-  roles: ['serverPolicies', 'roles'] as const,
+  commands: (id: number) => ['serverPolicies', 'commands', id] as const,
 }
 
 export const useServerPolicies = () => useQuery({ queryKey: KEYS.list, queryFn: listServerPolicies })
@@ -41,44 +50,51 @@ export const useServerPolicies = () => useQuery({ queryKey: KEYS.list, queryFn: 
 export const useServerPolicy = (policyId: number) =>
   useQuery({ queryKey: KEYS.detail(policyId), queryFn: () => getServerPolicy(policyId), enabled: Number.isFinite(policyId) })
 
-export const usePolicyRoleProfiles = () =>
-  useQuery({ queryKey: KEYS.roles, queryFn: listPolicyRoleProfiles, staleTime: Infinity })
+/** The policy's per-command rules, loaded apart from the policy. */
+export const useServerPolicyCommands = (policyId: number) =>
+  useQuery({
+    queryKey: KEYS.commands(policyId),
+    queryFn: () => getServerPolicyCommands(policyId),
+    enabled: Number.isFinite(policyId),
+  })
+
+const useInvalidate = () => {
+  const queryClient = useQueryClient()
+  return () => queryClient.invalidateQueries({ queryKey: KEYS.all })
+}
 
 export const useSaveServerPolicy = () => {
-  const queryClient = useQueryClient()
+  const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: ({ policyId, settings }: { policyId: number; settings: ServerPolicySettings }) =>
-      saveServerPolicy(policyId, settings),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: KEYS.all }),
-        queryClient.invalidateQueries({ queryKey: ['admin'] }),
-      ]),
+    mutationFn: ({ policyId, saved, draft }: { policyId: number; saved: Settings; draft: Settings }) =>
+      saveServerPolicy(policyId, saved, draft),
+    // a failure part-way may still have saved some parts
+    onSettled: invalidate,
   })
 }
 
 export const useCreateServerPolicy = () => {
-  const queryClient = useQueryClient()
+  const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: (input: ServerPolicyInput) => createServerPolicy(input),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: KEYS.all }),
-        queryClient.invalidateQueries({ queryKey: ['admin'] }),
-      ]),
+    mutationFn: ({ input, others }: { input: ServerPolicyInput; others: readonly ServerPolicySummary[] }) =>
+      createServerPolicy(input, others),
+    onSuccess: invalidate,
   })
 }
 
-export const useUpdateServerPolicyBasics = () => {
-  const queryClient = useQueryClient()
+export const useUpdateServerPolicyInfo = () => {
+  const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: ({ policyId, basics }: { policyId: number; basics: ServerPolicyBasics }) =>
-      updateServerPolicyBasics(policyId, basics),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: KEYS.all }),
-        queryClient.invalidateQueries({ queryKey: ['admin'] }),
-      ]),
+    mutationFn: ({
+      policyId,
+      info,
+      others,
+    }: {
+      policyId: number
+      info: ServerPolicyInfo
+      others: readonly ServerPolicySummary[]
+    }) => updateServerPolicyInfo(policyId, info, others),
+    onSuccess: invalidate,
   })
 }
 
@@ -87,10 +103,6 @@ export const useDeleteServerPolicy = () => {
   return useMutation({
     mutationFn: deleteServerPolicy,
     // only the list: refetching the open detail page would just 404 before it navigates away
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: KEYS.list }),
-        queryClient.invalidateQueries({ queryKey: ['admin'] }),
-      ]),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: KEYS.list }),
   })
 }

@@ -42,6 +42,8 @@
   --color-accent-secondary: #8a7cff;
   --color-danger: #ff6b7a;
   --color-warning: #f2a94c;
+  /* Calls: magenta means a live broadcast and nothing else */
+  --color-live: #ff5cb4;
 }
 
 /* Dark theme (the default): set on <html> by AppProviders. */
@@ -64,6 +66,82 @@
   --color-accent-secondary: #5b4bcf;
   --color-danger: #d1403b;
   --color-warning: #b87412;
+  --color-live: #c0287f;
+}
+
+/*
+ * In-call screens (the call window, the focus view, the live host view, the panic takeover) stay
+ * dark in both themes, like a camera view: this class puts the dark tokens back inside them.
+ */
+.calls-dark {
+  color-scheme: dark;
+  --color-ink: #06080c;
+  --color-surface: #0b1118;
+  --color-surface-raised: #121a24;
+  --color-border: #1f2a37;
+  --color-border-strong: #2a3646;
+  --color-text: #e8eef5;
+  --color-text-muted: #9aa6b4;
+  --color-signal: #4cf2c0;
+  --color-signal-strong: #2fe0ad;
+  --color-accent-secondary: #8a7cff;
+  --color-danger: #ff6b81;
+  --color-warning: #ffb547;
+  --color-live: #ff5cb4;
+  color: var(--color-text);
+}
+
+/* Call motion: ringing, live dots, level bars, the panic alarm and cards sliding in. */
+@keyframes call-ring {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+@keyframes call-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes call-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@keyframes call-alarm {
+  50% {
+    background-color: #5a1424;
+  }
+}
+@keyframes call-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.call-ring {
+  animation: call-ring 1.8s ease-out infinite;
+}
+.call-blink {
+  animation: call-blink 1.4s ease-in-out infinite;
+}
+.call-bar {
+  transform-origin: 50% 100%;
+  animation: call-bar 0.9s ease-in-out infinite;
+}
+.call-alarm {
+  animation: call-alarm 1s ease-in-out infinite;
+}
+.call-in {
+  animation: call-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 /* Base element styles. */

@@ -15,12 +15,13 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/** Top bar of the dashboard: brand and sidebar toggle, tag selector, theme, notifications and the profile menu (breadcrumb and global search are commented out for now). */
+/** Top bar of the dashboard: brand and sidebar toggle, the call pill, tag selector, theme, calls, notifications and the profile menu (breadcrumb and global search are commented out for now). */
 
 import { useAtom } from 'jotai'
 import { Bell, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react' // add Search back with the global search
 // import { useLocation } from 'react-router-dom'
 import { toast } from 'react-toastify'
+import { CallPill, CallsButton } from '@/components/calls/TopbarCalls'
 import { ProfileMenu } from '@/components/AppShell/ProfileMenu'
 import { TagSelect } from '@/components/AppShell/TagSelect'
 import { NLogo } from '@/components/NLogo'
@@ -91,8 +92,11 @@ export const Topbar = ({ onMenuClick }: { onMenuClick: () => void }) => {
 
       <div className="flex min-w-0 flex-1 items-center justify-end gap-3 sm:gap-4">
         {/* Every page is scoped to this tag */}
+        <CallPill />
         <TagSelect className="min-w-0 shrink" />
         <ThemeMenu />
+
+        <CallsButton />
 
         <button
           type="button"

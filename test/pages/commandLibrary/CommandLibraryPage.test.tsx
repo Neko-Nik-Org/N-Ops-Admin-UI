@@ -20,7 +20,6 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { resetAdminMock } from '@/data/mockAdmin'
-import { resetServerPolicyMock } from '@/data/mockServerPolicies'
 import { CommandLibraryPage } from '@/pages/commandLibrary'
 import { API_PERMISSIONS } from '@/constants/permissions'
 import { ApiError } from '@/utils/apiError'
@@ -32,7 +31,6 @@ let commandDb: Command[] = []
 
 beforeEach(() => {
   resetAdminMock()
-  resetServerPolicyMock()
   serveLiveReads()
   commandDb = serveCommands()
 })
@@ -144,7 +142,7 @@ describe('Command library', () => {
     fireEvent.click(await list.findByRole('button', { name: 'postsuper -d {queue_id:string}' }))
     fireEvent.click(panel().getByRole('button', { name: 'Delete' }))
     const dialog = within(await screen.findByRole('dialog'))
-    expect(await dialog.findByText('Allowed in 2 policies: prod-strict, staging-open.')).toBeInTheDocument()
+    expect(dialog.getByText(/every server policy stops allowing it/)).toBeInTheDocument()
     fireEvent.click(dialog.getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/command-template/delete/11'))
     await waitFor(() => expect(list.queryByRole('button', { name: 'postsuper -d {queue_id:string}' })).not.toBeInTheDocument())

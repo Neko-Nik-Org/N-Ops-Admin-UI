@@ -16,84 +16,79 @@
  */
 
 /**
- * Access › Policies › one policy (/policies/:policyId): presets, commands, SSH and metrics, and every
- * module's actions, edited as a draft and saved at once. The side column summarises it and previews
- * what each role ends up with.
+ * Access › Policies › one policy (/policies/:policyId): its commands, SSH, metrics and every
+ * module's actions, edited as a draft and saved at once (only the parts that changed are sent).
  */
 
-import { Activity, Pencil, Terminal, Trash2 } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'react-toastify'
-import { Badge } from '@/components/Badge'
 import { LoadingButton } from '@/components/LoadingButton'
-import { noServerPolicy } from '@/constants/permissions'
-import { useHasPlannedPermissions } from '@/hooks/usePermissions'
 import { PageHeader } from '@/components/PageHeader'
 import { PageToolbar } from '@/components/PageToolbar'
-import { Switch } from '@/components/form/Switch'
 import { TableSkeleton } from '@/components/loading/Skeleton'
+import { noServerPolicy } from '@/constants/permissions'
 import { ROUTES } from '@/constants/routes'
-import { POLICY_MODULES, POLICY_PRESETS } from '@/constants/serverPolicy'
 import { useCommands } from '@/hooks/useCommands'
-import { useSaveServerPolicy, useServerPolicy } from '@/hooks/useServerPolicies'
+import { useHasPlannedPermissions } from '@/hooks/usePermissions'
+import { useSaveServerPolicy, useServerPolicy, useServerPolicyCommands } from '@/hooks/useServerPolicies'
 import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning'
-import type { ServerPolicy, ServerPolicySettings } from '@/types/serverPolicy'
+import type { PolicyCommandRule, ServerPolicy, ServerPolicyModules, ServerPolicySettings } from '@/types/serverPolicy'
 import { cn } from '@/utils/cn'
-import { applyPreset, currentPreset, policyIssues, presetName } from '@/utils/serverPolicy'
-import { CommandsSection } from './CommandsSection'
-import { ModuleCard } from './ModuleCard'
-import { DeletePolicyDialog, EditPolicyBasicsDialog } from './PolicyAdminDialogs'
-import { PolicyAside } from './PolicyAside'
+import { formatDateTime, formatRelative } from '@/utils/format'
+import { policyIssues, sameCommands } from '@/utils/serverPolicy'
+import { PolicySettingsForm } from '../PolicySettingsForm'
+import { DeletePolicyDialog, EditPolicyInfoDialog } from './PolicyAdminDialogs'
 
-const settingsOf = ({
+/** Just the module settings; approval only counts while SSH is on, as the API stores one value for both. */
+const modulesOf = ({ actions, ssh, sshApproval, metrics, folders, logPaths }: ServerPolicyModules): ServerPolicyModules => ({
   actions,
-  commandMode,
-  commands,
   ssh,
-  sshApproval,
+  sshApproval: ssh && sshApproval,
   metrics,
-  fileUser,
-  folders,
-  logPaths,
-}: ServerPolicy): ServerPolicySettings => ({
-  actions,
-  commandMode,
-  commands,
-  ssh,
-  sshApproval,
-  metrics,
-  fileUser,
   folders,
   logPaths,
 })
 
-const same = (a: ServerPolicySettings, b: ServerPolicySettings) => JSON.stringify(a) === JSON.stringify(b)
+const same = (a: ServerPolicyModules, b: ServerPolicyModules) => JSON.stringify(modulesOf(a)) === JSON.stringify(modulesOf(b))
 
 const crumbs = (name: string) => [{ label: 'Policies', to: ROUTES.serverPolicies }, { label: name }]
 
-const PolicyEditor = ({ policy }: { policy: ServerPolicy }) => {
-  const saved = settingsOf(policy)
+const COMMANDS_UNREAD = "This policy's commands couldn't be read, so they can't be changed here. Everything else can."
+
+const PolicyEditor = ({
+  policy,
+  rules,
+  rulesError,
+}: {
+  policy: ServerPolicy
+  /** The per-command rules; null when they couldn't be read. */
+  rules: Record<number, PolicyCommandRule> | null
+  rulesError?: string
+}) => {
+  const saved: ServerPolicySettings = { ...modulesOf(policy), commandMode: policy.commandMode, commands: rules ?? {} }
   const [draft, setDraft] = useState(saved)
-  // accordion: at most one module card is open at a time
-  const [open, setOpen] = useState<string | null>('files')
-  const [dialog, setDialog] = useState<'basics' | 'delete' | null>(null)
+  const [dialog, setDialog] = useState<'info' | 'delete' | null>(null)
   const navigate = useNavigate()
   const { data: library } = useCommands()
   const save = useSaveServerPolicy()
-  const commands = library ?? []
-  const dirty = !same(draft, saved)
+  const dirty = !same(draft, saved) || (!!rules && !sameCommands(draft, saved))
   useUnsavedChangesWarning(dirty)
-  const preset = currentPreset(draft)
   const issue = policyIssues(draft)[0]
-  const change = (next: Partial<ServerPolicySettings>) => setDraft((d) => ({ ...d, ...next }))
-  const canEdit = useHasPlannedPermissions('policy:server:edit')
-  const canDelete = useHasPlannedPermissions('policy:server:delete')
+  const canEdit = useHasPlannedPermissions('policy:sa:view', 'policy:sa:edit')
+  const canDelete = useHasPlannedPermissions('policy:sa:view', 'policy:sa:delete')
+  // unread commands are left out, so saving never overwrites them with an empty list
+  const withoutCommands = ({ commandMode: _m, commands: _c, ...rest }: ServerPolicySettings) => rest
 
   const onSave = async () => {
     if (issue) return
     try {
-      await save.mutateAsync({ policyId: policy.policyId, settings: draft })
+      await save.mutateAsync(
+        rules
+          ? { policyId: policy.policyId, saved, draft }
+          : { policyId: policy.policyId, saved: withoutCommands(saved), draft: withoutCommands(draft) },
+      )
       toast.success(`Saved ${policy.name}.`)
     } catch (err) {
       toast.error((err as Error).message)
@@ -111,11 +106,11 @@ const PolicyEditor = ({ policy }: { policy: ServerPolicy }) => {
               size="sm"
               variant="secondary"
               icon={<Pencil size={14} />}
-              onClick={() => setDialog('basics')}
+              onClick={() => setDialog('info')}
               disabled={!canEdit}
               title={canEdit ? undefined : noServerPolicy('edit')}
             >
-              Edit name and tag
+              Edit name and description
             </LoadingButton>
             <LoadingButton
               size="sm"
@@ -131,7 +126,7 @@ const PolicyEditor = ({ policy }: { policy: ServerPolicy }) => {
           </>
         }
       />
-      <EditPolicyBasicsDialog policy={policy} open={dialog === 'basics'} onClose={() => setDialog(null)} />
+      <EditPolicyInfoDialog policy={policy} open={dialog === 'info'} onClose={() => setDialog(null)} />
       <DeletePolicyDialog
         policy={policy}
         open={dialog === 'delete'}
@@ -139,7 +134,14 @@ const PolicyEditor = ({ policy }: { policy: ServerPolicy }) => {
         onDeleted={() => navigate(ROUTES.serverPolicies)}
       />
 
-      <PageHeader title={policy.name} />
+      <div className="flex flex-col gap-1">
+        <PageHeader title={policy.name} />
+        {policy.description && <p className="text-sm text-text-muted">{policy.description}</p>}
+        <p className="text-xs text-text-muted">
+          Created <span title={formatDateTime(policy.createdAt)}>{formatRelative(policy.createdAt)}</span> · updated{' '}
+          <span title={formatDateTime(policy.updatedAt)}>{formatRelative(policy.updatedAt)}</span>
+        </p>
+      </div>
 
       {!canEdit && (
         <p role="note" className="rounded-lg border border-border bg-surface-raised px-4 py-3 text-sm text-text-muted">
@@ -147,139 +149,14 @@ const PolicyEditor = ({ policy }: { policy: ServerPolicy }) => {
         </p>
       )}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        {/* a disabled fieldset turns every control inside it off when the role can’t edit; every module then shows open */}
-        <fieldset disabled={!canEdit} className="flex min-w-0 flex-col gap-4">
-          <section id="sec-presets" aria-labelledby="sec-presets-title" className="scroll-mt-20 flex flex-col gap-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 id="sec-presets-title" className="font-semibold text-text">
-                Start from a preset
-              </h2>
-              <span className="text-xs text-text-muted">
-                Now: <strong className="text-text">{presetName(preset)}</strong>
-              </span>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {POLICY_PRESETS.map((p) => {
-                const on = preset === p.key
-                return (
-                  <button
-                    key={p.key}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setDraft((d) => applyPreset(d, p.key))}
-                    className={cn(
-                      'flex flex-col gap-2 rounded-xl border bg-surface-raised p-4 text-left transition-shadow',
-                      on ? 'border-signal/40 ring-3 ring-signal/10' : 'border-border hover:border-border-strong',
-                    )}
-                  >
-                    <span className="flex items-center justify-between">
-                      <span className="font-semibold text-text">{p.name}</span>
-                      <span
-                        aria-hidden="true"
-                        className={cn('size-3.5 rounded-full border-2', on ? 'border-signal bg-signal' : 'border-border')}
-                      />
-                    </span>
-                    <span className="text-xs text-text-muted">{p.description}</span>
-                    <span className="flex flex-wrap gap-1.5">
-                      {p.chips.map((c) => (
-                        <Badge key={c}>{c}</Badge>
-                      ))}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          </section>
-
-          <CommandsSection draft={draft} commands={commands} onChange={change} />
-
-          <div id="sec-ssh" className="grid scroll-mt-20 gap-4 md:grid-cols-2">
-            <section aria-label="SSH" className="flex flex-col gap-3 rounded-xl border border-border bg-surface-raised px-5 py-4">
-              <div className="flex items-start gap-3">
-                <span
-                  aria-hidden="true"
-                  className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-ink text-text-muted"
-                >
-                  <Terminal size={18} />
-                </span>
-                <Switch
-                  label={<span className="font-semibold">SSH</span>}
-                  description="Full interactive shell"
-                  aria-label="Allow SSH"
-                  checked={draft.ssh}
-                  onChange={() => change({ ssh: !draft.ssh })}
-                  className="flex-1"
-                />
-              </div>
-              {draft.ssh && (
-                <label className="flex items-center gap-2 text-sm text-text">
-                  <input
-                    type="checkbox"
-                    checked={draft.sshApproval}
-                    onChange={() => change({ sshApproval: !draft.sshApproval })}
-                    className="accent-accent-secondary"
-                  />
-                  Each session needs approval
-                </label>
-              )}
-              <span className="text-xs text-text-muted">Every session is logged and recorded. Always on.</span>
-            </section>
-            <section
-              aria-label="Metrics"
-              className="flex flex-col gap-3 rounded-xl border border-border bg-surface-raised px-5 py-4"
-            >
-              <div className="flex items-start gap-3">
-                <span
-                  aria-hidden="true"
-                  className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-ink text-text-muted"
-                >
-                  <Activity size={18} />
-                </span>
-                <Switch
-                  label={<span className="font-semibold">Metrics</span>}
-                  description="Read-only, so just on or off"
-                  aria-label="Allow metrics"
-                  checked={draft.metrics}
-                  onChange={() => change({ metrics: !draft.metrics })}
-                  className="flex-1"
-                />
-              </div>
-              <span className="text-xs text-text-muted">CPU, memory, swap, disks, disk IO, network and SMART health.</span>
-            </section>
-          </div>
-
-          <div className="flex flex-wrap items-baseline justify-between gap-2 pt-2">
-            <h2 className="font-semibold text-text">Modules</h2>
-            <span className="flex gap-3 text-xs text-text-muted">
-              <span className="flex items-center gap-1.5">
-                <span aria-hidden="true" className="size-2 rounded-full bg-signal" />
-                Allowed
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span aria-hidden="true" className="size-2 rounded-full bg-accent-secondary" />
-                Needs approval
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span aria-hidden="true" className="size-2 rounded-full bg-border-strong" />
-                Off
-              </span>
-            </span>
-          </div>
-          {POLICY_MODULES.map((m) => (
-            <ModuleCard
-              key={m.key}
-              module={m}
-              draft={draft}
-              open={!canEdit || open === m.key}
-              onToggle={() => setOpen((o) => (o === m.key ? null : m.key))}
-              onChange={change}
-            />
-          ))}
-        </fieldset>
-
-        <PolicyAside draft={draft} commands={commands} tagId={policy.tagId} />
-      </div>
+      <PolicySettingsForm
+        value={draft}
+        onChange={(next) => setDraft({ ...next, sshApproval: next.ssh && next.sshApproval })}
+        commands={library ?? []}
+        disabled={!canEdit}
+        commandsLocked={rules ? undefined : COMMANDS_UNREAD}
+        commandsError={rulesError}
+      />
 
       {/* stays in view at the bottom while scrolling the long page */}
       {canEdit && (
@@ -312,8 +189,9 @@ const PolicyEditor = ({ policy }: { policy: ServerPolicy }) => {
 export const ServerPolicyDetailPage = () => {
   const policyId = Number(useParams<{ policyId: string }>().policyId)
   const { data: policy, isLoading, error } = useServerPolicy(policyId)
+  const rules = useServerPolicyCommands(policyId)
 
-  if (isLoading)
+  if (isLoading || rules.isLoading)
     return (
       <div className="flex flex-col gap-5">
         <PageToolbar crumbs={crumbs('…')} back={ROUTES.serverPolicies} />
@@ -327,5 +205,5 @@ export const ServerPolicyDetailPage = () => {
         <p className="text-sm text-danger">{error?.message ?? 'That policy no longer exists.'}</p>
       </div>
     )
-  return <PolicyEditor key={policy.policyId} policy={policy} />
+  return <PolicyEditor key={policy.policyId} policy={policy} rules={rules.data ?? null} rulesError={rules.error?.message} />
 }

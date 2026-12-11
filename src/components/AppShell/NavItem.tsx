@@ -28,6 +28,8 @@ interface NavItemProps {
   icon?: LucideIcon
   /** Shown right-aligned — e.g. a live count. Pass a number for a muted count, a string for an accented badge. */
   badge?: number | string
+  /** Colour of a string badge: warning (default) or signal (mint, e.g. calls you can join). */
+  badgeTone?: 'warning' | 'signal'
   /** Only highlight on an exact path match (needed for "/"). */
   end?: boolean
   /** Icon-only rail: the label moves to a tooltip and the badge becomes a dot. */
@@ -41,7 +43,16 @@ interface NavItemProps {
  * Icons sit at the same spot whether the rail is collapsed or not (centred in the 4 rem rail), and
  * the label and badge fade instead of disappearing, so collapsing and expanding animate smoothly.
  */
-export const NavItem = ({ to, icon: Icon, label, badge, end, collapsed = false, exclude }: NavItemProps) => {
+export const NavItem = ({
+  to,
+  icon: Icon,
+  label,
+  badge,
+  badgeTone = 'warning',
+  end,
+  collapsed = false,
+  exclude,
+}: NavItemProps) => {
   const { pathname } = useLocation()
   const excluded = !!exclude?.some((p) => pathname === p || pathname.startsWith(`${p}/`))
   return (
@@ -73,7 +84,14 @@ export const NavItem = ({ to, icon: Icon, label, badge, end, collapsed = false, 
           (typeof badge === 'number' ? (
             <span className="text-xs text-text-muted">{badge}</span>
           ) : (
-            <span className="rounded-full bg-warning/15 px-1.5 py-0.5 font-mono text-xs text-warning">{badge}</span>
+            <span
+              className={cn(
+                'rounded-full px-1.5 py-0.5 font-mono text-xs',
+                badgeTone === 'signal' ? 'bg-signal/15 text-signal' : 'bg-warning/15 text-warning',
+              )}
+            >
+              {badge}
+            </span>
           ))}
       </span>
       {/* on the rail an accented badge becomes a dot */}
@@ -81,7 +99,8 @@ export const NavItem = ({ to, icon: Icon, label, badge, end, collapsed = false, 
         <span
           aria-hidden="true"
           className={cn(
-            'absolute top-1.5 left-[30px] size-1.5 rounded-full bg-warning transition-opacity duration-200',
+            'absolute top-1.5 left-[30px] size-1.5 rounded-full transition-opacity duration-200',
+            badgeTone === 'signal' ? 'bg-signal' : 'bg-warning',
             collapsed ? 'opacity-100' : 'opacity-0',
           )}
         />

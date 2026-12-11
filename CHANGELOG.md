@@ -9,6 +9,42 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Calls (sample data until the Main API has call endpoints and a media server): the web side of the
+  "N-Ops Calls" design.
+  - Works like a meeting app: no call history, no missed-call list and no recording. Nothing is kept
+    after a call ends.
+  - Where it lives: a phone button in the top bar opens the Calls panel (calls you can join now, and
+    your team and saved groups to call). There's a Calls page under Home in the sidebar, with a mint
+    badge counting calls you can join.
+  - The Calls page: "Happening now" (group calls to join) and "Start a call" (search the team and
+    saved groups, then audio or video call).
+  - Calls: one-to-one and group calls (up to 16) in a floating window you can drag to any corner,
+    shrink to a pill in the top bar or expand to a focus view. The focus view has the active speaker,
+    six videos then "video paused", captions, transcribing, People / Transcript, add people and
+    screen sharing (one screen at a time, with a 15 s hand-over).
+  - Device menus beside the microphone and camera buttons, like a meeting app: pick the microphone,
+    speakers or camera from the browser's devices (remembered per browser). "Allow access" shows
+    their names when the browser hasn't shared them yet.
+  - Calls ringing you: a one-to-one call with quick replies; group calls stay quiet when ignored.
+  - Panic calls: hold 1.5 s to send, a reason, a backup who rings at 45 s, a limit of 3 an hour, and
+    the delivery view. A panic call ringing you takes over the full screen, and declining it needs a
+    reason.
+  - Go live: team only or team + guests (password, lobby, guest limit against the server's capacity),
+    backstage, then the host view with the lobby, raised hands, questions and server load. Team
+    members can watch, vote and raise a hand. A public guest page at `/live/<code>` takes a name, a
+    password and consent; 5 wrong passwords lock the link for 10 minutes.
+  - Go live and Panic call are hidden for now (`SHOW_GO_LIVE` / `SHOW_PANIC_CALL` in
+    `constants/calls.ts`); their screens stay built.
+  - The other side of each call is simulated: "Ring me" on the Calls page tries the incoming screens.
+- Access › Policies: server access policies now come from the Main API's `/policy/server-access/*`
+  instead of sample data. New policy is a page (`/policies/new`) with a name, a description and every
+  setting. On a policy's page, Save sends only the parts that changed, including its commands
+  (`PUT /update/associations`). If the commands can't be read, they're locked and saving leaves
+  them alone. "Needs approval" on a command applies only under Selected, since the API keeps
+  per-command rules only there. Roles offer the API's `policy:sa:view`, `:create`, `:edit` and
+  `:delete` permissions. The policy's tag, servers list, "run file actions as" user and "Preview as a
+  role" are gone (the API has none of them). Container actions follow the API: copy in and copy out
+  are separate, and the API has no separate pull images, clean up or remove volumes settings.
 - Command library: now reads and writes the Main API's `/command-template/*` instead of sample data.
   Commands can be added, have their description edited and be deleted (archiving is gone, since the
   API deletes). The role editor offers the API's `command_template:create`, `:edit` and `:delete`

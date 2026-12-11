@@ -179,9 +179,10 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
   {
     label: 'Server policies and commands',
     permissions: [
-      { key: 'policy:server:create', label: 'Create server policies' },
-      { key: 'policy:server:edit', label: 'Edit server policies' },
-      { key: 'policy:server:delete', label: 'Delete server policies' },
+      { key: 'policy:sa:view', label: 'View server policies' },
+      { key: 'policy:sa:create', label: 'Create server policies' },
+      { key: 'policy:sa:edit', label: 'Edit server policies' },
+      { key: 'policy:sa:delete', label: 'Delete server policies' },
       { key: 'command_template:create', label: 'Add library commands' },
       { key: 'command_template:edit', label: 'Edit library commands' },
       { key: 'command_template:delete', label: 'Delete library commands' },
@@ -277,9 +278,9 @@ export const PERMISSION_MATRIX: readonly PermissionSection[] = [
     rows: [
       {
         label: 'Server policies',
-        actions: { create: 'policy:server:create', edit: 'policy:server:edit', delete: 'policy:server:delete' },
+        actions: { view: 'policy:sa:view', create: 'policy:sa:create', edit: 'policy:sa:edit', delete: 'policy:sa:delete' },
       },
-      // listing needs no permission, so there is no view
+      // listing commands needs no permission, so there is no view
       {
         label: 'Command library',
         actions: { create: 'command_template:create', edit: 'command_template:edit', delete: 'command_template:delete' },
@@ -414,11 +415,16 @@ export const NO_ROLE_EDIT = 'Editing roles needs the “Edit roles” permission
 export const noCommandPermission = (action: 'create' | 'edit' | 'delete') =>
   `Your role can’t ${action === 'create' ? 'add' : action} library commands. It needs the command_template:${action} permission.`
 
-/** Shown on a server policy's disabled create / edit / delete controls. */
-export const noServerPolicy = (action: 'create' | 'edit' | 'delete') =>
-  `${action === 'create' ? 'Creating' : action === 'edit' ? 'Editing' : 'Deleting'} server policies needs the “${
-    action === 'create' ? 'Create' : action === 'edit' ? 'Edit' : 'Delete'
-  } server policies” permission (policy:server:${action}), which your role doesn’t have.`
+/** Shown where a server policy control is off for the signed-in role. */
+export const noServerPolicy = (action: 'view' | 'create' | 'edit' | 'delete') => {
+  const [doing, perm] = {
+    view: ['Viewing', 'View'],
+    create: ['Creating', 'Create'],
+    edit: ['Editing', 'Edit'],
+    delete: ['Deleting', 'Delete'],
+  }[action]
+  return `${doing} server policies needs the “${perm} server policies” permission (policy:sa:${action}), which your role doesn’t have.`
+}
 
 /** Shown on a disabled Edit button. */
 export const NO_POLICY_EDIT =

@@ -17,6 +17,7 @@
 
 /** Main navigation sidebar with the section links. */
 
+import { useJoinableCount } from '@/hooks/useCalls'
 import { X } from 'lucide-react'
 import { useAtomValue } from 'jotai'
 import { sidebarCollapsedAtom } from '@/store/sidebar'
@@ -45,9 +46,11 @@ export const Sidebar = ({ variant = 'desktop', onNavigate, onClose }: SidebarPro
   const collapsed = variant === 'desktop' && collapsedPref
   // Shares the Overview page's cached query — no extra request, just the counts once they land.
   const { data: overview } = useOverview()
+  const joinable = useJoinableCount()
   /** Live counts shown next to some links: a number is a muted count, a string an accented badge. */
   const badges: Partial<Record<string, number | string>> = {
     [ROUTES.servers]: overview?.serversTotal,
+    [ROUTES.calls]: joinable ? String(joinable) : undefined,
     [ROUTES.approvals]: overview?.pendingApprovalsCount ? String(overview.pendingApprovalsCount) : undefined,
   }
 
@@ -117,6 +120,7 @@ export const Sidebar = ({ variant = 'desktop', onNavigate, onClose }: SidebarPro
                     icon={icon}
                     label={title}
                     badge={badges[path]}
+                    badgeTone={path === ROUTES.calls ? 'signal' : undefined}
                     collapsed={collapsed}
                     exclude={exclude}
                   />

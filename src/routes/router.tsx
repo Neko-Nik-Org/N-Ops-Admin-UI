@@ -72,7 +72,10 @@ import {
   CommandLibraryPage,
   ServerPoliciesPage,
   ServerPolicyDetailPage,
+  ServerPolicyNewPage,
   ApprovalsPage,
+  CallsPage,
+  GuestJoinPage,
 } from './lazyPages'
 import { AuthPageSkeleton } from '@/pages/auth/AuthShell/AuthPageSkeleton'
 
@@ -93,6 +96,7 @@ const BUILT_PAGES: Partial<Record<string, ReactNode>> = {
   [ROUTES.vaultSsh]: <VaultSshPage />,
   [ROUTES.myVault]: <MyVaultPage />,
   [ROUTES.approvals]: <ApprovalsPage />,
+  [ROUTES.calls]: <CallsPage />,
 }
 
 /** Router-level effects that need the current location. */
@@ -149,6 +153,8 @@ export const AppRouter = () => {
               </RequireGuest>
             }
           />
+          {/* Public to anyone with the link, signed in or not: a broadcast's guest page */}
+          <Route path={ROUTES.liveGuest} element={<GuestJoinPage />} />
           {/* Signed in, but the access policy requires 2FA setup first: the only page open until it's done */}
           <Route
             path={ROUTES.securitySetup}
@@ -176,6 +182,7 @@ export const AppRouter = () => {
             <Route path={ROUTES.vaultProject} element={<VaultPage />} />
             <Route path={ROUTES.vaultSection} element={<VaultPage />} />
             <Route path={ROUTES.workflowDetail} element={<WorkflowDetailPage />} />
+            <Route path={ROUTES.serverPolicyNew} element={<ServerPolicyNewPage />} />
             <Route path={ROUTES.serverPolicy} element={<ServerPolicyDetailPage />} />
             {/* Users, invitations and API keys: view, create and edit each have their own page */}
             <Route path={ROUTES.adminUserNew} element={<UserFormPage />} />

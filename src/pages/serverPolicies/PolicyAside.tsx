@@ -15,17 +15,14 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/** Right column of the policy view: the summary, "Preview as a role", and links to each section. */
+/** Right column of a policy: its summary and links to each section. */
 
-import { useState, type ReactNode } from 'react'
-import { SegmentedControl } from '@/components/SegmentedControl'
+import type { ReactNode } from 'react'
 import { POLICY_MODULES } from '@/constants/serverPolicy'
-import { usePolicyRoleProfiles } from '@/hooks/useServerPolicies'
-import { useTagOptions } from '@/hooks/useTagOptions'
 import type { Command } from '@/types/command'
 import type { ServerPolicySettings } from '@/types/serverPolicy'
 import { cn } from '@/utils/cn'
-import { commandAllowed, commandNeedsApproval, countActions, currentPreset, presetName, rolePreview } from '@/utils/serverPolicy'
+import { commandAllowed, commandNeedsApproval, countActions, currentPreset, presetName } from '@/utils/serverPolicy'
 import { CountBar } from './ModuleCard'
 
 const Card = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -35,20 +32,7 @@ const Card = ({ title, children }: { title: string; children: ReactNode }) => (
   </section>
 )
 
-export const PolicyAside = ({
-  draft,
-  commands,
-  tagId,
-}: {
-  draft: ServerPolicySettings
-  commands: readonly Command[]
-  tagId: number
-}) => {
-  const { data: roles } = usePolicyRoleProfiles()
-  const { tagName } = useTagOptions()
-  const [roleId, setRoleId] = useState<number | null>(null)
-  const role = roles?.find((r) => r.roleId === roleId) ?? roles?.[1] ?? roles?.[0]
-
+export const PolicyAside = ({ draft, commands }: { draft: ServerPolicySettings; commands: readonly Command[] }) => {
   const counts = countActions(draft)
   const ok = commands.filter((c) => commandAllowed(draft, c))
   const appr = ok.filter((c) => commandNeedsApproval(draft, c))
@@ -65,7 +49,6 @@ export const PolicyAside = ({
       !draft.ssh ? 'text-text-muted' : draft.sshApproval ? 'text-accent-secondary' : 'text-signal',
     ],
     ['Metrics', draft.metrics ? 'On' : 'Off', draft.metrics ? 'text-signal' : 'text-text-muted'],
-    ['Files run as', draft.fileUser || '(not set)', 'text-text'],
   ]
   const toc: Array<[string, string, string]> = [
     ['Presets', '#sec-presets', ''],
@@ -100,45 +83,6 @@ export const PolicyAside = ({
             </div>
           ))}
         </dl>
-      </Card>
-
-      <Card title="Preview as a role">
-        <p className="-mt-2 text-xs text-text-muted">
-          What someone with this role gets on these servers. Roles themselves are edited in Organization › Roles.
-        </p>
-        {roles && role && (
-          <>
-            <SegmentedControl
-              label="Role"
-              value={String(role.roleId)}
-              onChange={(v) => setRoleId(Number(v))}
-              options={roles.map((r) => ({ value: String(r.roleId), label: r.name }))}
-            />
-            <span className="text-xs text-text-muted">
-              {role.name} role · Linux users: {role.linuxUsers.join(', ')} ·{' '}
-              {role.tagIds.length ? `tags: ${role.tagIds.map(tagName).join(', ')}` : 'all tags'}
-            </span>
-            <ul aria-label={`What ${role.name} gets`} className="flex flex-col">
-              {rolePreview(draft, role, commands, tagId, tagName).map((p) => (
-                <li key={p.name} className="flex items-start gap-2.5 border-t border-border py-2">
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'mt-1.5 size-2 shrink-0 rounded-full',
-                      p.none ? 'bg-border-strong' : p.can ? 'bg-signal' : 'bg-accent-secondary',
-                    )}
-                  />
-                  <span className="flex min-w-0 flex-col gap-0.5 text-xs">
-                    <span className="text-sm font-medium text-text">{p.name}</span>
-                    {p.can && <span className="text-text-muted">{p.can}</span>}
-                    {p.approval && <span className="text-accent-secondary">With approval: {p.approval}</span>}
-                    {p.none && <span className="text-text-muted">{p.none}</span>}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
       </Card>
 
       <Card title="On this page">

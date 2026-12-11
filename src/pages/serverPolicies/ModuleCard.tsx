@@ -27,16 +27,9 @@ import { Badge } from '@/components/Badge'
 import { Input } from '@/components/form/Input'
 import { RadioSegments, type RadioSegmentTone } from '@/components/form/RadioSegments'
 import { ACTION_STATES, type PolicyModule } from '@/constants/serverPolicy'
-import type { ActionState, ServerPolicySettings } from '@/types/serverPolicy'
+import type { ActionState, ServerPolicyModules } from '@/types/serverPolicy'
 import { cn } from '@/utils/cn'
-import {
-  type AllowedPathCheck,
-  actionState,
-  checkAllowedPath,
-  countActions,
-  fileUserWarning,
-  policyIssues,
-} from '@/utils/serverPolicy'
+import { type AllowedPathCheck, actionState, checkAllowedPath, countActions, policyIssues } from '@/utils/serverPolicy'
 
 const STATE_TONE: Record<ActionState, RadioSegmentTone> = {
   off: 'neutral',
@@ -205,10 +198,10 @@ export const ModuleCard = ({
   onChange,
 }: {
   module: PolicyModule
-  draft: ServerPolicySettings
+  draft: ServerPolicyModules
   open: boolean
   onToggle: () => void
-  onChange: (next: Partial<ServerPolicySettings>) => void
+  onChange: (next: Partial<ServerPolicyModules>) => void
 }) => {
   const counts = countActions(draft, [m])
   const changeActions = m.actions.filter((a) => !a.view)
@@ -309,35 +302,7 @@ export const ModuleCard = ({
           </table>
 
           {m.key === 'files' && (
-            <div className="grid gap-4 rounded-lg border border-border bg-ink/40 p-4 md:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="pv-file-user" className="text-sm font-semibold text-text">
-                  Run file actions as
-                </label>
-                <Input
-                  id="pv-file-user"
-                  value={draft.fileUser}
-                  onChange={(e) => onChange({ fileUser: e.target.value })}
-                  spellCheck={false}
-                  autoComplete="off"
-                  hasError={!!issue('fileUser')}
-                  aria-invalid={!!issue('fileUser')}
-                  className="max-w-60 py-1.5 font-mono"
-                />
-                {issue('fileUser') ? (
-                  <span role="alert" className="text-xs text-danger">
-                    {issue('fileUser')}
-                  </span>
-                ) : fileUserWarning(draft.fileUser) ? (
-                  <span role="alert" className="text-xs text-warning">
-                    {fileUserWarning(draft.fileUser)}
-                  </span>
-                ) : (
-                  <span className="text-xs text-text-muted">
-                    One fixed OS user for every file action. Files it can't open stay blocked.
-                  </span>
-                )}
-              </div>
+            <div className="rounded-lg border border-border bg-ink/40 p-4">
               <PathList
                 id="pv-new-folder"
                 title="Allowed folders"

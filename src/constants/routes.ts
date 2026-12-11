@@ -25,6 +25,7 @@ import {
   // ChartNoAxesColumn,
   FileText,
   House,
+  Phone,
   KeyRound,
   LockKeyhole,
   Mail,
@@ -44,6 +45,10 @@ import {
 /** Route paths. Use these instead of writing paths inline. */
 export const ROUTES = {
   overview: '/',
+  /** Calls: history, transcripts, panic calls and broadcasts (mock preview). */
+  calls: '/calls',
+  /** Public guest page for a broadcast link, outside the admin. */
+  liveGuest: '/live/:code',
   servers: '/servers',
   tools: '/tools',
   serviceManagement: '/service-management',
@@ -59,8 +64,9 @@ export const ROUTES = {
   /** The signed-in user's private vault, encrypted on their device. */
   myVault: '/my-vault',
   approvals: '/approvals',
-  /** Server policies; `/policies/:policyId` opens one. */
+  /** Server policies; `/policies/:policyId` opens one, `/policies/new` creates one. */
   serverPolicies: '/policies',
+  serverPolicyNew: '/policies/new',
   serverPolicy: '/policies/:policyId',
   commandLibrary: '/command-library',
   metrics: '/metrics',
@@ -186,7 +192,12 @@ export interface AppNavSection {
  * uncomment them (and their icon import) once they do.
  */
 export const APP_NAV: readonly AppNavSection[] = [
-  { items: [{ path: ROUTES.overview, title: 'Home', icon: House }] },
+  {
+    items: [
+      { path: ROUTES.overview, title: 'Home', icon: House },
+      { path: ROUTES.calls, title: 'Calls', icon: Phone },
+    ],
+  },
   // {
   //   heading: 'Infrastructure',
   //   items: [

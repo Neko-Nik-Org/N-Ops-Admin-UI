@@ -26,7 +26,6 @@ import { LoadingButton } from '@/components/LoadingButton'
 import { noCommandPermission } from '@/constants/permissions'
 import { Input } from '@/components/form/Input'
 import { useDeleteCommand, useUpdateCommandDescription } from '@/hooks/useCommands'
-import { useServerPolicies } from '@/hooks/useServerPolicies'
 import type { Command } from '@/types/command'
 import { DESCRIPTION_MAX_LENGTH, PLACEHOLDER_HINTS, parseTemplate, typeLabel } from '@/utils/commandTemplate'
 import { cn } from '@/utils/cn'
@@ -99,11 +98,6 @@ export const CommandPanel = ({
   const [tab, setTab] = useState<Tab>('test')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const remove = useDeleteCommand()
-  const { data: policies } = useServerPolicies()
-  // policies where this command can run now: ticked under "Selected", or every command under "All"
-  const usedBy = (policies ?? []).filter(
-    (p) => p.commandMode === 'all' || (p.commandMode === 'selected' && !!p.commands[command.commandId]?.allow),
-  )
   const placeholders = parseTemplate(command.template).flatMap((p) => (p.placeholder ? [p] : []))
 
   return (
@@ -205,13 +199,6 @@ export const CommandPanel = ({
       >
         <code className="font-mono text-text">{command.template}</code> is removed from the library, and every server policy stops
         allowing it. This can't be undone.
-        {policies && (
-          <span className="mt-2 block">
-            {usedBy.length
-              ? `Allowed in ${usedBy.length} ${usedBy.length === 1 ? 'policy' : 'policies'}: ${usedBy.map((p) => p.name).join(', ')}.`
-              : 'No policy allows it right now.'}
-          </span>
-        )}
       </ConfirmDialog>
     </div>
   )

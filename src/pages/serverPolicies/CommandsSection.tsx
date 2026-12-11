@@ -15,7 +15,7 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/** The policy's Commands card: block all / selected / allow all, and per-command allow + approval. */
+/** A policy's Commands card: block all / selected / allow all, and per-command allow + approval. */
 
 import { SquareTerminal } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -29,15 +29,23 @@ import type { ServerPolicySettings } from '@/types/serverPolicy'
 import { cn } from '@/utils/cn'
 import { commandAllowed, commandNeedsApproval } from '@/utils/serverPolicy'
 
+type CommandSettings = Pick<ServerPolicySettings, 'commandMode' | 'commands'>
+
 export const CommandsSection = ({
   draft,
   commands,
   onChange,
+  locked,
+  error,
 }: {
-  draft: ServerPolicySettings
-  /** Active library commands. */
+  draft: CommandSettings
+  /** The library's commands. */
   commands: readonly Command[]
-  onChange: (next: Partial<ServerPolicySettings>) => void
+  onChange: (next: Partial<CommandSettings>) => void
+  /** Why the commands can't be changed here; shown above them. Every control is off when set. */
+  locked?: string
+  /** Why the policy's commands couldn't be loaded. */
+  error?: string
 }) => {
   const allowed = commands.filter((c) => commandAllowed(draft, c))
   const needApproval = allowed.filter((c) => commandNeedsApproval(draft, c))
@@ -76,17 +84,27 @@ export const CommandsSection = ({
           label="Command access"
           value={draft.commandMode}
           onChange={(commandMode) => onChange({ commandMode })}
-          options={COMMAND_MODES}
+          options={COMMAND_MODES.map((m) => ({ ...m, disabled: !!locked && m.value !== draft.commandMode }))}
         />
       </div>
-      <div className="flex flex-col gap-3 px-5 py-4">
+      <fieldset disabled={!!locked} className="flex min-w-0 flex-col gap-3 px-5 py-4">
+        {locked && (
+          <p role="note" className="rounded-lg border border-border bg-ink/40 px-3 py-2 text-sm text-text-muted">
+            {locked}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            Couldn't load this policy's commands: {error}
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="text-text-muted">{COMMAND_MODES.find((m) => m.value === draft.commandMode)!.help}</span>
           <Link to={ROUTES.commandLibrary} className="text-sm font-medium text-signal hover:underline">
             Open command library →
           </Link>
         </div>
-        {draft.commandMode === 'selected' && !allowed.length && (
+        {draft.commandMode === 'selected' && !allowed.length && !error && (
           <p role="alert" className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
             No commands are ticked, so nothing can run. Tick some below, or choose Block all.
           </p>
@@ -145,9 +163,9 @@ export const CommandsSection = ({
                     <Switch
                       label={<span className="sr-only">Needs approval: {c.template}</span>}
                       checked={commandNeedsApproval(draft, c)}
-                      disabled={!ok}
+                      disabled={!ok || draft.commandMode !== 'selected'}
                       onChange={() => toggle(c.commandId, 'approval')}
-                      className={cn('shrink-0', !ok && 'opacity-40')}
+                      className={cn('shrink-0', (!ok || draft.commandMode !== 'selected') && 'opacity-40')}
                     />
                   </li>
                 )
@@ -155,7 +173,7 @@ export const CommandsSection = ({
             </ul>
           </div>
         )}
-      </div>
+      </fieldset>
     </section>
   )
 }

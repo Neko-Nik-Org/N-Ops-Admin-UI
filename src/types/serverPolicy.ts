@@ -16,79 +16,67 @@
  */
 
 /**
- * Server policies: what people may do on the servers a policy is attached to (the `server_policy`
- * and `server_policy_command` tables). Someone can act only when their role and the policy both
- * allow it.
+ * Server access policies (`/policy/server-access/*`, the `server_access_policy` and
+ * `server_access_policy_commands` tables): what people may do on the servers a policy is attached
+ * to. Someone can act only when their role and the policy both allow it.
  */
 
-/** How one module action is set in a policy. */
+/** How one action is set in a policy: the API's DENIED / ALLOWED / NEEDS_APPROVAL. */
 export type ActionState = 'off' | 'allowed' | 'approval'
 
-/** Which library commands a policy lets run. */
+/** Which library commands a policy lets run: the API's BLOCK_ALL / SELECTIVE / ALLOW_ALL. */
 export type CommandMode = 'block' | 'selected' | 'all'
 
-/** One library command's setting in a policy (used when the mode is "selected"). */
+/** One library command's setting in a policy (a row of `server_access_policy_commands`). */
 export interface PolicyCommandRule {
   allow: boolean
   approval: boolean
 }
 
-/** The editable part of a policy. */
-export interface ServerPolicySettings {
-  /** Module actions keyed `module.action`, e.g. `files.upload`. */
+/** Everything a policy sets apart from its commands: each can be saved on its own. */
+export interface ServerPolicyModules {
+  /** Module actions keyed `module.action`, e.g. `files.upload_files`. */
   actions: Record<string, ActionState>
-  commandMode: CommandMode
-  /** Keyed by command id. */
-  commands: Record<number, PolicyCommandRule>
   ssh: boolean
   sshApproval: boolean
   metrics: boolean
-  /** The one OS user every file action runs as. */
-  fileUser: string
-  /** Folders file actions may reach. */
+  /** Folders file actions may reach (absolute paths). */
   folders: string[]
-  /** Folders or files the Logs module may read (journald is always included). */
+  /** Folders or files the Logs module may read (absolute paths). */
   logPaths: string[]
 }
 
-/** A server policy. */
-export interface ServerPolicy extends ServerPolicySettings {
+/** Every setting of a policy. Its commands can only be chosen when it's created. */
+export interface ServerPolicySettings extends ServerPolicyModules {
+  commandMode: CommandMode
+  /** Keyed by command id. */
+  commands: Record<number, PolicyCommandRule>
+}
+
+/** A policy as the list returns it. */
+export interface ServerPolicySummary {
   policyId: number
   name: string
-  /** The resource tag the policy is attached to. */
-  tagId: number
-  /** Servers the policy applies to (the Servers section has no API yet). */
-  servers: string[]
+  description: string
+  createdAt: string
   updatedAt: string
-  updatedBy: string
 }
 
-/** A policy's name and tag, edited apart from its settings. */
-export interface ServerPolicyBasics {
+/** A whole policy, without its commands (they're read separately). */
+export interface ServerPolicy extends ServerPolicySummary, ServerPolicyModules {
+  commandMode: CommandMode
+}
+
+/** A policy's name and description, edited apart from its settings. */
+export interface ServerPolicyInfo {
   name: string
-  tagId: number
+  description: string
 }
 
-/** What the New policy dialog sends. */
-export interface ServerPolicyInput {
-  name: string
-  tagId: number
-  /** The preset the new policy starts from. */
-  preset: 'readonly' | 'standard' | 'full'
-  fileUser: string
+/** What creating a policy sends. */
+export interface ServerPolicyInput extends ServerPolicyInfo {
+  settings: ServerPolicySettings
 }
 
-/** Module access a role has, for "Preview as a role". */
+/** Module access a role has (Roles › server access). */
 export type RoleModuleLevel = 'none' | 'view' | 'manage'
-
-/** A role as the policy preview needs it (mock until roles carry server permissions). */
-export interface PolicyRoleProfile {
-  roleId: number
-  name: string
-  /** Tag ids the role covers; empty for every tag. */
-  tagIds: number[]
-  /** OS users the role may act as. */
-  linuxUsers: string[]
-  /** Level per area: `commands`, `ssh`, `metrics` and each module key. */
-  levels: Record<string, RoleModuleLevel>
-}

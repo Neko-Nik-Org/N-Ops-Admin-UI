@@ -15,59 +15,41 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/** Access › Policies (/policies): the server policies, each opening its full view. */
+/** Access › Policies (/policies): the server access policies, each opening its full view. */
 
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Badge } from '@/components/Badge'
 import { LoadingButton } from '@/components/LoadingButton'
-import { noServerPolicy } from '@/constants/permissions'
-import { useHasPlannedPermissions } from '@/hooks/usePermissions'
 import { PageHeader } from '@/components/PageHeader'
 import { TableSkeleton } from '@/components/loading/Skeleton'
-import { serverPolicyPath } from '@/constants/routes'
+import { noServerPolicy } from '@/constants/permissions'
+import { ROUTES, serverPolicyPath } from '@/constants/routes'
+import { useHasPlannedPermissions } from '@/hooks/usePermissions'
 import { useServerPolicies } from '@/hooks/useServerPolicies'
-import { useTagOptions } from '@/hooks/useTagOptions'
 import { preloadRoute } from '@/routes/lazyPages'
 import { formatDateTime, formatRelative } from '@/utils/format'
-import { countActions, currentPreset, presetName } from '@/utils/serverPolicy'
-import { NewPolicyDialog } from './NewPolicyDialog'
-
-const COMMANDS = { block: 'Blocked', selected: 'Selected', all: 'All' } as const
 
 export const ServerPoliciesPage = () => {
-  const canCreate = useHasPlannedPermissions('policy:server:create')
+  const canCreate = useHasPlannedPermissions('policy:sa:view', 'policy:sa:create')
   const navigate = useNavigate()
   const { data: policies, isLoading, error } = useServerPolicies()
-  const { tagName } = useTagOptions()
-  const [creating, setCreating] = useState(false)
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Policies"
-        mock
         description="What people may do on the servers each policy is attached to. Someone can act only when their role and the policy both allow it."
         actions={
           <LoadingButton
             icon={<Plus size={15} />}
-            onClick={() => setCreating(true)}
+            onClick={() => navigate(ROUTES.serverPolicyNew)}
+            onPointerEnter={() => preloadRoute(ROUTES.serverPolicyNew)}
             disabled={!policies || !canCreate}
             title={canCreate ? undefined : noServerPolicy('create')}
           >
             New policy
           </LoadingButton>
         }
-      />
-      <NewPolicyDialog
-        open={creating}
-        policies={policies ?? []}
-        onClose={() => setCreating(false)}
-        onCreated={(p) => {
-          setCreating(false)
-          navigate(serverPolicyPath(p.policyId))
-        }}
       />
       <section aria-label="Server policies" className="rounded-xl border border-border bg-surface-raised p-5">
         <h2 className="mb-4 font-semibold text-text">
@@ -81,21 +63,16 @@ export const ServerPoliciesPage = () => {
           <p className="py-10 text-center text-sm text-text-muted">No server policies yet. Create one with New policy.</p>
         ) : (
           <div className="-mx-5 overflow-x-auto px-5">
-            <table className="w-full min-w-[48rem] border-collapse text-left">
+            <table className="w-full min-w-[40rem] border-collapse text-left">
               <thead>
                 <tr className="text-xs tracking-wide text-text-muted uppercase">
                   <th className="pb-2 font-medium">Name</th>
-                  <th className="pb-2 font-medium">Tag</th>
-                  <th className="pb-2 font-medium">Preset</th>
-                  <th className="pb-2 font-medium">Commands</th>
-                  <th className="pb-2 font-medium">SSH</th>
-                  <th className="pb-2 font-medium">Module actions</th>
+                  <th className="pb-2 font-medium">Created</th>
                   <th className="pb-2 font-medium">Updated</th>
                 </tr>
               </thead>
               <tbody>
                 {policies.map((p) => {
-                  const counts = countActions(p)
                   const to = serverPolicyPath(p.policyId)
                   return (
                     <tr
@@ -109,27 +86,13 @@ export const ServerPoliciesPage = () => {
                     >
                       <td className="py-3 pr-4">
                         <p className="font-mono text-sm font-medium text-text">{p.name}</p>
-                        <p className="text-xs text-text-muted">
-                          {p.servers.length} server{p.servers.length === 1 ? '' : 's'}
-                        </p>
+                        {p.description && <p className="line-clamp-2 text-xs text-text-muted">{p.description}</p>}
                       </td>
-                      <td className="py-3 pr-4">
-                        <Badge tone="accent" mono>
-                          {tagName(p.tagId)}
-                        </Badge>
-                      </td>
-                      <td className="py-3 pr-4 text-sm text-text">{presetName(currentPreset(p))}</td>
-                      <td className="py-3 pr-4 text-sm text-text-muted">{COMMANDS[p.commandMode]}</td>
-                      <td className="py-3 pr-4 text-sm text-text-muted">
-                        {!p.ssh ? 'Off' : p.sshApproval ? 'With approval' : 'Allowed'}
-                      </td>
-                      <td className="py-3 pr-4 text-xs whitespace-nowrap text-text-muted">
-                        <span className="text-signal">{counts.allowed} allowed</span> ·{' '}
-                        <span className="text-accent-secondary">{counts.approval} approval</span> · {counts.off} off
+                      <td className="py-3 pr-4 text-sm whitespace-nowrap text-text-muted">
+                        <span title={formatDateTime(p.createdAt)}>{formatRelative(p.createdAt)}</span>
                       </td>
                       <td className="py-3 text-sm whitespace-nowrap text-text-muted">
                         <span title={formatDateTime(p.updatedAt)}>{formatRelative(p.updatedAt)}</span>
-                        <p className="text-xs">{p.updatedBy}</p>
                       </td>
                     </tr>
                   )

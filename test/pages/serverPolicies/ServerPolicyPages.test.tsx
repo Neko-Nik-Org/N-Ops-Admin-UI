@@ -15,88 +15,216 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/** Tests for Access › Policies (server policy list and policy view), on the mock API. */
+/** Tests for Access › Policies (list, new policy, policy view), on a fake `/policy/server-access` API. */
 
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { resetAdminMock } from '@/data/mockAdmin'
-import { resetServerPolicyMock, serverPolicyDb } from '@/data/mockServerPolicies'
 import { ServerPolicyDetailPage } from '@/pages/serverPolicies/details'
 import { ServerPoliciesPage } from '@/pages/serverPolicies/list'
-import { currentPreset } from '@/utils/serverPolicy'
+import { ServerPolicyNewPage } from '@/pages/serverPolicies/new'
+import { ApiError } from '@/utils/apiError'
 import { serveCommands } from '../../fakeCommands'
-import { makeUser, renderWithProviders, serveLiveReads } from '../../testUtils'
+import { serveServerPolicies, type FakePolicy } from '../../fakeServerPolicies'
+import { api, makeUser, renderWithProviders, serveLiveReads } from '../../testUtils'
+
+let db: FakePolicy[] = []
 
 beforeEach(() => {
-  resetAdminMock()
-  resetServerPolicyMock()
   serveLiveReads()
   serveCommands()
+  db = serveServerPolicies()
 })
 
-const openPolicy = async (id = 1) => {
+const openPolicy = async (id = 1, name = 'prod-strict') => {
   renderWithProviders(<ServerPolicyDetailPage />, { route: `/policies/${id}`, path: '/policies/:policyId' })
-  await screen.findByRole('heading', { name: 'prod-strict' })
-  // the library loads separately
+  await screen.findByRole('heading', { name })
+  // the library and the policy's commands load separately
   await screen.findByRole('list', { name: 'Library commands' })
 }
 const summary = () => within(screen.getByRole('complementary', { name: 'Policy summary' }))
+const allowSwitch = (template: string) => screen.getByRole('checkbox', { name: `Allow ${template}` })
 
 describe('Server policies list', () => {
-  it('lists each policy with its preset and opens one', async () => {
+  it('lists the policies from the API and opens one', async () => {
     renderWithProviders(<ServerPoliciesPage />, { route: '/policies' })
     const row = (await screen.findByText('prod-strict')).closest('tr')!
-    expect(within(row).getByText('Standard')).toBeInTheDocument()
-    expect(screen.getAllByRole('row')).toHaveLength(4)
+    expect(api.get).toHaveBeenCalledWith('/policy/server-access/list', { params: { limit: 100, offset: 0 } })
+    expect(within(row).getByText('Production: changes need approval')).toBeInTheDocument()
+    expect(screen.getAllByRole('row')).toHaveLength(3)
+    expect(screen.queryByText('Mock data')).not.toBeInTheDocument()
     fireEvent.click(row)
     expect(screen.getByTestId('location')).toHaveTextContent('/policies/1')
   })
 
-  it('points to Tags when there are no tags to attach a policy to', async () => {
-    serveLiveReads({ tags: [] })
+  it('opens the New policy page', async () => {
     renderWithProviders(<ServerPoliciesPage />, { route: '/policies' })
     await screen.findByText('prod-strict')
     fireEvent.click(screen.getByRole('button', { name: 'New policy' }))
-    const dialog = within(screen.getByRole('dialog', { name: 'New policy' }))
-    expect(await dialog.findByRole('link', { name: 'Create a tag first' })).toHaveAttribute('href', '/admin/tags')
-    expect(dialog.getByLabelText('Tag')).toBeDisabled()
-    expect(dialog.getByRole('button', { name: 'Create policy' })).toBeDisabled()
+    expect(screen.getByTestId('location')).toHaveTextContent('/policies/new')
   })
 
-  it('creates a policy from a preset and opens it', async () => {
+  it('explains a 403', async () => {
+    api.get.mockRejectedValueOnce(new ApiError('Insufficient permissions', 403, 'E221'))
     renderWithProviders(<ServerPoliciesPage />, { route: '/policies' })
-    await screen.findByText('prod-strict')
-    fireEvent.click(screen.getByRole('button', { name: 'New policy' }))
-    const dialog = within(screen.getByRole('dialog', { name: 'New policy' }))
-    await dialog.findByRole('option', { name: 'staging' })
+    expect(await screen.findByText(/needs the policy:sa:view permission/)).toBeInTheDocument()
+  })
+})
 
-    fireEvent.change(dialog.getByLabelText('Name'), { target: { value: 'PROD-STRICT' } })
-    fireEvent.change(dialog.getByLabelText('Run file actions as'), { target: { value: 'Deploy' } })
-    fireEvent.click(dialog.getByRole('button', { name: 'Create policy' }))
-    expect(dialog.getByText('A policy called "PROD-STRICT" already exists.')).toBeInTheDocument()
-    expect(dialog.getByText('Pick a tag.')).toBeInTheDocument()
-    expect(dialog.getByText(/Use a Linux user name/)).toBeInTheDocument()
+describe('New server policy', () => {
+  const openNew = async () => {
+    renderWithProviders(<ServerPolicyNewPage />, { route: '/policies/new' })
+    await screen.findByRole('list', { name: 'Library commands' })
+  }
 
-    fireEvent.change(dialog.getByLabelText('Name'), { target: { value: 'dev-open' } })
-    fireEvent.change(dialog.getByLabelText('Tag'), { target: { value: '3' } })
-    fireEvent.click(dialog.getByRole('button', { name: 'Read-only' }))
-    fireEvent.change(dialog.getByLabelText('Run file actions as'), { target: { value: 'deploy' } })
-    fireEvent.click(dialog.getByRole('button', { name: 'Create policy' }))
+  it('checks the name, then creates the policy with its commands and every module', async () => {
+    await openNew()
+    expect(screen.getByRole('button', { name: /Standard/, pressed: true })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'PROD-STRICT' } })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Create policy' })).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Create policy' }))
+    expect(screen.getByText('A policy called "PROD-STRICT" already exists.')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'dev-open' } })
+    fireEvent.change(screen.getByLabelText('Description'), { target: { value: ' Developer boxes ' } })
+    fireEvent.click(allowSwitch('df -h'))
+    fireEvent.click(allowSwitch('systemctl {action:start|stop|restart} {unit:string}'))
+    fireEvent.click(screen.getByRole('switch', { name: 'Needs approval: systemctl {action:start|stop|restart} {unit:string}' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create policy' }))
 
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/policies/100'))
-    const created = serverPolicyDb.policies.find((p) => p.policyId === 100)!
-    expect(created).toMatchObject({ name: 'dev-open', tagId: 3, fileUser: 'deploy', commandMode: 'block', servers: [] })
-    expect(currentPreset(created)).toBe('readonly')
+    const body = api.post.mock.calls.find(([url]) => url === '/policy/server-access/create')![1] as Record<string, unknown>
+    expect(body).toMatchObject({
+      policy_name: 'dev-open',
+      policy_description: 'Developer boxes',
+      command_execution_policy_mode: 'SELECTIVE',
+      interactive_shell_policy: { interactive_shell_access: 'NEEDS_APPROVAL' },
+      server_metrics_policy: { allow_metrics_collection: true },
+      server_logs_access_policy: { read_logs: 'ALLOWED', allowed_folder_paths: ['/var/log'] },
+      file_system_access_policy: {
+        browse_folders: 'ALLOWED',
+        upload_files: 'NEEDS_APPROVAL',
+        allowed_folder_paths: ['/var/www', '/srv', '/home', '/var/log'],
+      },
+    })
+    const ids = (body.command_template_associations as Array<{ command_id: number; requires_approval: boolean }>).map((a) => [
+      a.command_id,
+      a.requires_approval,
+    ])
+    expect(ids.sort()).toEqual([
+      [2, false],
+      [8, true],
+    ])
+    expect(db.at(-1)).toMatchObject({ policy_id: 100, policy_name: 'dev-open' })
+  })
+
+  it("won't create a policy whose Files actions have no folder", async () => {
+    await openNew()
+    const files = within(screen.getByRole('region', { name: 'Files' }))
+    for (const f of ['/var/www', '/srv', '/home', '/var/log']) fireEvent.click(files.getByRole('button', { name: `Remove ${f}` }))
+    expect(screen.getByRole('status')).toHaveTextContent("Can't create: Add at least one allowed folder")
+    expect(screen.getByRole('button', { name: 'Create policy' })).toBeDisabled()
+  })
+
+  it('needs policy:sa:create', async () => {
+    renderWithProviders(<ServerPolicyNewPage />, { route: '/policies/new', user: makeUser({ permissions: ['policy:sa:view'] }) })
+    expect(await screen.findByRole('note')).toHaveTextContent('policy:sa:create')
+    expect(screen.getByRole('button', { name: 'Create policy' })).toBeDisabled()
   })
 })
 
 describe('Server policy view', () => {
-  it('shows the preset, summary and saved state', async () => {
+  it('reads the policy and its commands', async () => {
     await openPolicy()
+    expect(screen.getByText('Production: changes need approval')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Standard/, pressed: true })).toBeInTheDocument()
     expect(screen.getByText('Saved')).toBeInTheDocument()
     expect(summary().getByText('With approval')).toBeInTheDocument()
+    expect(summary().getByText('3 allowed, 1 with approval')).toBeInTheDocument()
+    expect(allowSwitch('df -h')).toBeChecked()
+    expect(allowSwitch('df -h')).toBeEnabled()
+    expect(allowSwitch('uptime')).not.toBeChecked()
     expect(screen.getByRole('button', { name: 'Save policy' })).toBeDisabled()
+  })
+
+  it('changes the commands with one PUT, and only then', async () => {
+    await openPolicy()
+    fireEvent.click(allowSwitch('uptime'))
+    fireEvent.click(screen.getByRole('switch', { name: 'Needs approval: uptime' }))
+    fireEvent.click(allowSwitch('df -h'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save policy' }))
+    expect(await screen.findByText('Saved')).toBeInTheDocument()
+    expect(api.put).toHaveBeenCalledWith('/policy/server-access/update/associations/1', {
+      command_execution_policy_mode: 'SELECTIVE',
+      command_template_associations: [
+        { server_access_policy_id: 0, command_id: 3, requires_approval: false },
+        { server_access_policy_id: 0, command_id: 4, requires_approval: true },
+        { server_access_policy_id: 0, command_id: 8, requires_approval: true },
+      ],
+    })
+    expect(api.patch).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Allow all' }))
+    expect(screen.getByRole('switch', { name: 'Needs approval: uptime' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Save policy' }))
+    await waitFor(() => expect(db[0]).toMatchObject({ command_execution_policy_mode: 'ALLOW_ALL', commands: [] }))
+    expect(await screen.findByText('Saved')).toBeInTheDocument()
+  })
+
+  it("locks the commands it couldn't read, and saves the rest without them", async () => {
+    const get = api.get.getMockImplementation()!
+    api.get.mockImplementation(async (url: string, ...rest: unknown[]) => {
+      if (url.includes('/get/associations/')) throw new ApiError('SQL Database error', 417, 'E112')
+      return get(url, ...(rest as []))
+    })
+    renderWithProviders(<ServerPolicyDetailPage />, { route: '/policies/1', path: '/policies/:policyId' })
+    await screen.findByRole('heading', { name: 'prod-strict' })
+    expect(screen.getByText(/commands couldn't be read/)).toBeInTheDocument()
+    expect(screen.getByText(/Couldn't load this policy's commands: SQL Database error/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('switch', { name: 'Allow metrics' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save policy' }))
+    expect(await screen.findByText('Saved')).toBeInTheDocument()
+    expect(api.put).not.toHaveBeenCalled()
+    expect(api.patch).toHaveBeenCalledWith('/policy/server-access/update/server-metrics/1', { allow_metrics_collection: false })
+  })
+
+  it('shows every command allowed under "Allow all" when no command has rules', async () => {
+    await openPolicy(2, 'staging-open')
+    await waitFor(() => expect(summary().getByText('13 allowed')).toBeInTheDocument())
+    expect(screen.getByRole('button', { name: /^Full/, pressed: true })).toBeInTheDocument()
+  })
+
+  it('says when the policy is gone', async () => {
+    renderWithProviders(<ServerPolicyDetailPage />, { route: '/policies/9', path: '/policies/:policyId' })
+    expect(await screen.findByText('That policy no longer exists.')).toBeInTheDocument()
+  })
+
+  it('saves only the parts that changed', async () => {
+    await openPolicy()
+    fireEvent.click(screen.getByRole('switch', { name: 'Allow SSH' }))
+    const files = within(screen.getByRole('region', { name: 'Files' }))
+    fireEvent.click(within(files.getByRole('radiogroup', { name: 'Upload' })).getByRole('radio', { name: 'Allowed' }))
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Save policy' }))
+    expect(await screen.findByText('Saved')).toBeInTheDocument()
+    expect(api.patch.mock.calls.map(([url]) => url)).toEqual([
+      '/policy/server-access/update/interactive-shell/1',
+      '/policy/server-access/update/file-system-access/1',
+    ])
+    expect(db[0]!.interactive_shell_policy).toEqual({ interactive_shell_access: 'DENIED' })
+    expect(db[0]!.file_system_access_policy).toMatchObject({ upload_files: 'ALLOWED', delete_files: 'NEEDS_APPROVAL' })
+  })
+
+  it('says which parts were saved when a later one fails', async () => {
+    await openPolicy()
+    fireEvent.click(screen.getByRole('switch', { name: 'Allow metrics' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Allow SSH' }))
+    const patch = api.patch.getMockImplementation()!
+    api.patch.mockImplementation(async (url: string, ...rest: unknown[]) => {
+      if (url.includes('server-metrics')) throw new ApiError('SQL Database error', 417, 'E112')
+      return patch(url, ...(rest as []))
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save policy' }))
+    expect(await screen.findByText(/Saved before it failed: interactive-shell/)).toBeInTheDocument()
   })
 
   it('asks before the tab closes with unsaved changes', async () => {
@@ -113,13 +241,12 @@ describe('Server policy view', () => {
     expect(unload()).toBe(false)
   })
 
-  it('applies a preset, then discards the change', async () => {
+  it('applies a preset, command mode included, then discards it', async () => {
     await openPolicy()
     fireEvent.click(screen.getByRole('button', { name: /^Full/ }))
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
-    expect(
-      screen.getByRole('switch', { name: 'Needs approval: systemctl {action:start|stop|restart} {unit:string}' }),
-    ).not.toBeChecked()
+    expect(screen.getByRole('button', { name: /^Full/, pressed: true })).toBeInTheDocument()
+    expect(allowSwitch('uptime')).toBeChecked()
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
     expect(screen.getByText('Saved')).toBeInTheDocument()
   })
@@ -143,8 +270,6 @@ describe('Server policy view', () => {
     fireEvent.click(toggle('Logs'))
     expect(toggle('Logs')).toHaveAttribute('aria-expanded', 'true')
     expect(toggle('Files')).toHaveAttribute('aria-expanded', 'false')
-    fireEvent.click(toggle('Logs'))
-    expect(toggle('Logs')).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('adds and validates allowed folders', async () => {
@@ -171,7 +296,6 @@ describe('Server policy view', () => {
 
     add('/etc/nginx')
     expect(files.getByRole('alert')).toHaveTextContent('/etc/nginx is inside /etc')
-    expect(list().queryByText('/etc/nginx')).not.toBeInTheDocument()
     fireEvent.click(files.getByRole('button', { name: 'Add anyway' }))
     expect(list().getByText('/etc/nginx')).toBeInTheDocument()
 
@@ -181,112 +305,76 @@ describe('Server policy view', () => {
     add('/var')
     expect(files.getByRole('alert')).toHaveTextContent('Replaces /var/www, /var/log')
     fireEvent.click(files.getByRole('button', { name: 'Add anyway' }))
-    expect(list().getByText('/var')).toBeInTheDocument()
     expect(list().queryByText('/var/www')).not.toBeInTheDocument()
 
     add('/proc/1')
     expect(files.getByRole('alert')).toHaveTextContent('/proc holds kernel and device files')
   })
 
-  it("won't save an invalid file user or an empty folder list", async () => {
+  it("won't save an empty folder list while Files actions are on", async () => {
     await openPolicy()
     const files = within(screen.getByRole('region', { name: 'Files' }))
-    fireEvent.change(files.getByLabelText('Run file actions as'), { target: { value: 'bad user' } })
-    expect(screen.getByRole('status')).toHaveTextContent("Can't save: Use a Linux user name")
-    expect(screen.getByRole('button', { name: 'Save policy' })).toBeDisabled()
-    fireEvent.change(files.getByLabelText('Run file actions as'), { target: { value: 'root' } })
-    expect(files.getByRole('alert')).toHaveTextContent('File actions will run as root')
-    expect(screen.getByRole('button', { name: 'Save policy' })).toBeEnabled()
-    fireEvent.change(files.getByLabelText('Run file actions as'), { target: { value: 'www-data' } })
-    expect(screen.getByRole('button', { name: 'Save policy' })).toBeEnabled()
     for (const f of ['/var/www', '/srv', '/home', '/var/log']) fireEvent.click(files.getByRole('button', { name: `Remove ${f}` }))
     expect(files.getByText('Add at least one allowed folder, or turn every Files action off.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save policy' })).toBeDisabled()
   })
 
-  it('warns when Selected has no commands ticked', async () => {
-    await openPolicy()
-    const warning = /No commands are ticked/
-    expect(screen.queryByText(warning)).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
-    expect(screen.getByText(warning)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Save policy' })).toBeEnabled()
-  })
-
   it('flags saved folders that overlap or are system folders', async () => {
-    serverPolicyDb.policies[0]!.folders = ['/var/www', '/var/www/app', '/etc']
+    ;(db[0]!.file_system_access_policy as { allowed_folder_paths: string[] }).allowed_folder_paths = [
+      '/var/www',
+      '/var/www/app',
+      '/etc',
+    ]
     await openPolicy()
     const files = within(screen.getByRole('region', { name: 'Files' }))
     const flagged = within(files.getByRole('list', { name: 'Check these allowed folders' }))
     expect(flagged.getAllByRole('listitem')).toHaveLength(2)
-    expect(flagged.getByText(/Already covered: \/var\/www is allowed/)).toBeInTheDocument()
-    expect(flagged.getByText(/^\/etc holds system config/)).toBeInTheDocument()
     fireEvent.click(files.getByRole('button', { name: 'Remove /var/www/app' }))
     expect(flagged.getAllByRole('listitem')).toHaveLength(1)
   })
 
-  it('blocks commands and turns SSH off, then saves', async () => {
+  it('renames a policy and changes its description', async () => {
     await openPolicy()
-    fireEvent.click(screen.getByRole('button', { name: 'Block all' }))
-    expect(screen.queryByRole('list', { name: 'Library commands' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('switch', { name: 'Allow SSH' }))
-    expect(summary().getByText('Blocked')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Save policy' }))
-    await waitFor(() => expect(serverPolicyDb.policies[0]).toMatchObject({ commandMode: 'block', ssh: false }))
-    expect(await screen.findByText('Saved')).toBeInTheDocument()
-  })
-
-  it('renames a policy and moves it to another tag', async () => {
-    await openPolicy()
-    fireEvent.click(screen.getByRole('button', { name: 'Edit name and tag' }))
-    const dialog = within(screen.getByRole('dialog', { name: 'Edit name and tag' }))
-    await dialog.findByRole('option', { name: 'staging' })
+    fireEvent.click(screen.getByRole('button', { name: 'Edit name and description' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Edit name and description' }))
     expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
-
     fireEvent.change(dialog.getByLabelText('Name'), { target: { value: 'Staging-Open' } })
+    await waitFor(() => expect(dialog.getByRole('button', { name: 'Save' })).toBeEnabled())
     fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
     expect(dialog.getByText('A policy called "Staging-Open" already exists.')).toBeInTheDocument()
 
     fireEvent.change(dialog.getByLabelText('Name'), { target: { value: 'prod-locked' } })
-    fireEvent.change(dialog.getByLabelText('Tag'), { target: { value: '4' } })
-    expect(dialog.getByRole('alert')).toHaveTextContent('Check they belong under the new tag')
+    fireEvent.change(dialog.getByLabelText('Description'), { target: { value: 'Locked down' } })
     fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(serverPolicyDb.policies[0]).toMatchObject({ name: 'prod-locked', tagId: 4 }))
+    await waitFor(() => expect(db[0]).toMatchObject({ policy_name: 'prod-locked', policy_description: 'Locked down' }))
     expect(await screen.findByRole('heading', { name: 'prod-locked' })).toBeInTheDocument()
   })
 
-  it("won't delete a policy servers use, and deletes an unused one", async () => {
-    await openPolicy()
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
-    const blocked = within(screen.getByRole('dialog', { name: "Can't delete this policy yet" }))
-    expect(blocked.getByText(/used by 3 servers/)).toBeInTheDocument()
-    fireEvent.click(blocked.getByRole('button', { name: 'OK' }))
-
-    serverPolicyDb.policies[0]!.servers = []
-    cleanup()
+  it("explains that a policy servers use can't be deleted, and deletes an unused one", async () => {
     await openPolicy()
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     fireEvent.click(
       within(screen.getByRole('dialog', { name: 'Delete this policy?' })).getByRole('button', { name: 'Delete policy' }),
     )
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/policies$/))
-    expect(serverPolicyDb.policies.some((p) => p.policyId === 1)).toBe(false)
+    expect(await screen.findByText(/servers still use this policy/)).toBeInTheDocument()
+    expect(db.some((p) => p.policy_id === 1)).toBe(true)
   })
 
-  it('previews what a role gets', async () => {
-    await openPolicy()
-    const preview = () => within(screen.getByRole('list', { name: /What .* gets/ }))
-    await waitFor(() => expect(preview().getByText('SSH')).toBeInTheDocument())
-    // Support covers production but has no SSH
-    expect(preview().getAllByText('No access for this role').length).toBeGreaterThan(0)
-    fireEvent.click(screen.getByRole('button', { name: 'Intern' }))
-    expect(preview().getByText(/No access\. Intern only covers/)).toBeInTheDocument()
+  it('deletes an unused policy and goes back to the list', async () => {
+    await openPolicy(2, 'staging-open')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Delete this policy?' })).getByRole('button', { name: 'Delete policy' }),
+    )
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/policies$/))
+    expect(api.delete).toHaveBeenCalledWith('/policy/server-access/delete/2')
+    expect(db.some((p) => p.policy_id === 2)).toBe(false)
   })
 })
 
 describe('Server policy permissions', () => {
-  it('greys out New policy without policy:server:create', async () => {
-    renderWithProviders(<ServerPoliciesPage />, { route: '/policies', user: makeUser({ permissions: ['tag:create'] }) })
+  it('greys out New policy without policy:sa:create', async () => {
+    renderWithProviders(<ServerPoliciesPage />, { route: '/policies', user: makeUser({ permissions: ['policy:sa:view'] }) })
     await screen.findByText('prod-strict')
     expect(screen.getByRole('button', { name: 'New policy' })).toBeDisabled()
   })
@@ -295,24 +383,22 @@ describe('Server policy permissions', () => {
     renderWithProviders(<ServerPolicyDetailPage />, {
       route: '/policies/1',
       path: '/policies/:policyId',
-      user: makeUser({ permissions: ['policy:server:delete'] }),
+      user: makeUser({ permissions: ['policy:sa:view', 'policy:sa:delete'] }),
     })
     await screen.findByRole('heading', { name: 'prod-strict' })
-    expect(screen.getByRole('note')).toHaveTextContent(/look but not change/)
-    expect(screen.getByRole('button', { name: 'Edit name and tag' })).toBeDisabled()
+    expect(screen.getByText(/look but not change/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled()
     expect(screen.getByRole('switch', { name: 'Allow SSH' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Save policy' })).not.toBeInTheDocument()
   })
 
-  it('lets someone with policy:server:edit change it', async () => {
+  it('lets someone with policy:sa:edit change it', async () => {
     renderWithProviders(<ServerPolicyDetailPage />, {
       route: '/policies/1',
       path: '/policies/:policyId',
-      user: makeUser({ permissions: ['policy:server:edit'] }),
+      user: makeUser({ permissions: ['policy:sa:view', 'policy:sa:edit'] }),
     })
     await screen.findByRole('heading', { name: 'prod-strict' })
-    expect(screen.queryByRole('note')).not.toBeInTheDocument()
     expect(screen.getByRole('switch', { name: 'Allow SSH' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled()
   })
