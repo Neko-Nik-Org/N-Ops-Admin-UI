@@ -18,7 +18,7 @@
 /** Tests for N-Ops Calls on sample data: the Calls page, the panel, calls ringing you, panic calls and going live. */
 
 import { act, fireEvent, screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetGuestTries } from '@/api/calls'
 import { CallLayer } from '@/components/calls/CallLayer'
 import { CallPill, CallsButton } from '@/components/calls/TopbarCalls'
@@ -125,7 +125,10 @@ describe('Calls panel and calls', () => {
     fireEvent.click(callsButton())
     fireEvent.click(await within(screen.getByRole('dialog', { name: 'Calls' })).findByRole('button', { name: 'Join' }))
     const focus = within(await screen.findByRole('region', { name: 'Infra war-room call' }))
-    expect(focus.getByRole('tab', { name: 'People · 8' })).toBeInTheDocument()
+    // People / Transcript is a sheet over the video, closed until you open it from the dock
+    expect(focus.queryByRole('tab', { name: 'People · 8' })).not.toBeInTheDocument()
+    fireEvent.click(focus.getByRole('button', { name: 'People · 8' }))
+    expect(focus.getByRole('tab', { name: 'People · 8', selected: true })).toBeInTheDocument()
     expect(focus.getByText('Transcribing · started by Arjun')).toBeInTheDocument()
     expect(focus.getByText('Muted · relayed (TURN)')).toBeInTheDocument()
     expect(focus.getByText('Weak network · audio only')).toBeInTheDocument()
@@ -140,6 +143,26 @@ describe('Calls panel and calls', () => {
     fireEvent.click(focus.getByRole('button', { name: 'Back to N-Ops' }))
     expect(await screen.findByRole('region', { name: 'Call with Infra war-room' })).toBeInTheDocument()
   })
+  it('shows five people in the filmstrip, and everyone in a grid from "+N"', async () => {
+    renderCalls()
+    await ready()
+    fireEvent.click(callsButton())
+    fireEvent.click(await within(screen.getByRole('dialog', { name: 'Calls' })).findByRole('button', { name: 'Join' }))
+    const focus = within(await screen.findByRole('region', { name: 'Infra war-room call' }))
+    // 8 in the call: Arjun on the stage; the filmstrip is five with you (four of the other six), then "+2"
+    expect(focus.getByText('Kabir')).toBeInTheDocument()
+    expect(focus.queryByText('Rohan')).not.toBeInTheDocument()
+    expect(focus.queryByText('Sara')).not.toBeInTheDocument()
+    fireEvent.click(focus.getByRole('button', { name: 'Show everyone (2 more)' }))
+    const grid = within(focus.getByRole('list', { name: 'Everyone in the call' }))
+    expect(grid.getAllByRole('listitem')).toHaveLength(8)
+    expect(grid.getByText('Sara Thomas')).toBeInTheDocument()
+    // back to the speaker and the filmstrip
+    fireEvent.click(focus.getByRole('button', { name: 'Speaker view' }))
+    expect(focus.queryByRole('list', { name: 'Everyone in the call' })).not.toBeInTheDocument()
+    expect(focus.getByRole('button', { name: 'Show everyone (2 more)' })).toBeInTheDocument()
+  })
+
   it('asks the sharer to hand over the screen', async () => {
     const { store } = renderCalls()
     await ready()
@@ -212,6 +235,69 @@ describe.skipIf(!SHOW_PANIC_CALL)('Panic call', () => {
     fireEvent.pointerDown(send)
     const call = await screen.findByRole('region', { name: 'Call with Dev Menon' })
     expect(within(call).getByLabelText('Panic call')).toBeInTheDocument()
+  })
+})
+
+describe('The floating call window', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(window, 'documentPictureInPicture')
+  })
+
+  /** Starts a call with Dev from the panel and returns its floating window. */
+  const startCall = async () => {
+    fireEvent.click(callsButton())
+    fireEvent.click(
+      await within(screen.getByRole('dialog', { name: 'Calls' })).findByRole('button', { name: 'Audio call Dev Menon' }),
+    )
+    return screen.findByRole('region', { name: 'Call with Dev Menon' })
+  }
+
+  it('stays wherever you drop it, kept on the page', async () => {
+    const { store } = renderCalls()
+    await ready()
+    const win = await startCall()
+    fireEvent.pointerDown(win, { button: 0, clientX: 20, clientY: 20 })
+    fireEvent.pointerMove(win, { clientX: 320, clientY: 220 })
+    fireEvent.pointerUp(win, { clientX: 320, clientY: 220 })
+    expect(store.get(activeCallAtom)?.position).toEqual({ x: 300, y: 200 })
+    expect(win).toHaveStyle({ left: '300px', top: '200px' })
+    // dropped past the top-left edge: pulled back onto the page
+    fireEvent.pointerDown(win, { button: 0, clientX: 300, clientY: 200 })
+    fireEvent.pointerUp(win, { clientX: -50, clientY: -80 })
+    expect(store.get(activeCallAtom)?.position).toEqual({ x: 12, y: 12 })
+  })
+
+  it("doesn't offer Picture-in-Picture where the browser can't do it", async () => {
+    renderCalls()
+    await ready()
+    const win = within(await startCall())
+    expect(win.queryByRole('button', { name: 'Pop out (Picture-in-Picture)' })).not.toBeInTheDocument()
+  })
+
+  it('pops out into a Picture-in-Picture window and comes back', async () => {
+    // an iframe stands in for the PiP window: a real window with its own document
+    const frame = document.createElement('iframe')
+    document.body.append(frame)
+    const pipWin = frame.contentWindow!
+    const pipDoc = pipWin.document
+    pipWin.close = vi.fn()
+    const requestWindow = vi.fn().mockResolvedValue(pipWin)
+    Object.defineProperty(window, 'documentPictureInPicture', { value: { requestWindow }, configurable: true })
+    const { store } = renderCalls()
+    await ready()
+    const win = within(await startCall())
+    fireEvent.click(win.getByRole('button', { name: 'Pop out (Picture-in-Picture)' }))
+
+    // the call moves into the PiP window, and the tab keeps a pill to bring it back
+    expect(await within(pipDoc.body).findByRole('region', { name: 'Call with Dev Menon' })).toBeInTheDocument()
+    expect(requestWindow).toHaveBeenCalledWith({ width: 400, height: 300 })
+    expect(store.get(activeCallAtom)?.view).toBe('pip')
+    expect(screen.queryByRole('region', { name: 'Call with Dev Menon' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Return' }))
+    expect(pipWin.close).toHaveBeenCalled()
+    expect(await screen.findByRole('region', { name: 'Call with Dev Menon' })).toBeInTheDocument()
+    frame.remove()
   })
 })
 

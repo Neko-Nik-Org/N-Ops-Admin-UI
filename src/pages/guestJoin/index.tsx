@@ -53,7 +53,7 @@ export const GuestJoinPage = () => {
   }
 
   return (
-    <div className="calls-dark flex min-h-screen flex-col bg-[#070b10] bg-[radial-gradient(#1f2a37_1px,transparent_1px)] [background-size:22px_22px] text-text">
+    <div className="calls-dark flex min-h-screen flex-col bg-ink bg-[radial-gradient(var(--color-border)_1px,transparent_1px)] [background-size:22px_22px] text-text">
       <header className="flex items-center gap-3 px-8 py-5">
         <NLogo size={28} />
         <span className="font-semibold">{live?.organization ?? 'N-Ops'}</span>
@@ -67,15 +67,15 @@ export const GuestJoinPage = () => {
         {isPending ? (
           <p className="text-text-muted">Opening the broadcast…</p>
         ) : !live ? (
-          <section className="max-w-md rounded-2xl border border-[#1f2a37] bg-[#0b1016] p-8 text-center">
+          <section className="max-w-md rounded-2xl border border-border bg-surface p-8 text-center">
             <h1 className="text-2xl font-bold">This link has ended</h1>
             <p className="mt-2 text-sm text-text-muted">
               The broadcast is over, or the link is wrong. Ask the person who invited you for a new one.
             </p>
           </section>
         ) : (
-          <section className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-[#1f2a37] md:grid-cols-2">
-            <div className="flex flex-col gap-5 bg-[#05080c] p-9">
+          <section className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-border md:grid-cols-2">
+            <div className="flex flex-col gap-5 bg-ink p-9">
               <span className="flex w-fit items-center gap-1.5 rounded-md bg-live px-2.5 py-1 text-xs font-bold tracking-wider text-ink">
                 <span className="call-blink size-1.5 rounded-full bg-ink" /> LIVE NOW
               </span>
@@ -87,7 +87,7 @@ export const GuestJoinPage = () => {
               <p className="text-sm text-text-muted">
                 <b className="text-text">{live.watching}</b> watching
               </p>
-              <ul className="flex flex-col gap-3 rounded-xl border border-[#1f2a37] bg-[#0b1016] p-4 text-sm">
+              <ul className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 text-sm">
                 <li className="flex gap-3">
                   <MicOff size={16} className="mt-0.5 shrink-0 text-signal" aria-hidden="true" />
                   You join to watch. Your camera and microphone stay off, and the browser won&apos;t ask for them.
@@ -103,7 +103,7 @@ export const GuestJoinPage = () => {
               </ul>
             </div>
 
-            <div className="bg-[#0b1016] p-9">
+            <div className="bg-surface p-9">
               {waiting ? (
                 <div role="status" className="flex h-full flex-col items-center justify-center gap-4 text-center">
                   <span className="call-ring rounded-full">
@@ -164,7 +164,7 @@ export const GuestJoinPage = () => {
                   >
                     {join.isPending ? 'Joining…' : 'Join'}
                   </button>
-                  <div className="flex flex-col gap-1.5 rounded-xl border border-[#1f2a37] p-3 text-xs">
+                  <div className="flex flex-col gap-1.5 rounded-xl border border-border p-3 text-xs">
                     <span className="flex items-center gap-2">
                       <span className="size-1.5 rounded-full bg-signal" /> Network check: can reach the stream
                     </span>

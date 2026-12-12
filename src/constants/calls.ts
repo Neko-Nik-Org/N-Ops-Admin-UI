@@ -29,6 +29,8 @@ export const RING_MS = 30_000
 export const GROUP_LIMIT = 16
 /** Videos shown at once on the web; everyone else is an avatar with "video paused". */
 export const VIDEOS_SHOWN = 6
+/** Tiles in the call view's filmstrip, your own included; the rest are a "+N" tile that opens the grid of everyone. */
+export const FILMSTRIP_MAX = 5
 /** A new active speaker stays big at least this long, so the layout doesn't jump. */
 export const SPEAKER_MIN_MS = 2_000
 /** The sharer has this long to answer "Ask to share"; silence keeps sharing. */
@@ -85,3 +87,7 @@ export const CAPACITY: Record<GoLiveInput['quality'], number> = { '720p': 650, '
 export const SHOW_GO_LIVE = false
 /** Panic calls are hidden for now (sending, and the "Panic call me" preview); the screens stay built. */
 export const SHOW_PANIC_CALL = false
+
+/** Icon size and stroke for the call controls (the floating window uses the small one). */
+export const CALL_ICON = { size: 20, strokeWidth: 1.75 } as const
+export const CALL_ICON_SMALL = { size: 18, strokeWidth: 1.75 } as const

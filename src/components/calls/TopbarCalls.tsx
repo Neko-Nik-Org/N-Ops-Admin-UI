@@ -15,7 +15,7 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/** The Calls entry points in the top bar: the phone button and the minimised-call pill. */
+/** The Calls entry points: the phone button (not in the top bar for now) and the minimised-call pill. */
 
 import { useAtom, useAtomValue } from 'jotai'
 import { Phone, Radio } from 'lucide-react'
@@ -24,7 +24,7 @@ import { activeCallAtom, callsPanelOpenAtom, liveSessionAtom } from '@/store/cal
 import { cn } from '@/utils/cn'
 import { useCallClock } from '@/hooks/useCallClock'
 
-/** Opens and closes the Calls panel. */
+/** Opens and closes the Calls panel. Not shown in the top bar for now. */
 export const CallsButton = () => {
   const [open, setOpen] = useAtom(callsPanelOpenAtom)
   return (
@@ -42,7 +42,7 @@ export const CallsButton = () => {
   )
 }
 
-/** A minimised call (or the broadcast you're in) as a pill; Return brings the window back. */
+/** A minimised or popped-out call (or the broadcast you're in) as a pill; Return brings the window back. */
 export const CallPill = () => {
   const call = useAtomValue(activeCallAtom)
   const live = useAtomValue(liveSessionAtom)
@@ -50,7 +50,8 @@ export const CallPill = () => {
   const clock = useCallClock(call?.connectedAt ?? null)
   const liveClock = useCallClock(live?.startedAt ?? null)
 
-  if (call?.view === 'pill')
+  // minimised, or popped out into Picture-in-Picture (Return brings it back into the tab)
+  if (call?.view === 'pill' || call?.view === 'pip')
     return (
       <span className="calls-dark flex min-w-0 items-center gap-2 rounded-full border border-signal/40 bg-signal/10 py-1 pr-1 pl-3 text-sm text-text">
         <span className="call-blink size-2 shrink-0 rounded-full bg-signal" />

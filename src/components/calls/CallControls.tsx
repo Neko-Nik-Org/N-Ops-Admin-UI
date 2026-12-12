@@ -15,16 +15,39 @@
  * <https://www.gnu.org/licenses/>.
  */
 
-/** The round call buttons: microphone, camera, screen share, captions, add people, and end / leave. */
+/**
+ * The call's control dock: a glass bar of round buttons that floats over the video (microphone and
+ * camera with their device carets, screen share, captions, add people), a divider, then End / Leave.
+ * Call screens are always dark, so the glass is plain white-on-black. The broadcast view uses the
+ * same dock and buttons.
+ */
 
-import { Captions, Mic, MicOff, MonitorUp, PhoneOff, UserPlus, Video, VideoOff } from 'lucide-react'
+import { Captions, Mic, MicOff, Phone, ScreenShare, ScreenShareOff, UserRoundPlus, Video, VideoOff } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { DeviceMenu } from '@/components/calls/DeviceMenu'
+import { CALL_ICON, CALL_ICON_SMALL } from '@/constants/calls'
 import { useCallActions } from '@/hooks/useCallActions'
 import type { ActiveCall } from '@/types/call'
 import { cn } from '@/utils/cn'
 
-/** One round control. `on` lights it (captions on); `off` marks it red (muted). */
+/** The bar the controls sit in. `bare` drops the frame (inside the floating window's own footer). */
+export const ControlDock = ({ label, children, bare }: { label: string; children: ReactNode; bare?: boolean }) => (
+  <div
+    role="toolbar"
+    aria-label={label}
+    className={cn(
+      'flex items-center justify-center gap-1.5',
+      !bare && 'w-fit rounded-full border border-white/10 bg-black/45 p-2 shadow-2xl backdrop-blur-xl',
+    )}
+  >
+    {children}
+  </div>
+)
+
+/** A thin divider between groups of controls. */
+export const DockDivider = () => <span aria-hidden="true" className="mx-1 h-7 w-px bg-white/15" />
+
+/** One round glass control. `on` fills it white (captions on, sharing); `off` fills it red (muted, camera off). */
 export const ControlButton = ({
   label,
   onClick,
@@ -52,9 +75,13 @@ export const ControlButton = ({
     title={label}
     onClick={onClick}
     className={cn(
-      'flex shrink-0 items-center justify-center gap-2 rounded-full font-semibold transition-colors',
-      small ? 'size-10' : wide ? 'h-[52px] px-5' : 'size-[52px]',
-      on ? 'bg-text text-ink' : off ? 'bg-danger/20 text-danger' : 'bg-[#1a2430] text-text hover:bg-[#223040]',
+      'flex shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium transition',
+      small ? 'size-10' : wide ? 'h-12 px-5' : 'size-12',
+      on
+        ? 'bg-white text-ink hover:bg-white/90'
+        : off
+          ? 'bg-danger text-ink hover:brightness-110'
+          : 'bg-white/10 text-white hover:bg-white/20',
       className,
     )}
   >
@@ -63,27 +90,28 @@ export const ControlButton = ({
   </button>
 )
 
-/** A control with its device menu in one pill, like a meeting app; the small floating window shows the control alone. */
+/** A control with its device caret, like a meeting app; the floating window shows the control alone. */
 const DeviceGroup = ({ kind, compact, children }: { kind: 'audio' | 'video'; compact?: boolean; children: ReactNode }) =>
   compact ? (
     <>{children}</>
   ) : (
-    <div className="flex items-center rounded-full bg-[#1a2430]">
-      <DeviceMenu kind={kind} />
+    <div className="flex items-center rounded-full bg-white/10">
       {children}
+      <DeviceMenu kind={kind} />
     </div>
   )
 
 /** The call's controls. `onAdd` opens the add-people picker; `compact` for the floating window. */
 export const CallControls = ({ call, onAdd, compact }: { call: ActiveCall; onAdd?: () => void; compact?: boolean }) => {
   const a = useCallActions()
-  const size = compact ? 18 : 20
+  const icon = compact ? CALL_ICON_SMALL : CALL_ICON
   const sharing = call.share?.by === 'me'
   const waiting = call.handOver?.to === 'me'
   const someoneElse = !!call.share && !sharing
+  const leave = call.kind === 'group' ? 'Leave' : 'End'
   return (
-    <div role="toolbar" aria-label="Call controls" className="flex items-center justify-center gap-2.5">
-      {/* the microphone and camera, each with its device menu beside it */}
+    <ControlDock label="Call controls" bare={compact}>
+      {/* the microphone and camera, each with its device caret beside it */}
       <DeviceGroup kind="audio" compact={compact}>
         <ControlButton
           small={compact}
@@ -91,7 +119,7 @@ export const CallControls = ({ call, onAdd, compact }: { call: ActiveCall; onAdd
           off={call.muted}
           onClick={a.toggleMute}
         >
-          {call.muted ? <MicOff size={size} /> : <Mic size={size} />}
+          {call.muted ? <MicOff {...icon} /> : <Mic {...icon} />}
         </ControlButton>
       </DeviceGroup>
       <DeviceGroup kind="video" compact={compact}>
@@ -101,7 +129,7 @@ export const CallControls = ({ call, onAdd, compact }: { call: ActiveCall; onAdd
           off={!call.camera && call.media === 'video'}
           onClick={a.toggleCamera}
         >
-          {call.camera ? <Video size={size} /> : <VideoOff size={size} />}
+          {call.camera ? <Video {...icon} /> : <VideoOff {...icon} />}
         </ControlButton>
       </DeviceGroup>
       <ControlButton
@@ -112,9 +140,9 @@ export const CallControls = ({ call, onAdd, compact }: { call: ActiveCall; onAdd
         }
         on={sharing}
         onClick={a.shareScreen}
-        className={waiting ? 'bg-warning/15 text-warning' : undefined}
+        className={waiting ? 'bg-warning text-ink hover:bg-warning/90' : undefined}
       >
-        <MonitorUp size={size} />
+        {sharing ? <ScreenShareOff {...icon} /> : <ScreenShare {...icon} />}
       </ControlButton>
       <ControlButton
         small={compact}
@@ -122,26 +150,27 @@ export const CallControls = ({ call, onAdd, compact }: { call: ActiveCall; onAdd
         on={call.captions}
         onClick={a.toggleCaptions}
       >
-        <Captions size={size} />
+        <Captions {...icon} />
       </ControlButton>
       {onAdd && (
         <ControlButton small={compact} label="Add people" onClick={onAdd}>
-          <UserPlus size={size} />
+          <UserRoundPlus {...icon} />
         </ControlButton>
       )}
+      <DockDivider />
       <button
         type="button"
         onClick={a.endCall}
-        aria-label={compact ? (call.kind === 'group' ? 'Leave call' : 'End call') : undefined}
-        title={call.kind === 'group' ? 'Leave call' : 'End call'}
+        aria-label={compact ? `${leave} call` : undefined}
+        title={`${leave} call`}
         className={cn(
-          'flex items-center justify-center gap-2 rounded-full bg-danger font-semibold text-ink hover:brightness-110',
-          compact ? 'size-10' : 'h-[52px] px-6',
+          'flex shrink-0 items-center justify-center gap-2 rounded-full bg-danger text-sm font-semibold text-ink transition hover:brightness-110',
+          compact ? 'h-10 w-14' : 'h-12 px-6',
         )}
       >
-        <PhoneOff size={size} />
-        {!compact && <span>{call.kind === 'group' ? 'Leave' : 'End'}</span>}
+        <Phone {...icon} className="rotate-[135deg]" aria-hidden="true" />
+        {!compact && <span>{leave}</span>}
       </button>
-    </div>
+    </ControlDock>
   )
 }

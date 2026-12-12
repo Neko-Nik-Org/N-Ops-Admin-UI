@@ -23,6 +23,7 @@
 
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { toast } from 'react-toastify'
+import { askMedia, askScreen, blockedMessage, canAskMedia, canAskScreen, type MediaAccess } from '@/utils/mediaAccess'
 import { GROUP_LIMIT, STAGE_LIMIT } from '@/constants/calls'
 import { LOBBY_SEED, QUESTIONS_SEED } from '@/data/mockCalls'
 import { useCallPeople } from '@/hooks/useCalls'
@@ -98,6 +99,22 @@ export const useCallActions = () => {
 
   const update = (fn: (c: ActiveCall) => ActiveCall) => setActive((c) => (c ? fn(c) : c))
 
+  /** Asks the browser for the mic and/or camera, then goes on with what was allowed (a blocked mic joins you muted). */
+  const withMedia = (want: MediaAccess, go: (got: MediaAccess) => void) => {
+    if (!canAskMedia()) return go(want)
+    void askMedia(want).then((got) => {
+      const blocked = blockedMessage(want, got)
+      if (blocked) toast.warning(blocked)
+      go(got)
+    })
+  }
+
+  /** Opens the browser's screen picker, then shares if you picked something. */
+  const withScreen = (go: () => void) => {
+    if (!canAskScreen()) return go()
+    void askScreen().then((ok) => ok && go())
+  }
+
   const base = (over: Partial<ActiveCall> & Pick<ActiveCall, 'kind' | 'title' | 'people'>): ActiveCall => ({
     callId: `call-${Date.now()}`,
     media: 'audio',
@@ -107,7 +124,7 @@ export const useCallActions = () => {
     muted: false,
     camera: false,
     view: 'float',
-    corner: 'br',
+    position: null,
     captions: false,
     transcribing: null,
     speakerId: null,
@@ -128,17 +145,20 @@ export const useCallActions = () => {
       return
     }
     const group = picked.length > 1
-    setActive(
-      base({
-        kind: group ? 'group' : 'direct',
-        title: title ?? (group ? picked.map((p) => p.name.split(' ')[0]).join(', ') : picked[0]!.name),
-        media,
-        camera: media === 'video',
-        people: picked.map((p) => participant(p, true, media)),
-        view: group ? 'focus' : 'float',
-      }),
-    )
-    setPanelOpen(false)
+    withMedia({ audio: true, video: media === 'video' }, (got) => {
+      setActive(
+        base({
+          kind: group ? 'group' : 'direct',
+          title: title ?? (group ? picked.map((p) => p.name.split(' ')[0]).join(', ') : picked[0]!.name),
+          media,
+          muted: !got.audio,
+          camera: got.video,
+          people: picked.map((p) => participant(p, true, media)),
+          view: group ? 'focus' : 'float',
+        }),
+      )
+      setPanelOpen(false)
+    })
   }
 
   /** Joins a group call that's already going on. */
@@ -154,23 +174,26 @@ export const useCallActions = () => {
       if (p.personId === 'kabir') Object.assign(p, { muted: true, relayed: true })
       if (p.personId === 'rohan') Object.assign(p, { network: 'poor', camera: false })
     }
-    setActive(
-      base({
-        callId: call.callId,
-        kind: 'group',
-        title: call.title,
-        media: 'video',
-        camera: true,
-        state: 'connected',
-        connectedAt: new Date(call.startedAt).getTime(),
-        people: parts,
-        view: 'focus',
-        transcribing: starter ? { by: starter.name.split(' ')[0]! } : null,
-        speakerId: call.startedBy,
-      }),
-    )
-    setIncoming((list) => list.filter((i) => i.callId !== call.callId))
-    setPanelOpen(false)
+    withMedia({ audio: true, video: true }, (got) => {
+      setActive(
+        base({
+          callId: call.callId,
+          kind: 'group',
+          title: call.title,
+          media: 'video',
+          muted: !got.audio,
+          camera: got.video,
+          state: 'connected',
+          connectedAt: new Date(call.startedAt).getTime(),
+          people: parts,
+          view: 'focus',
+          transcribing: starter ? { by: starter.name.split(' ')[0]! } : null,
+          speakerId: call.startedBy,
+        }),
+      )
+      setIncoming((list) => list.filter((i) => i.callId !== call.callId))
+      setPanelOpen(false)
+    })
   }
 
   /** Ends the call (or stops ringing). Nothing is kept afterwards: no history, no recording. */
@@ -179,7 +202,12 @@ export const useCallActions = () => {
     setActive(null)
   }
 
-  const toggleMute = () => update((c) => ({ ...c, muted: !c.muted }))
+  /** Unmuting asks for the microphone first; if it's blocked you stay muted. */
+  const toggleMute = () => {
+    if (!active) return
+    if (!active.muted) return update((c) => ({ ...c, muted: true }))
+    withMedia({ audio: true, video: false }, (got) => got.audio && update((c) => ({ ...c, muted: false })))
+  }
 
   /** Camera on or off. On an audio one-to-one call, video asks the other side first. */
   const toggleCamera = () => {
@@ -188,7 +216,8 @@ export const useCallActions = () => {
       update((c) => ({ ...c, videoAsk: true }))
       return
     }
-    update((c) => ({ ...c, camera: !c.camera }))
+    if (active.camera) return update((c) => ({ ...c, camera: false }))
+    withMedia({ audio: false, video: true }, (got) => got.video && update((c) => ({ ...c, camera: true })))
   }
 
   const toggleCaptions = () => update((c) => ({ ...c, captions: !c.captions }))
@@ -198,14 +227,14 @@ export const useCallActions = () => {
     update((c) => ({ ...c, transcribing: c.transcribing ? null : { by: me }, captions: c.transcribing ? c.captions : true }))
 
   const setView = (view: ActiveCall['view']) => update((c) => ({ ...c, view }))
-  const setCorner = (corner: ActiveCall['corner']) => update((c) => ({ ...c, corner }))
+  const setPosition = (position: ActiveCall['position']) => update((c) => ({ ...c, position }))
 
   /** Shares your screen; one screen per call, so with someone sharing you ask them to hand over. */
   const shareScreen = () => {
     if (!active) return
     if (active.share?.by === 'me') return update((c) => ({ ...c, share: null }))
     if (active.share) return update((c) => ({ ...c, handOver: { from: c.share!.by, to: 'me', since: Date.now() } }))
-    update((c) => ({ ...c, share: { by: 'me' } }))
+    withScreen(() => update((c) => ({ ...c, share: { by: 'me' } })))
   }
 
   const cancelHandOver = () => update((c) => ({ ...c, handOver: null }))
@@ -241,24 +270,27 @@ export const useCallActions = () => {
     setIncoming((list) => list.filter((i) => i.callId !== call.callId))
     if (busy()) return
     const p = people.find((x) => x.name === call.from)
-    setActive(
-      base({
-        callId: call.callId,
-        kind: 'direct',
-        title: call.from,
-        media,
-        camera: media === 'video',
-        state: 'connected',
-        connectedAt: Date.now(),
-        people: [
-          participant(
-            p ?? { personId: call.from, name: call.from, tone: call.tone, presence: 'available', status: '' },
-            false,
-            media,
-          ),
-        ],
-        speakerId: p?.personId ?? call.from,
-      }),
+    withMedia({ audio: true, video: media === 'video' }, (got) =>
+      setActive(
+        base({
+          callId: call.callId,
+          kind: 'direct',
+          title: call.from,
+          media,
+          muted: !got.audio,
+          camera: got.video,
+          state: 'connected',
+          connectedAt: Date.now(),
+          people: [
+            participant(
+              p ?? { personId: call.from, name: call.from, tone: call.tone, presence: 'available', status: '' },
+              false,
+              media,
+            ),
+          ],
+          speakerId: p?.personId ?? call.from,
+        }),
+      ),
     )
   }
 
@@ -284,19 +316,23 @@ export const useCallActions = () => {
       presence: 'available' as const,
       status: '',
     }
-    setActive(
-      base({
-        callId: panic.callId,
-        kind: 'panic',
-        title: caller.name,
-        state: 'connected',
-        connectedAt: Date.now(),
-        people: [participant(caller, false, 'audio')],
-        transcribing: { by: 'panic call' },
-        captions: true,
-        panicReason: panic.reason,
-        speakerId: caller.personId,
-      }),
+    const { callId, reason } = panic
+    withMedia({ audio: true, video: false }, (got) =>
+      setActive(
+        base({
+          callId,
+          kind: 'panic',
+          title: caller.name,
+          muted: !got.audio,
+          state: 'connected',
+          connectedAt: Date.now(),
+          people: [participant(caller, false, 'audio')],
+          transcribing: { by: 'panic call' },
+          captions: true,
+          panicReason: reason,
+          speakerId: caller.personId,
+        }),
+      ),
     )
   }
 
@@ -352,19 +388,22 @@ export const useCallActions = () => {
   const panicAnswered = (personId: string, reason: string, callId: string) => {
     const p = person(personId)
     if (!p || active) return
-    setActive(
-      base({
-        callId,
-        kind: 'panic',
-        title: p.name,
-        state: 'connected',
-        connectedAt: Date.now(),
-        people: [participant(p, false, 'audio')],
-        transcribing: { by: 'panic call' },
-        captions: true,
-        panicReason: reason,
-        speakerId: p.personId,
-      }),
+    withMedia({ audio: true, video: false }, (got) =>
+      setActive(
+        base({
+          callId,
+          kind: 'panic',
+          title: p.name,
+          muted: !got.audio,
+          state: 'connected',
+          connectedAt: Date.now(),
+          people: [participant(p, false, 'audio')],
+          transcribing: { by: 'panic call' },
+          captions: true,
+          panicReason: reason,
+          speakerId: p.personId,
+        }),
+      ),
     )
   }
 
@@ -372,6 +411,8 @@ export const useCallActions = () => {
   const openBackstage = (setup: GoLiveInput, password: string, code = newLinkCode()) => {
     if (busy()) return
     setGoLiveOpen(false)
+    // you're on stage: the browser asks for the mic and camera now, before speakers meet backstage
+    withMedia({ audio: true, video: true }, () => undefined)
     setLive({
       broadcastId: `live-${Date.now()}`,
       role: 'host',
@@ -447,7 +488,11 @@ export const useCallActions = () => {
     toast.success(`New guest password: ${password}. Guests already in stay in.`)
   }
 
-  const toggleLiveShare = () => updateLive((l) => ({ ...l, sharing: !l.sharing }))
+  /** Sharing in a broadcast opens the browser's screen picker first. */
+  const toggleLiveShare = () => {
+    if (live?.sharing) return updateLive((l) => ({ ...l, sharing: false }))
+    withScreen(() => updateLive((l) => ({ ...l, sharing: true })))
+  }
 
   /** Ends the broadcast; the guest link dies with it. */
   const endBroadcast = () => setLive(null)
@@ -519,7 +564,7 @@ export const useCallActions = () => {
     toggleCaptions,
     toggleTranscribing,
     setView,
-    setCorner,
+    setPosition,
     shareScreen,
     cancelHandOver,
     handOver,

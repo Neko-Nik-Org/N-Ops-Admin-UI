@@ -17,11 +17,11 @@
 
 /**
  * Device menus beside the microphone and camera buttons, like a meeting app: the caret opens a list
- * of microphones and speakers, or cameras, to switch between. Opens upward from the call's controls.
+ * of microphones and speakers, or cameras, to switch between. Opens upward from the call's controls, centred on its caret.
  */
 
 import { useAtom } from 'jotai'
-import { Check, ChevronUp, Mic, Speaker, Video } from 'lucide-react'
+import { Check, ChevronUp, Mic, Video, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useMediaDevices, type DeviceOption } from '@/hooks/useMediaDevices'
 import { callDevicesAtom } from '@/store/call'
@@ -48,7 +48,7 @@ const Section = ({
   const current = options.some((o) => o.deviceId === value) ? value : 'default'
   return (
     <div role="group" aria-label={title} className="py-1">
-      <p className="flex items-center gap-2 px-3 pt-1.5 pb-1 text-xs font-semibold tracking-wide text-text-muted uppercase">
+      <p className="flex items-center gap-2 px-2.5 pt-1.5 pb-1 text-xs font-medium text-text-muted">
         {icon}
         {title}
       </p>
@@ -59,7 +59,7 @@ const Section = ({
           role="menuitemradio"
           aria-checked={current === o.deviceId}
           onClick={() => onPick(o.deviceId)}
-          className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-text hover:bg-text/[0.07] focus-visible:bg-text/[0.07]"
+          className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-text hover:bg-white/10 focus-visible:bg-white/10"
         >
           <Check size={15} aria-hidden="true" className={cn('shrink-0 text-signal', current !== o.deviceId && 'invisible')} />
           <span className="truncate">{o.label}</span>
@@ -120,9 +120,9 @@ export const DeviceMenu = ({ kind }: { kind: 'audio' | 'video' }) => {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex h-[52px] w-9 items-center justify-center rounded-l-full text-text-muted hover:text-text"
+        className="flex h-12 w-8 items-center justify-center rounded-r-full pr-1 text-white/70 transition-colors hover:text-white"
       >
-        <ChevronUp size={17} className={cn('transition-transform duration-150', open && 'rotate-180')} />
+        <ChevronUp size={15} strokeWidth={2} className={cn('transition-transform duration-150', open && 'rotate-180')} />
       </button>
       {open && (
         <div
@@ -130,21 +130,21 @@ export const DeviceMenu = ({ kind }: { kind: 'audio' | 'video' }) => {
           role="menu"
           aria-label={label}
           onKeyDown={onKeyDown}
-          className="call-in absolute bottom-full left-0 z-10 mb-3 max-h-[60vh] w-80 overflow-y-auto rounded-xl border border-[#1f2a37] bg-[#0f151d] p-1 shadow-2xl"
+          className="call-in absolute bottom-full left-1/2 z-10 mb-4 max-h-[60vh] w-72 -translate-x-1/2 overflow-y-auto rounded-2xl border border-white/10 bg-black/70 p-1.5 shadow-2xl backdrop-blur-xl"
         >
           {kind === 'audio' ? (
             <>
               <Section
                 title="Microphone"
-                icon={<Mic size={13} aria-hidden="true" />}
+                icon={<Mic size={13} strokeWidth={1.75} aria-hidden="true" />}
                 options={media.mics}
                 value={devices.mic}
                 onPick={pick('mic')}
               />
-              <div className="mx-3 border-t border-[#1f2a37]" />
+              <div className="mx-2 my-1 border-t border-white/10" />
               <Section
                 title="Speakers"
-                icon={<Speaker size={13} aria-hidden="true" />}
+                icon={<Volume2 size={13} strokeWidth={1.75} aria-hidden="true" />}
                 options={media.speakers}
                 value={devices.speaker}
                 onPick={pick('speaker')}
@@ -153,14 +153,14 @@ export const DeviceMenu = ({ kind }: { kind: 'audio' | 'video' }) => {
           ) : (
             <Section
               title="Camera"
-              icon={<Video size={13} aria-hidden="true" />}
+              icon={<Video size={13} strokeWidth={1.75} aria-hidden="true" />}
               options={media.cameras}
               value={devices.camera}
               onPick={pick('camera')}
             />
           )}
           {media.supported && !media.named && (
-            <div className="mx-1 mt-1 mb-1 rounded-lg bg-text/[0.05] px-3 py-2.5 text-xs text-text-muted">
+            <div className="m-1 rounded-xl bg-white/5 px-3 py-2.5 text-xs text-text-muted">
               Device names show once the browser lets N-Ops use your {kind === 'audio' ? 'microphone' : 'camera'}.
               <button
                 type="button"

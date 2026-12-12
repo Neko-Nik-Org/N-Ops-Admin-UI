@@ -90,9 +90,10 @@ export interface CallParticipant {
   ringing?: boolean
 }
 
-/** Where the call window sits. */
-export type CallView = 'float' | 'pill' | 'focus'
-export type CallCorner = 'tl' | 'tr' | 'bl' | 'br'
+/** How the call shows: a floating window, a pill in the top bar, full screen, or popped out (Picture-in-Picture). */
+export type CallView = 'float' | 'pill' | 'focus' | 'pip'
+/** Where you dropped the floating window (its top-left corner, in px); null = the bottom-right corner. */
+export type CallPosition = { x: number; y: number } | null
 
 /** The call you're in (or ringing out). */
 export interface ActiveCall {
@@ -108,7 +109,7 @@ export interface ActiveCall {
   muted: boolean
   camera: boolean
   view: CallView
-  corner: CallCorner
+  position: CallPosition
   captions: boolean
   transcribing: { by: string } | null
   /** Who's big: the server's active speaker (kept at least 2 s). */

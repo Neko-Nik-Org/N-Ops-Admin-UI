@@ -95,6 +95,7 @@ export const VideoTile = ({
   corner,
   className,
   big,
+  flush,
 }: {
   name: string
   tone: CallTone
@@ -105,27 +106,37 @@ export const VideoTile = ({
   corner?: string
   className?: string
   big?: boolean
+  /** Edge to edge: no rounded corners, filling its parent (the full-screen stage, the floating window). */
+  flush?: boolean
 }) => (
   <div
     className={cn(
-      'relative flex items-end justify-center overflow-hidden rounded-xl',
-      camera ? TILE_CLASSES[tone] : 'bg-[#16202b]',
-      speaking && 'ring-2 ring-signal',
+      'relative flex justify-center overflow-hidden',
+      flush ? 'h-full w-full items-center' : 'items-end rounded-2xl',
+      camera ? TILE_CLASSES[tone] : 'bg-surface-raised',
+      speaking && 'ring-2 ring-signal/80 ring-inset',
       className,
     )}
   >
     {camera ? (
-      <User aria-hidden="true" strokeWidth={0} fill="currentColor" className={big ? 'size-[70%] max-h-[26rem]' : 'size-[78%]'} />
+      <User
+        aria-hidden="true"
+        strokeWidth={0}
+        fill="currentColor"
+        className={flush ? 'size-[40%] max-h-[28rem] -translate-y-[12%]' : big ? 'size-[70%] max-h-[26rem]' : 'size-[78%]'}
+      />
     ) : (
       <span className="absolute inset-0 flex items-center justify-center">
         <CallAvatar name={name} tone={tone} size={big ? 96 : 44} />
       </span>
     )}
     {corner && (
-      <span className="absolute top-2 right-2 rounded bg-black/50 px-1.5 py-0.5 text-[10px] text-text-muted">{corner}</span>
+      <span className="absolute top-2 right-2 rounded-md bg-black/40 px-1.5 py-0.5 text-[10px] text-text-muted backdrop-blur-sm">
+        {corner}
+      </span>
     )}
     {label && (
-      <span className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded bg-black/55 px-1.5 py-0.5 text-xs font-medium text-text">
+      <span className="absolute bottom-2 left-2 flex max-w-[calc(100%-1rem)] items-center gap-1.5 truncate rounded-md bg-black/40 px-2 py-0.5 text-xs font-medium text-text backdrop-blur-sm">
         {label}
       </span>
     )}

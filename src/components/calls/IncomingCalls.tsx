@@ -21,14 +21,42 @@
  */
 
 import { useAtomValue } from 'jotai'
-import { MessageSquare, Phone, PhoneOff, Users, Video } from 'lucide-react'
-import { useState } from 'react'
+import { MessageSquareText, Phone, UsersRound, Video } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { CallAvatar } from '@/components/calls/CallBits'
+import { CALL_ICON, TILE_CLASSES } from '@/constants/calls'
 import { useCallActions } from '@/hooks/useCallActions'
 import { incomingCallsAtom } from '@/store/call'
 import type { IncomingCall } from '@/types/call'
+import { cn } from '@/utils/cn'
 
 const QUICK_REPLIES = ['Call you in 10 min', 'In a meeting'] as const
+
+/** A big round answer button with its label underneath, like a phone's incoming-call screen. */
+const RoundAction = ({
+  label,
+  tone,
+  onClick,
+  children,
+}: {
+  label: string
+  tone?: 'danger' | 'signal'
+  onClick: () => void
+  children: ReactNode
+}) => (
+  <button type="button" onClick={onClick} className="group/act flex flex-col items-center gap-1.5 text-xs text-white/80">
+    <span
+      aria-hidden="true"
+      className={cn(
+        'flex size-14 items-center justify-center rounded-full transition group-hover/act:scale-105',
+        tone === 'danger' ? 'bg-danger text-ink' : tone === 'signal' ? 'bg-signal text-ink' : 'bg-white/15 text-white',
+      )}
+    >
+      {children}
+    </span>
+    {label}
+  </button>
+)
 
 const DirectCard = ({ call }: { call: IncomingCall }) => {
   const a = useCallActions()
@@ -39,80 +67,79 @@ const DirectCard = ({ call }: { call: IncomingCall }) => {
     <section
       role="alertdialog"
       aria-label={`${call.from} is calling`}
-      className="call-in w-80 rounded-2xl border border-[#1f2a37] bg-[#0f151d] p-5 text-text shadow-2xl"
+      className="call-in relative w-80 overflow-hidden rounded-3xl bg-black text-white shadow-2xl ring-1 ring-white/10"
     >
-      <div className="flex items-center gap-3">
+      {/* the caller's colour as a soft glow behind them */}
+      <div aria-hidden="true" className={cn('absolute inset-0 opacity-60', TILE_CLASSES[call.tone])} />
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-transparent via-black/40 to-black" />
+
+      <div className="relative flex flex-col items-center px-5 pt-7 pb-5 text-center">
         <span className="call-ring rounded-full">
-          <CallAvatar name={call.from} tone={call.tone} size={48} />
+          <CallAvatar name={call.from} tone={call.tone} size={72} />
         </span>
-        <div className="min-w-0">
-          <p className="truncate text-lg font-semibold">{call.from}</p>
-          <p className="text-sm text-text-muted">Incoming {call.media} call…</p>
+        <p className="mt-4 truncate text-lg font-semibold">{call.from}</p>
+        <p className="flex items-center gap-1.5 text-sm text-white/60">
+          {call.media === 'video' ? (
+            <Video size={14} strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <Phone size={14} strokeWidth={1.75} aria-hidden="true" />
+          )}
+          Incoming {call.media} call…
+        </p>
+
+        <div className="mt-6 flex w-full justify-around">
+          <RoundAction label="Decline" tone="danger" onClick={() => a.decline(call)}>
+            <Phone {...CALL_ICON} className="rotate-[135deg]" />
+          </RoundAction>
+          <RoundAction label="Audio" onClick={() => a.answer(call, 'audio')}>
+            <Phone {...CALL_ICON} />
+          </RoundAction>
+          <RoundAction label="Video" tone="signal" onClick={() => a.answer(call, 'video')}>
+            <Video {...CALL_ICON} />
+          </RoundAction>
         </div>
-      </div>
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        <button
-          type="button"
-          onClick={() => a.decline(call)}
-          className="flex items-center justify-center gap-1.5 rounded-full bg-danger py-2 text-sm font-semibold text-ink hover:brightness-110"
-        >
-          <PhoneOff size={16} aria-hidden="true" /> Decline
-        </button>
-        <button
-          type="button"
-          onClick={() => a.answer(call, 'audio')}
-          className="flex items-center justify-center gap-1.5 rounded-full bg-[#1a2430] py-2 text-sm font-semibold hover:bg-[#223040]"
-        >
-          <Phone size={16} aria-hidden="true" /> Audio
-        </button>
-        <button
-          type="button"
-          onClick={() => a.answer(call, 'video')}
-          className="flex items-center justify-center gap-1.5 rounded-full bg-signal py-2 text-sm font-semibold text-ink hover:brightness-105"
-        >
-          <Video size={16} aria-hidden="true" /> Video
-        </button>
-      </div>
-      <div className="mt-3 flex flex-wrap gap-1.5" aria-label={`Decline with a reply to ${first}`} role="group">
-        {QUICK_REPLIES.map((r) => (
+
+        <div className="mt-5 flex flex-wrap justify-center gap-1" aria-label={`Decline with a reply to ${first}`} role="group">
+          {QUICK_REPLIES.map((r) => (
+            <button
+              key={r}
+              type="button"
+              onClick={() => a.decline(call, r)}
+              className="rounded-full bg-white/5 px-3 py-1 text-xs text-white/70 hover:bg-white/15 hover:text-white"
+            >
+              {r}
+            </button>
+          ))}
           <button
-            key={r}
             type="button"
-            onClick={() => a.decline(call, r)}
-            className="rounded-full border border-[#1f2a37] px-2.5 py-1 text-xs text-text-muted hover:text-text"
+            onClick={() => setWriting(true)}
+            className="flex items-center gap-1 rounded-full bg-white/5 px-3 py-1 text-xs text-white/70 hover:bg-white/15 hover:text-white"
           >
-            {r}
+            <MessageSquareText size={12} strokeWidth={1.75} aria-hidden="true" /> Write it down…
           </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => setWriting(true)}
-          className="flex items-center gap-1 rounded-full border border-[#1f2a37] px-2.5 py-1 text-xs text-text-muted hover:text-text"
-        >
-          <MessageSquare size={12} aria-hidden="true" /> Write it down…
-        </button>
+        </div>
+        {writing && (
+          <form
+            className="mt-3 flex w-full gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (text.trim()) a.decline(call, text.trim())
+            }}
+          >
+            <input
+              autoFocus
+              aria-label={`Reply to ${first}`}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={`Reply to ${first}`}
+              className="min-w-0 flex-1 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white placeholder:text-white/40 focus-visible:border-signal"
+            />
+            <button type="submit" className="rounded-full bg-signal px-4 text-sm font-semibold text-ink hover:brightness-105">
+              Send
+            </button>
+          </form>
+        )}
       </div>
-      {writing && (
-        <form
-          className="mt-2 flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (text.trim()) a.decline(call, text.trim())
-          }}
-        >
-          <input
-            autoFocus
-            aria-label={`Reply to ${first}`}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={`Reply to ${first}`}
-            className="min-w-0 flex-1 rounded-lg border border-[#1f2a37] bg-[#0b1016] px-3 py-1.5 text-sm"
-          />
-          <button type="submit" className="rounded-lg bg-signal px-3 text-sm font-semibold text-ink">
-            Send
-          </button>
-        </form>
-      )}
     </section>
   )
 }
@@ -123,22 +150,28 @@ const GroupCard = ({ call }: { call: IncomingCall }) => {
     <section
       role="alertdialog"
       aria-label={`${call.title} group call`}
-      className="call-in w-80 rounded-2xl border border-[#1f2a37] bg-[#0f151d] p-4 text-text shadow-2xl"
+      className="call-in w-80 rounded-3xl bg-black/80 p-4 text-white shadow-2xl ring-1 ring-white/10 backdrop-blur-xl"
     >
       <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-full bg-text/10 text-text-muted">
-          <Users size={18} />
+        <span
+          aria-hidden="true"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/70"
+        >
+          <UsersRound size={18} strokeWidth={1.75} />
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{call.title}</p>
-          <p className="truncate text-xs text-text-muted">
+          <p className="truncate text-xs text-white/60">
             {call.from.split(' ')[0]} is ringing {call.ringing} people
           </p>
         </div>
+      </div>
+      <div className="mt-3 flex items-center gap-2">
+        <p className="flex-1 text-xs text-white/50">Ignore keeps it in Calls as &ldquo;Ongoing · Join&rdquo;.</p>
         <button
           type="button"
           onClick={() => a.ignore(call)}
-          className="rounded-full px-3 py-1.5 text-sm text-text-muted hover:text-text"
+          className="rounded-full px-3 py-1.5 text-sm text-white/70 hover:bg-white/10 hover:text-white"
         >
           Ignore
         </button>
@@ -150,9 +183,6 @@ const GroupCard = ({ call }: { call: IncomingCall }) => {
           Join
         </button>
       </div>
-      <p className="mt-2 text-xs text-text-muted">
-        Ignoring a group call is quiet: it stays in Calls as &ldquo;Ongoing · Join&rdquo; until it ends.
-      </p>
     </section>
   )
 }

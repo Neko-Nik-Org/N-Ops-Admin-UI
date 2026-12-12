@@ -50,7 +50,7 @@ const call: ActiveCall = {
   muted: false,
   camera: true,
   view: 'focus',
-  corner: 'br',
+  position: null,
   captions: false,
   transcribing: null,
   speakerId: null,

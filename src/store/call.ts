@@ -32,6 +32,9 @@ export const callsPanelOpenAtom = atom(false)
 /** The call you're in, or ringing out. */
 export const activeCallAtom = atom<ActiveCall | null>(null)
 
+/** The Picture-in-Picture window the call is popped out into (Chrome and Edge), while it's open. */
+export const pipWindowAtom = atom<Window | null>(null)
+
 /** Calls ringing you: a one-to-one card and group-call cards. */
 export const incomingCallsAtom = atom<IncomingCall[]>([])
 
